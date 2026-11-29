@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-29T07:05:33.692Z",
+  "updatedAt": "2026-11-29T07:14:08.664Z",
   "products": [
     {
       "id": "SN001CS",
@@ -264,7 +264,7 @@
       "regularPrice": 1362,
       "offerPrice": 589,
       "offerActive": true,
-      "offerEndsAt": "2026-11-30T00:00+05:45",
+      "offerEndsAt": "2026-12-15T00:00+05:45",
       "offerLabel": "BESTSELLER",
       "urgencyLabel": "Limited Copies",
       "countdownVisible": true,
@@ -321,7 +321,7 @@
             "value": 97
           }
         ],
-        "end": "2026-11-30T00:00+05:45",
+        "end": "2026-12-15T00:00+05:45",
         "showOnHome": false,
         "eligibility": "यी Bonus यस Ebook सँगै पाइन्छ। Payment पुष्टि भएपछि Ebook सँगै WhatsApp / Email मा पठाइन्छ।",
         "trustBadges": [
@@ -379,7 +379,7 @@
           "note": ""
         }
       },
-      "updatedAt": "2026-11-20T19:28:53.717Z",
+      "updatedAt": "2026-11-29T07:12:49.975Z",
       "isFeatured": true
     },
     {
@@ -608,7 +608,7 @@
       "regularPrice": 949,
       "offerPrice": 489,
       "offerActive": true,
-      "offerEndsAt": "2026-11-30T00:00+05:45",
+      "offerEndsAt": "2026-12-15T00:00+05:45",
       "offerLabel": "JOB SPECIAL",
       "urgencyLabel": "Limited Offer",
       "countdownVisible": true,
@@ -665,7 +665,7 @@
             "value": 169
           }
         ],
-        "end": "2026-11-30T00:00+05:45",
+        "end": "2026-12-15T00:00+05:45",
         "showOnHome": false,
         "hook": "पढ्नुहोस्, अभ्यास गर्नुहोस्, Forms भर्नुहोस्, CV बनाउनुहोस् र ९० दिनको योजना — सबै एउटै Package मा।",
         "eligibility": "यी Bonus यस Ebook सँगै पाइन्छ। Payment पुष्टि भएपछि Ebook सँगै WhatsApp / Email मा पठाइन्छ।",
@@ -725,7 +725,7 @@
         }
       },
       "createdAt": "2026-11-15T23:33:56.000Z",
-      "updatedAt": "2026-11-20T19:29:19.658Z",
+      "updatedAt": "2026-11-29T07:13:13.560Z",
       "isFeatured": true
     },
     {
@@ -1017,7 +1017,7 @@
       "regularPrice": 1152,
       "offerPrice": 530,
       "offerActive": true,
-      "offerEndsAt": "2026-11-30T00:00+05:45",
+      "offerEndsAt": "2026-12-15T00:00+05:45",
       "offerLabel": "OFFICE SPECIAL",
       "urgencyLabel": "Limited Offer",
       "countdownVisible": true,
@@ -1074,7 +1074,7 @@
             "value": 196
           }
         ],
-        "end": "2026-11-30T00:00+05:45",
+        "end": "2026-12-15T00:00+05:45",
         "showOnHome": false,
         "eligibility": "यी Bonus यस Ebook सँगै पाइन्छ। Payment पुष्टि भएपछि Ebook सँगै WhatsApp / Email मा पठाइन्छ।",
         "trustBadges": [
@@ -1132,7 +1132,7 @@
           "note": ""
         }
       },
-      "updatedAt": "2026-11-25T09:00:16.999Z",
+      "updatedAt": "2026-11-29T07:13:41.114Z",
       "isFeatured": true
     },
     {
@@ -1498,12 +1498,11 @@
             "value": 180
           }
         ],
-        "headline": "यस Ebook सँग तपाईंले पाउनुहुन्छ — ५ वटा Bonus PDF",
-        "hook": "पढ्नुहोस्, अभ्यास गर्नुहोस्, Forms भर्नुहोस्, Script बोल्नुहोस्, CV बनाउनुहोस् र ९० दिनको योजना चलाउनुहोस् — सबै एउटै Package मा।",
+        "end": "2026-12-15T00:00+05:45",
+        "showOnHome": false,
         "eligibility": "यी Bonus यस Ebook सँगै पाइन्छ। Payment पुष्टि भएपछि Ebook सँगै WhatsApp / Email मा पठाइन्छ।",
         "trustBadges": [
-          "Ebook सँगै पाइने",
-          "Payment पुष्टि भएपछि WhatsApp / Email मा"
+          "Ebook सँगै पाइने"
         ]
       },
       "preview": {
@@ -1557,7 +1556,7 @@
           "note": ""
         }
       },
-      "updatedAt": "2026-11-29T07:05:11.825Z",
+      "updatedAt": "2026-11-29T07:13:53.846Z",
       "isFeatured": true
     },
     {
@@ -1568,7 +1567,7 @@
       "status": "config",
       "availability": "available",
       "regularPrice": 0,
-      "updatedAt": "2026-11-29T07:05:33.692Z",
+      "updatedAt": "2026-11-29T07:14:08.664Z",
       "site": {
         "v": 1,
         "preloader": {
