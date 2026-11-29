@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-25T09:00:48.579Z",
+  "updatedAt": "2026-11-29T07:05:33.692Z",
   "products": [
     {
       "id": "SN001CS",
@@ -1136,6 +1136,431 @@
       "isFeatured": true
     },
     {
+      "id": "SN003JR",
+      "title": "COMPLETE STORE, STOCK & INVENTORY MASTERY",
+      "short": "Store, Stock & Inventory Mastery",
+      "subtitle": "Store Helper देखि Storekeeper सम्म १० पद — ४८ अध्याय, १२ Part, शून्यदेखि Work-Ready सम्म",
+      "summary": "Store Helper, Stock Counting, Inventory, Goods Receiving/Issuing, Stock Record Keeper, Warehouse Assistant वा Storekeeper बन्न चाहनेहरूका लागि — Store/Stock को काम नजानेको नयाँ व्यक्ति, पढाइ/अनुभव कम भएको युवा, काम सुरु गरेर अगाडि बढ्न चाहने कर्मचारी र नेपाल वा विदेशमा Store/Warehouse काम खोज्नेका लागि। सरल नेपाली र English कार्य-शब्दमा ४८ अध्याय, १० पदको अभ्यास, Mini Project र Knowledge Check सहित।",
+      "description": "यो Ebook ले Store/Wearhouse/Supermarket को जगदेखि सुरु गर्छ: Store/Stock/Inventory को दुनियाँ, Storekeeper Mindset, Store Maths, Store को भाषा, Safety र 5S Layout। त्यसपछि Store Helper, Stock Handling, Stock Counting, Inventory Assistant, Store Assistant, Goods Receiving (GRN), Goods Issuing, Stock Record Keeper, Warehouse Assistant र Storekeeper — हरेक पदको दैनिक काम, Register/Form, गणना र गल्ती-समाधान। अन्त्यमा Store CV, Interview, विदेशमा सुरक्षित तयारी, सानो Stock सेवा-आम्दानी र ९० दिनको Action Plan।",
+      "hook": "सामान गन्नेदेखि Storekeeper सम्म — Stock, GRN र Inventory को भरपर्दो मान्छे बन्ने व्यावहारिक बाटो, एउटै Ebook मा।",
+      "category": "Job Ready & Career",
+      "language": "नेपाली",
+      "tags": [
+        "Store",
+        "Stock",
+        "Inventory",
+        "Store Helper",
+        "Stock Counting",
+        "Goods Receiving",
+        "GRN",
+        "Stock Record",
+        "Warehouse",
+        "Storekeeper",
+        "Store Assistant",
+        "Nepali"
+      ],
+      "cover": "assets/covers/SN003JR-qmghb.jpg",
+      "coverAlt": "COMPLETE STORE, STOCK & INVENTORY MASTERY — Ebook Cover",
+      "badge": "LIMITED OFFER",
+      "status": "published",
+      "availability": "available",
+      "featured": true,
+      "isNew": true,
+      "order": 4,
+      "pages": 683,
+      "chapters": 48,
+      "format": "Mobile/Desktop",
+      "forWho": [
+        "पहिलो पटक Store/Warehouse/Supermarket मा काम सुरु गर्न चाहनुहुन्छ र कहाँबाट सुरु गर्ने भन्ने थाहा छैन",
+        "Store Helper, Stock Counting, Inventory Assistant, Goods Receiving/Issuing वा Warehouse Assistant जस्ता काममा तयारी गर्दै हुनुहुन्छ",
+        "कक्षा ८–१० देखि माथि पढेको, गणना/रेकर्ड/कागजी काममा आत्मविश्वास बढाउन चाहने व्यक्ति — सरल नेपाली र English कार्य-शब्दसहित",
+        "नेपालमा Store/Warehouse काम खोज्दै हुनुहुन्छ वा विदेशमा त्यस्तो काम गर्ने सोचमा हुनुहुन्छ",
+        "अहिलेकै काममा Helper/Assistant हुनुहुन्छ र Record Keeper/Storekeeper तर्फ अगाडि बढ्न चाहनुहुन्छ",
+        "पसल/स्कुल/मल/क्लिनिक/सुपरमार्केटको Stock Register, Excel Stock Sheet वा Count सहयोग सेवा सुरु गर्ने सोच भएको व्यक्ति"
+      ],
+      "learningOutcomes": [
+        "Store, Stock र Inventory को अर्थ, Storekeeper को Mindset र Store Maths (गन्ती, प्रतिशत, एकाइ) बुझ्ने",
+        "Store को भाषा, Safety, 5S र Layout/Location Code मिलाउने",
+        "Store Helper र Stock Handling को काम — उठाउने, राख्ने, विशेष सामान (फुट्ने, खाद्य, Expiry) सम्हाल्ने",
+        "Physical Stock Count, Cycle Count र Stock Difference Report बनाउने",
+        "SKU, Item Master, Reorder Level, FIFO/FEFO र Stock Rotation बुझ्ने",
+        "Goods Receiving: PO/Challan/Invoice मिलान, Quantity/Quality Check र GRN बनाउने",
+        "Goods Issuing: Issue Voucher, Gate Pass, Picking/Packing र गल्ती सच्याउने",
+        "Stock Register, Stock Card, Month-end Closing, Excel Stock Record र Reconciliation गर्ने",
+        "Warehouse Flow, Pallet/Racking Safety, Putaway र Dispatch बुझ्ने",
+        "Storekeeper Control, Audit/Loss नियन्त्रण, Store CV, Interview र ९० दिनको Action Plan बनाउने"
+      ],
+      "careerRelevance": [
+        "Store Helper, Stock Handling, Stock Counting, Inventory Assistant, Store Assistant जस्ता पदका लागि सीप तयारी (अध्याय ७–२४)",
+        "Goods Receiving/Issuing, Stock Record Keeper, Warehouse Assistant र Storekeeper काम बुझ्न (अध्याय २५–४४)",
+        "Store CV, Interview र Portfolio — काम खोज्दा देखाउने तयारी (अध्याय ४५, ४८)",
+        "नेपाल र विदेशमा Store/Warehouse/Supermarket मा काम गर्ने सोच भए ठगीबाट जोगिने, Contract पढ्ने सामान्य तयारी (अध्याय ४६) Stock Record/Store सेवा-आम्दानीको सोच (अध्याय ४७)"
+      ],
+      "chapterOutline": [
+        {
+          "number": 1,
+          "title": "Store, Stock र Inventory को दुनियाँ",
+          "description": "सामान कहाँबाट कहाँ पुग्छ — Supply Chain को सरल बुझाइ"
+        },
+        {
+          "number": 2,
+          "title": "Storekeeper को Mindset",
+          "description": "इमानदारी, शुद्धता, जिम्मेवारी र गोप्यता"
+        },
+        {
+          "number": 3,
+          "title": "Store Maths",
+          "description": "गन्ती, जोड-घटाउ, गुणन-भाग, प्रतिशत र एकाइ रूपान्तरण"
+        },
+        {
+          "number": 4,
+          "title": "Store को भाषा — Nepali + English",
+          "description": "Store शब्दावली, सञ्चार, लेखाइ र फोन/Message"
+        },
+        {
+          "number": 5,
+          "title": "Store Safety र Health",
+          "description": "सुरक्षित उठाउने तरिका, आगलागी, PPE र दुर्घटना रोकथाम"
+        },
+        {
+          "number": 6,
+          "title": "Store Layout र 5S",
+          "description": "सामान व्यवस्थित राख्ने जग — Sort, Set, Shine, Standardize, Sustain"
+        },
+        {
+          "number": 7,
+          "title": "Store Helper को दैनिक काम",
+          "description": "Opening/Closing, सहयोगका काम र जिम्मेवारी"
+        },
+        {
+          "number": 8,
+          "title": "सामान उठाउने, सार्ने र राख्ने",
+          "description": "Manual Handling, Trolley, Pallet Jack र Stacking"
+        },
+        {
+          "number": 9,
+          "title": "सरसफाइ र सामान जोगाउने",
+          "description": "कीरा, ओसिलो, धुलो, चोरी र बिग्रनबाट रोकथाम"
+        },
+        {
+          "number": 10,
+          "title": "सामानका प्रकार, प्याकेजिङ र चिन्ह",
+          "description": "Raw material, Finished goods, Consumables, Fixed assets र चिन्ह पढ्ने"
+        },
+        {
+          "number": 11,
+          "title": "Storage Method — Rack, Bin र Location Code",
+          "description": "कहाँ के राख्ने: ठेगाना प्रणाली"
+        },
+        {
+          "number": 12,
+          "title": "विशेष Handling — फुट्ने, तरल, खाद्य, ज्वलनशील र Expiry",
+          "description": "खतरा र नोक्सान कम गर्ने तरिका"
+        },
+        {
+          "number": 13,
+          "title": "Stock Counting को आधार",
+          "description": "किन गन्ने, के गन्ने, कहिले गन्ने"
+        },
+        {
+          "number": 14,
+          "title": "Physical Stock Count प्रक्रिया",
+          "description": "योजना, Count Sheet, Tag र टोली"
+        },
+        {
+          "number": 15,
+          "title": "Cycle Count र Spot Check",
+          "description": "सानो-सानो गणनाबाट सधैं शुद्ध राख्ने"
+        },
+        {
+          "number": 16,
+          "title": "Recount र Stock Difference Report",
+          "description": "फरक निकाल्ने, कारण खोज्ने र रिपोर्ट बनाउने"
+        },
+        {
+          "number": 17,
+          "title": "SKU, Item Code र Unit (UOM)",
+          "description": "हरेक सामानलाई पहिचान दिने प्रणाली"
+        },
+        {
+          "number": 18,
+          "title": "Item Master List बनाउने",
+          "description": "एउटै सूचीमा सबै सामान — Excel/Sheets/Register"
+        },
+        {
+          "number": 19,
+          "title": "Reorder Level, Min/Max र Safety Stock",
+          "description": "कहिले र कति मगाउने"
+        },
+        {
+          "number": 20,
+          "title": "FIFO, FEFO, LIFO र Stock Rotation",
+          "description": "पुरानो सामान पहिले प्रयोग गर्ने नियम र ABC परिचय"
+        },
+        {
+          "number": 21,
+          "title": "Store Assistant को भूमिका",
+          "description": "Role, जिम्मेवारी र विभागसँग समन्वय"
+        },
+        {
+          "number": 22,
+          "title": "Requisition, Indent र Approval Flow",
+          "description": "सामान माग्ने र दिने प्रक्रिया"
+        },
+        {
+          "number": 23,
+          "title": "Supplier, Staff र User सँग सञ्चार",
+          "description": "विनम्र तर दृढ — scripts र नमुना"
+        },
+        {
+          "number": 24,
+          "title": "Daily/Weekly Store Report",
+          "description": "के भयो, के बाँकी, के चाहियो"
+        },
+        {
+          "number": 25,
+          "title": "Goods Receiving को पूरा प्रक्रिया",
+          "description": "सामान आउँदा पहिलो देखि अन्तिम चरणसम्म"
+        },
+        {
+          "number": 26,
+          "title": "PO, Challan, Invoice — कागजात चिन्ने",
+          "description": "कुन कागजले के भन्छ र कसरी मिलान गर्ने"
+        },
+        {
+          "number": 27,
+          "title": "Quantity/Quality Check, Damage र Shortage",
+          "description": "जाँच कसरी गर्ने, फरक भेटिए के गर्ने"
+        },
+        {
+          "number": 28,
+          "title": "GRN (Goods Received Note) बनाउने",
+          "description": "नमुना, भर्ने तरिका र रेकर्ड"
+        },
+        {
+          "number": 29,
+          "title": "Rejection, Supplier Return र फरक मिलाउने",
+          "description": "अस्वीकार गर्ने, फिर्ता पठाउने र रेकर्ड राख्ने"
+        },
+        {
+          "number": 30,
+          "title": "Goods Issuing को पूरा प्रक्रिया",
+          "description": "माग देखि हस्तान्तरणसम्म"
+        },
+        {
+          "number": 31,
+          "title": "Issue Voucher, Gate Pass र Delivery Note",
+          "description": "कागज भर्ने तरिका र नियन्त्रण"
+        },
+        {
+          "number": 32,
+          "title": "Picking, Packing र Dispatch Check",
+          "description": "सही सामान, सही मात्रा, सुरक्षित प्याकिङ"
+        },
+        {
+          "number": 33,
+          "title": "Issue को गल्ती, Return र Reverse",
+          "description": "गल्ती भए के गर्ने"
+        },
+        {
+          "number": 34,
+          "title": "Stock Register — Stock In/Out",
+          "description": "कागजी र डिजिटल रजिस्टर राख्ने तरिका"
+        },
+        {
+          "number": 35,
+          "title": "Stock Card / Bin Card",
+          "description": "सामानको पासबुक — Stock Card र Bin Card"
+        },
+        {
+          "number": 36,
+          "title": "Daily Summary र Month-end Closing",
+          "description": "दिनको अन्त्य र महिनाको अन्त्य कसरी बन्द गर्ने"
+        },
+        {
+          "number": 37,
+          "title": "Excel/Google Sheets मा Stock Record",
+          "description": "डिजिटल रेकर्ड: Sheet बनाउने, Formula र सुरक्षा"
+        },
+        {
+          "number": 38,
+          "title": "Stock Reconciliation — Book बनाम Physical",
+          "description": "रेकर्ड र वास्तविक सामान मिलाउने"
+        },
+        {
+          "number": 39,
+          "title": "Warehouse को आधार",
+          "description": "Layout, Zone, Dock र Flow"
+        },
+        {
+          "number": 40,
+          "title": "Pallet, Racking, Forklift Awareness र Safety",
+          "description": "ठूला सामान सुरक्षित चलाउने"
+        },
+        {
+          "number": 41,
+          "title": "Putaway, Picking र Dispatch Flow",
+          "description": "दैनिक सञ्चालन कसरी चल्छ"
+        },
+        {
+          "number": 42,
+          "title": "Storekeeper को जिम्मेवारी र Control",
+          "description": "पूरा स्टोरको सन्तुलित नियन्त्रण"
+        },
+        {
+          "number": 43,
+          "title": "Store Audit, Loss, Theft र Wastage नियन्त्रण",
+          "description": "नोक्सान रोक्ने र पत्ता लगाउने"
+        },
+        {
+          "number": 44,
+          "title": "Store Software, Barcode र Digital Record",
+          "description": "आधुनिक उपकरणको परिचय"
+        },
+        {
+          "number": 45,
+          "title": "Store CV, Interview र Practical Test",
+          "description": "आफ्नो सीप कागज र कुराकानीमा देखाउने"
+        },
+        {
+          "number": 46,
+          "title": "विदेशमा Store/Warehouse काम — सुरक्षित तयारी",
+          "description": "कानुनी बाटो, Contract, सुरक्षा र अधिकार"
+        },
+        {
+          "number": 47,
+          "title": "आम्दानी — सानो Stock Record सेवा र Store सेवा",
+          "description": "सीपलाई सानो सेवा व्यवसायमा बदल्ने"
+        },
+        {
+          "number": 48,
+          "title": "Capstone Project र ९० दिनको Action Plan",
+          "description": "आफ्नो Store Portfolio र अगाडि बढ्ने योजना"
+        }
+      ],
+      "regularPrice": 1489,
+      "offerPrice": 650,
+      "offerActive": true,
+      "offerEndsAt": "2026-12-15T00:00+05:45",
+      "offerLabel": "STORE SPECIAL",
+      "urgencyLabel": "Limited Offer",
+      "countdownVisible": true,
+      "rating": 4.9,
+      "reviewCount": 4932,
+      "soldCopies": 4962,
+      "copiesLeft": 38,
+      "bonus": {
+        "enabled": true,
+        "items": [
+          {
+            "id": "bon_workbook",
+            "type": "workbook",
+            "title": "Practice Workbook + Answer Key",
+            "description": "७२ पृष्ठ — १० पदका अभ्यास, ३० प्रश्नको Mixed Exam, Self-Assessment र पूरा Answer Key",
+            "cover": "assets/covers/SN003JR-bonus-bon_workbook-9mztr.jpg",
+            "badge": "FREE GIFT",
+            "value": 320
+          },
+          {
+            "id": "bon_forms",
+            "type": "templates",
+            "title": "Store Forms & Registers Pack",
+            "description": "४७ पृष्ठ — २० वटा फारम/रजिस्टर नमुना: GRN, Issue Voucher, Stock Card, Count Sheet, Difference Report, Item Master आदि",
+            "cover": "assets/covers/SN003JR-bonus-bon_forms-mldaz.jpg",
+            "badge": "FREE GIFT",
+            "value": 290
+          },
+          {
+            "id": "bon_scripts",
+            "type": "custom",
+            "title": "Store शब्दावली र Daily Checklist Book",
+            "description": "४९ पृष्ठ — Nepali–English शब्दावली, बोल्ने नमुना (Script) र दैनिक/साप्ताहिक/मासिक Checklist",
+            "cover": "assets/covers/SN003JR-bonus-bon_scripts-5w1rs.jpg",
+            "badge": "FREE GIFT",
+            "value": 275
+          },
+          {
+            "id": "bon_cvkit",
+            "type": "custom",
+            "title": "Store CV, Interview & Application Kit",
+            "description": "४७ पृष्ठ — ४ नमुना CV, आवेदन पत्र, ६० Interview प्रश्न-उत्तर, STAR, Practical Test गाइड र सुरक्षा Checklist",
+            "cover": "assets/covers/SN003JR-bonus-bon_cvkit-vdx7l.jpg",
+            "badge": "FREE GIFT",
+            "value": 285
+          },
+          {
+            "id": "bon_action",
+            "type": "action",
+            "title": "90-Day Action Plan & Progress Tracker",
+            "description": "३९ पृष्ठ — ९० दिनको योजना, Skills Self-Rating, Portfolio Checklist र Job/Income/Habit Tracker",
+            "cover": "assets/covers/SN003JR-bonus-bon_action-c6xh3.jpg",
+            "badge": "FREE GIFT",
+            "value": 180
+          }
+        ],
+        "headline": "यस Ebook सँग तपाईंले पाउनुहुन्छ — ५ वटा Bonus PDF",
+        "hook": "पढ्नुहोस्, अभ्यास गर्नुहोस्, Forms भर्नुहोस्, Script बोल्नुहोस्, CV बनाउनुहोस् र ९० दिनको योजना चलाउनुहोस् — सबै एउटै Package मा।",
+        "eligibility": "यी Bonus यस Ebook सँगै पाइन्छ। Payment पुष्टि भएपछि Ebook सँगै WhatsApp / Email मा पठाइन्छ।",
+        "trustBadges": [
+          "Ebook सँगै पाइने",
+          "Payment पुष्टि भएपछि WhatsApp / Email मा"
+        ]
+      },
+      "preview": {
+        "pages": [
+          "assets/covers/SN003JR-pv-i928v.jpg",
+          "assets/covers/SN003JR-pv2.jpg",
+          "assets/covers/SN003JR-pv3.jpg",
+          "assets/covers/SN003JR-pv4.jpg",
+          "assets/covers/SN003JR-pv5.jpg",
+          "assets/covers/SN003JR-pv6.jpg",
+          "assets/covers/SN003JR-pv7.jpg",
+          "assets/covers/SN003JR-pv8.jpg",
+          "assets/covers/SN003JR-pv9.jpg",
+          "assets/covers/SN003JR-pv-lnpl9.jpg"
+        ],
+        "pageHook": "",
+        "pageCta": "",
+        "keepLocked": true,
+        "enabled": true,
+        "title": "",
+        "tocCount": 10,
+        "slides": {
+          "cover": {
+            "visible": true,
+            "hook": "",
+            "cta": ""
+          },
+          "toc": {
+            "visible": true,
+            "hook": "",
+            "cta": ""
+          },
+          "sample": {
+            "visible": false,
+            "hook": "",
+            "cta": ""
+          },
+          "locked": {
+            "visible": true,
+            "hook": "",
+            "cta": ""
+          }
+        },
+        "sample": {
+          "title": "",
+          "text": "",
+          "points": []
+        },
+        "locked": {
+          "title": "",
+          "note": ""
+        }
+      },
+      "updatedAt": "2026-11-29T07:05:11.825Z",
+      "isFeatured": true
+    },
+    {
       "id": "__site__",
       "kind": "site",
       "title": "StudyNotes site settings",
@@ -1143,7 +1568,7 @@
       "status": "config",
       "availability": "available",
       "regularPrice": 0,
-      "updatedAt": "2026-11-25T09:00:48.579Z",
+      "updatedAt": "2026-11-29T07:05:33.692Z",
       "site": {
         "v": 1,
         "preloader": {
