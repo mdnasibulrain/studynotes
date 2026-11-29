@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-29T08:11:37.964Z",
+  "updatedAt": "2026-11-29T08:22:30.124Z",
   "products": [
     {
       "id": "SN001CS",
@@ -758,6 +758,7 @@
         "StudyNotes"
       ],
       "cover": "assets/covers/SNB001-jb26m.jpg",
+      "coverAlt": "Career Successful Package Cover Image",
       "badge": "POPULAR",
       "status": "published",
       "availability": "available",
@@ -783,7 +784,7 @@
         "SN003JR"
       ],
       "createdAt": "2026-11-15T23:33:56.000Z",
-      "updatedAt": "2026-11-29T08:11:28.973Z",
+      "updatedAt": "2026-11-29T08:19:08.262Z",
       "isFeatured": true
     },
     {
@@ -1582,7 +1583,7 @@
       "status": "config",
       "availability": "available",
       "regularPrice": 0,
-      "updatedAt": "2026-11-29T08:11:37.964Z",
+      "updatedAt": "2026-11-29T08:22:30.124Z",
       "site": {
         "v": 1,
         "preloader": {
