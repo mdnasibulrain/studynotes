@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-29T07:14:08.664Z",
+  "updatedAt": "2026-11-29T07:45:59.056Z",
   "products": [
     {
       "id": "SN001CS",
@@ -261,8 +261,8 @@
           "description": "सीप अद्यावधिक राख्ने, नयाँ प्रविधि सिक्ने, नेटवर्क बनाउने र आगामी बाटो तय गर्ने"
         }
       ],
-      "regularPrice": 1362,
-      "offerPrice": 589,
+      "regularPrice": 1152,
+      "offerPrice": 530,
       "offerActive": true,
       "offerEndsAt": "2026-12-15T00:00+05:45",
       "offerLabel": "BESTSELLER",
@@ -379,7 +379,7 @@
           "note": ""
         }
       },
-      "updatedAt": "2026-11-29T07:12:49.975Z",
+      "updatedAt": "2026-11-29T07:40:47.921Z",
       "isFeatured": true
     },
     {
@@ -605,7 +605,7 @@
           "description": "१३ हप्ताको योजना, दैनिक १–२ घण्टा अभ्यास र प्रगति Tracker"
         }
       ],
-      "regularPrice": 949,
+      "regularPrice": 1049,
       "offerPrice": 489,
       "offerActive": true,
       "offerEndsAt": "2026-12-15T00:00+05:45",
@@ -725,7 +725,7 @@
         }
       },
       "createdAt": "2026-11-15T23:33:56.000Z",
-      "updatedAt": "2026-11-29T07:13:13.560Z",
+      "updatedAt": "2026-11-29T07:41:37.479Z",
       "isFeatured": true
     },
     {
@@ -744,31 +744,33 @@
         "Computer",
         "Basic Work"
       ],
-      "cover": "assets/covers/SNB001-shirk.jpg",
+      "cover": "assets/covers/SNB001-jb26m.jpg",
       "badge": "POPULAR",
       "status": "published",
       "availability": "available",
       "featured": true,
       "isNew": true,
-      "order": 3,
+      "order": 5,
       "pages": null,
-      "regularPrice": 2311,
-      "offerPrice": 949,
+      "regularPrice": 5052,
+      "offerPrice": 1999,
       "offerActive": true,
-      "offerEndsAt": "2026-11-30T00:00+05:45",
+      "offerEndsAt": "2026-12-15T00:00+05:45",
       "offerLabel": "COMBO OFFER",
       "urgencyLabel": "Limited Copies",
       "countdownVisible": true,
       "rating": 4.9,
-      "reviewCount": 920,
-      "soldCopies": 958,
-      "copiesLeft": 42,
+      "reviewCount": 1438,
+      "soldCopies": 1468,
+      "copiesLeft": 32,
       "includes": [
         "SN001CS",
-        "SN001JR"
+        "SN001JR",
+        "SN002JR",
+        "SN003JR"
       ],
       "createdAt": "2026-11-15T23:33:56.000Z",
-      "updatedAt": "2026-11-20T19:24:16.057Z",
+      "updatedAt": "2026-11-29T07:45:35.986Z",
       "isFeatured": true
     },
     {
@@ -1014,8 +1016,8 @@
           "description": "आफ्नो Admin Portfolio र अगाडि बढ्ने योजना"
         }
       ],
-      "regularPrice": 1152,
-      "offerPrice": 530,
+      "regularPrice": 1362,
+      "offerPrice": 589,
       "offerActive": true,
       "offerEndsAt": "2026-12-15T00:00+05:45",
       "offerLabel": "OFFICE SPECIAL",
@@ -1132,7 +1134,7 @@
           "note": ""
         }
       },
-      "updatedAt": "2026-11-29T07:13:41.114Z",
+      "updatedAt": "2026-11-29T07:40:16.181Z",
       "isFeatured": true
     },
     {
@@ -1567,7 +1569,7 @@
       "status": "config",
       "availability": "available",
       "regularPrice": 0,
-      "updatedAt": "2026-11-29T07:14:08.664Z",
+      "updatedAt": "2026-11-29T07:45:59.056Z",
       "site": {
         "v": 1,
         "preloader": {
