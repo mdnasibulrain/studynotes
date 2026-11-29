@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-29T07:45:59.056Z",
+  "updatedAt": "2026-11-29T08:11:37.964Z",
   "products": [
     {
       "id": "SN001CS",
@@ -733,16 +733,29 @@
       "kind": "bundle",
       "title": "CAREER SUCCESSFUL PACKAGE 📦",
       "short": "Job Starter to Career Succeed Combo",
-      "subtitle": "Job Starter to Career Succeed Combo — दुई Ebook र सबै Bonus एउटै Package मा",
-      "summary": "Complete Career Successful सीप र आधारभूत कार्यस्थल सीप — दुवै Ebook, सबै Bonus सहित, छुट मूल्यमा।",
-      "description": "दुई Ebook, एउटै Learning Path 🚀\nकम्प्युटर सीप + कार्यस्थल सीप, दुवै एकैपटक सिक्नुहोस्।\n📘 Computer Operator र Office Assistant सीप\n📗 १० आधारभूत कामका पद, शून्यदेखि Work-Ready सम्म\n🎁 नेपाली + English शब्दावली, Practice, Mini Project र सबै Bonus सँगै\n✅ दुवै अलग-अलग किन्नुभन्दा Bundle मा किन्दा बढी बचत\nआजै Bundle लिएर आफ्नो तयारी सुरु गर्नुहोस्।",
-      "hook": "Computer / Store / Office सीप + कार्यस्थल सीप — काम सुरु गर्ने पूरा तयारी। Job Starter to Career Succeed Combo.",
+      "subtitle": "Job Starter to Career Succeed Combo — ४ Ebooks र २० Exclusive Bonuses एउटै Complete Learning Package मा।",
+      "summary": "Computer, Workplace, Office Administration र Store Management का व्यावहारिक सीपहरू शून्यदेखि सिक्नुहोस्। ४ Ebooks र २० Bonuses सहित आफ्नो Career तयारीलाई नयाँ दिशा दिनुहोस्।",
+      "description": "चार Ebooks, एउटै Career Learning Path 🚀\n\nकाम सुरु गर्न सीप चाहिन्छ। Career मा अगाडि बढ्न व्यावहारिक ज्ञान र तयारी चाहिन्छ।\n\nअब एउटै Package मा सिक्नुहोस्:\n\n📘 Computer Skills — Computer Operator & Office Assistant\n\n📗 Workplace Skills — १० आधारभूत Job Positions\n\n📙 Office Administration — Office Assistant देखि Office Coordinator सम्म\n\n📕 Store & Inventory — Store Helper देखि Storekeeper सम्म\n\n🎁 २० Exclusive Bonuses सहित Practice, Workbooks, Templates, Forms, CV, Interview र Action Plans।\n\n✅ Zero Level देखि Job-Ready Skills सम्म सिक्ने व्यवस्थित Learning Path।\n\nआजै आफ्नो सीप विकास गर्ने यात्रा सुरु गर्नुहोस्।\n\nYour Complete Learning & Success Package.",
+      "hook": "४ Ebooks + २० Bonuses — Computer देखि Office, Workplace र Store Management सम्मका व्यावहारिक सीपहरू एउटै Package मा!\n\nसीप सिक्नुहोस्। अभ्यास गर्नुहोस्। आफ्नो Career अगाडि बढाउनुहोस्।",
       "category": "Bundles",
       "language": "नेपाली",
       "tags": [
         "Combo",
-        "Computer",
-        "Basic Work"
+        "Career Success",
+        "Job Ready",
+        "Computer Skills",
+        "Basic Work",
+        "Workplace Skills",
+        "Office Administration",
+        "Office Assistant",
+        "Store Management",
+        "Inventory Management",
+        "Career Development",
+        "Job Preparation",
+        "Practical Skills",
+        "4 Ebooks",
+        "20 Exclusive Bonuses",
+        "StudyNotes"
       ],
       "cover": "assets/covers/SNB001-jb26m.jpg",
       "badge": "POPULAR",
@@ -770,7 +783,7 @@
         "SN003JR"
       ],
       "createdAt": "2026-11-15T23:33:56.000Z",
-      "updatedAt": "2026-11-29T07:45:35.986Z",
+      "updatedAt": "2026-11-29T08:11:28.973Z",
       "isFeatured": true
     },
     {
@@ -1569,7 +1582,7 @@
       "status": "config",
       "availability": "available",
       "regularPrice": 0,
-      "updatedAt": "2026-11-29T07:45:59.056Z",
+      "updatedAt": "2026-11-29T08:11:37.964Z",
       "site": {
         "v": 1,
         "preloader": {
