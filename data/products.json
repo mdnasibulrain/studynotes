@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-29T08:28:18.036Z",
+  "updatedAt": "2026-12-01T11:30:54.039Z",
   "products": [
     {
       "id": "SN001CS",
@@ -1583,7 +1583,7 @@
       "status": "config",
       "availability": "available",
       "regularPrice": 0,
-      "updatedAt": "2026-11-29T08:28:18.036Z",
+      "updatedAt": "2026-12-01T11:30:54.039Z",
       "site": {
         "v": 1,
         "preloader": {
@@ -2526,12 +2526,12 @@
           }
         ],
         "seo": {
-          "title": "StudyNotes — जागिरका लागि योग्य बन्ने Practical Ebooks",
-          "description": "तपाईंको Goal के हो? Computer, Office, Store/Inventory, Cashier, CV र Interview सीप सरल नेपालीमा। ४० अध्याय + ५ Bonus PDF सहित Ebook। Preview निःशुल्क।",
-          "keywords": "StudyNotes, srain, practical ebooks nepali, computer operator ebook nepali, office assistant guide, job ready nepal, CV interview tayari, storekeeper inventory GRN nepali, cashier POS nepali, typing word excel nepali",
-          "ogTitle": "तपाईंको Goal के हो? जागिरका लागि योग्य बन्नुहोस्",
-          "ogDescription": "Computer, Office, Store, Cashier, CV र Interview — सरल नेपालीमा। ४० अध्याय + ५ Bonus PDF। Preview निःशुल्क हेर्नुहोस्।",
-          "ogImage": "assets/covers/site-og-z4z1r.jpg",
+          "title": "StudyNotes — Practical Skills सिक्नुहोस्, Career अगाडि बढाउनुहोस् ।",
+          "description": "Computer, Digital Income, LokSewa, Share Market, Interview, Job Readiness, Office, Store, Cashier र Business सीप सरल नेपालीमा सिक्नुहोस्। आफ्नो ज्ञान र सीप बढाउँदै भविष्यको तयारी गर्नुहोस्।",
+          "keywords": "StudyNotes, Studynotes, studynotes, srain, practical ebooks nepali, computer skills nepal, computer operator, MS Word Excel Nepali, digital income Nepal, freelancing Nepali, LokSewa GK IQ, NEPSE IPO guide, interview preparation Nepal, job readiness Nepal, CV writing Nepali, office assistant guide, storekeeper guide, inventory management Nepali, GRN stock register, warehouse skills, cashier POS training, sales customer service, career development Nepal, personal growth, small business Nepal, entrepreneurship Nepali",
+          "ogTitle": "📚तपाईंको ज्ञान, तपाईंको सीप, तपाईंको भविष्य! 🚀 | StudyNotes❤️",
+          "ogDescription": "Computer देखि Business सम्म, Job Ready देखि Career Growth सम्म! 💡\n\nComputer Skills, Digital Income, LokSewa, Share Market, Interview, Office, Store, Cashier र Business लगायत १२ क्षेत्रमा व्यावहारिक सीप सिक्नुहोस्।\n\nकक्षा ५ देखि Master सम्म, Job Ready देखि Business Owner सम्म — तपाईं जहाँ हुनुहुन्छ, त्यहीँबाट सुरु गर्नुहोस् र आफ्नो भविष्य निर्माणतर्फ अघि बढ्नुहोस्।\n\n📚 Practical Knowledge for a Better Future. 🌐 www.srain.com.np",
+          "ogImage": "assets/covers/site-og-3pcas.jpg",
           "favicon": null,
           "siteUrl": "https://srain.com.np"
         },
