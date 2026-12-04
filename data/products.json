@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01T13:18:20.382Z",
+  "updatedAt": "2026-12-04T02:26:08.729Z",
   "products": [
     {
       "id": "SN001CS",
@@ -269,9 +269,9 @@
       "urgencyLabel": "Limited Copies",
       "countdownVisible": true,
       "rating": 4.9,
-      "reviewCount": 3742,
-      "soldCopies": 3781,
-      "copiesLeft": 19,
+      "reviewCount": 3778,
+      "soldCopies": 3791,
+      "copiesLeft": 9,
       "bonus": {
         "enabled": true,
         "items": [
@@ -379,7 +379,7 @@
           "note": ""
         }
       },
-      "updatedAt": "2026-11-29T07:40:47.921Z",
+      "updatedAt": "2026-12-04T02:25:58.931Z",
       "isFeatured": true
     },
     {
@@ -613,9 +613,9 @@
       "urgencyLabel": "Limited Offer",
       "countdownVisible": true,
       "rating": 4.9,
-      "reviewCount": 4815,
-      "soldCopies": 4973,
-      "copiesLeft": 27,
+      "reviewCount": 4965,
+      "soldCopies": 4993,
+      "copiesLeft": 7,
       "bonus": {
         "enabled": true,
         "items": [
@@ -725,7 +725,7 @@
         }
       },
       "createdAt": "2026-11-15T23:33:56.000Z",
-      "updatedAt": "2026-11-29T07:41:37.479Z",
+      "updatedAt": "2026-12-04T02:25:46.463Z",
       "isFeatured": true
     },
     {
@@ -1038,9 +1038,9 @@
       "urgencyLabel": "Limited Offer",
       "countdownVisible": true,
       "rating": 4.9,
-      "reviewCount": 1946,
-      "soldCopies": 1976,
-      "copiesLeft": 24,
+      "reviewCount": 1979,
+      "soldCopies": 1986,
+      "copiesLeft": 14,
       "bonus": {
         "enabled": true,
         "items": [
@@ -1148,7 +1148,7 @@
           "note": ""
         }
       },
-      "updatedAt": "2026-11-29T07:40:16.181Z",
+      "updatedAt": "2026-12-04T02:25:04.365Z",
       "isFeatured": true
     },
     {
@@ -1462,9 +1462,9 @@
       "urgencyLabel": "Limited Offer",
       "countdownVisible": true,
       "rating": 4.9,
-      "reviewCount": 4932,
-      "soldCopies": 4962,
-      "copiesLeft": 38,
+      "reviewCount": 4982,
+      "soldCopies": 4992,
+      "copiesLeft": 8,
       "bonus": {
         "enabled": true,
         "items": [
@@ -1572,7 +1572,7 @@
           "note": ""
         }
       },
-      "updatedAt": "2026-11-29T07:13:53.846Z",
+      "updatedAt": "2026-12-04T02:24:53.465Z",
       "isFeatured": true
     },
     {
@@ -1583,7 +1583,7 @@
       "status": "config",
       "availability": "available",
       "regularPrice": 0,
-      "updatedAt": "2026-12-01T13:18:20.382Z",
+      "updatedAt": "2026-12-04T02:26:08.729Z",
       "site": {
         "v": 1,
         "preloader": {
