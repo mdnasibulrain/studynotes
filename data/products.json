@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04T02:26:08.729Z",
+  "updatedAt": "2026-12-07T10:12:03.632Z",
   "products": [
     {
       "id": "SN001CS",
@@ -1576,6 +1576,442 @@
       "isFeatured": true
     },
     {
+      "id": "SN004JR",
+      "title": "COMPLETE RETAIL SHOP & SUPERMARKET JOB MASTERY",
+      "short": "Retail Shop & Supermarket Job Mastery",
+      "subtitle": "पसल, सुपरमार्केट र शोरुमका १० पद — ग्राहक सम्हाल्नेदेखि Cashier र POS Billing सम्म, शून्यदेखि — Job Ready सम्म सिक्ने ५० अध्याय",
+      "summary": "पसल, सुपरमार्केट वा शोरुममा काम सुरु गर्न चाहने नयाँ व्यक्ति, Shop/Sales Assistant वा Cashier बनेर अगाडि बढ्न चाहने कर्मचारी, र नेपाल वा विदेशमा Retail काम खोज्ने युवाका लागि। ग्राहकसँग बोल्ने, बिल बनाउने, पैसा गन्ने, POS चलाउने र बिक्री गर्ने — सबै कुरा सरल नेपालीमा, उदाहरण र अभ्याससहित। ५० अध्याय + ५ Bonus PDF सहित।",
+      "description": "पसल, सुपरमार्केट वा शोरुममा काम गर्न चाहनुहुन्छ, तर कहाँबाट सुरु गर्ने थाहा छैन? ग्राहकसँग कसरी बोल्ने, बिल कसरी बनाउने, पैसा कसरी गन्ने, गुनासो कसरी सम्हाल्ने, — यो Ebook शून्यदेखि सुरु हुन्छ र एक-एक चरण गर्दै १० पदको काम सिकाउँछ:\nShop Assistant, Retail Sales Assistant, Sales Associate, Showroom Assistant, Product Demonstration Assistant, Customer Service Assistant, Cashier, POS Operator, Order Processing Assistant र Retail Customer Relationship Assistant।\n\nयसभित्र के पाउनुहुन्छ:\n• ५० अध्याय — हरेकमा काममा लाग्ने उदाहरण, ग्राहकसँग बोल्ने Script, अभ्यास, Mini Project र Knowledge Check\n• Retail Maths — छुट, Margin र Change निकाल्ने सजिलो तरिका\n• Cashier र POS का काम — Bill बनाउने, Change फर्काउने, Daily Cash Closing गर्ने\n• गुनासो, Refund र कठिन ग्राहक शान्त भएर सम्हाल्ने तरिका\n• Order Register, Packing, Delivery र Return सम्हाल्ने तरिका\n• Retail CV, Interview, विदेशमा ठगीबाट जोगिने सुरक्षित तयारी, सानो बिक्री-आम्दानी र ९० दिनको Action Plan\n• ५ Bonus PDF — Practice Workbook + Answer Key, फारम र Register Pack, शब्दावली र Checklist, CV/Interview Kit र 90-Day Action Plan\n\nहरेक अध्याय पढेर, अभ्यास गरेर र Mini Project पूरा गर्दै जानुभयो भने तपाईंसँग काममा देखाउन सकिने आफ्नै अभ्यास-नमुना तयार हुन्छ — र कम गर्ने क्षमता विकास हुन्छ। आफ्नो काममा आत्मविश्वास बढ्छ।",
+      "hook": "नेपाल वा विदेशमा राम्रो Job गर्न चाहनुहुन्छ, शून्यदेखि Job Ready सम्म सिक्नुहोस् र आत्मविश्वासका साथ Job गर्न तयार हुनुहोस्।",
+      "category": "Job Ready & Career",
+      "language": "नेपाली",
+      "tags": [
+        "Retail",
+        "Supermarket",
+        "Shop Assistant",
+        "Sales",
+        "Customer Service",
+        "Cashier",
+        "POS",
+        "Showroom",
+        "Order Processing",
+        "Customer Relationship",
+        "Billing",
+        "Nepali"
+      ],
+      "cover": "assets/covers/SN004JR-a46cg.jpg",
+      "coverAlt": "COMPLETE RETAIL SHOP & SUPERMARKET JOB MASTERY — Ebook Cover",
+      "badge": "POPULAR",
+      "status": "published",
+      "availability": "available",
+      "featured": true,
+      "isNew": true,
+      "order": 5,
+      "pages": 606,
+      "chapters": 50,
+      "format": "Mobile/Desktop",
+      "forWho": [
+        "पसल, सुपरमार्केट वा शोरुममा पहिलो पटक काम सुरु गर्दै हुनुहुन्छ र कहाँबाट गर्ने थाहा छैन",
+        "Shop Assistant, Sales Assistant, Cashier, POS Operator वा Customer Service को काम सिकेर पहिलो दिनदेखि तयार हुन चाहनुहुन्छ",
+        "कक्षा ८–१० देखि माथि पढेको, ग्राहकसँग बोल्न, हिसाब र बिलिङमा आत्मविश्वास बढाउन चाहने — सरल नेपाली र English कार्य-शब्दमा सिक्न चाहनुहुन्छ",
+        "नेपालमा Retail/Sales काम खोज्दै हुनुहुन्छ वा विदेशमा त्यस्तो काम गर्ने सोचमा हुनुहुन्छ र ठगीबाट जोगिएर सुरक्षित तयारी गर्न चाहनुहुन्छ",
+        "अहिले Shop Assistant वा Helper हुनुहुन्छ र Sales Associate, Cashier वा Customer Service बनेर अगाडि बढ्न चाहनुहुन्छ",
+        "पसल वा अनलाइन बिक्रीबाट आम्दानी गर्ने सोच छ र ग्राहकसँग इमानदार तरिकाले व्यवहार गर्न सिक्न चाहनुहुन्छ"
+      ],
+      "learningOutcomes": [
+        "Retail, Sales र Customer Service बुझेर ग्राहक-पहिले सोच बनाउने, र Retail Maths (छुट, Margin र Change) को हिसाब आफैं गर्न सक्ने",
+        "ग्राहकसँग बोल्ने सही शब्द र वाक्य सिक्ने, र पसलको सुरक्षा, Layout, Display र Price Tag मिलाउने",
+        "Shop Assistant को दैनिक काम — Opening/Closing, Shelf Refill र ग्राहक स्वागत — आत्मविश्वासका साथ गर्ने",
+        "Product Knowledge सिकेर ग्राहकको आपत्ति सम्हालेर इमानदार तरिकाले बिक्री गर्ने",
+        "Sales Target, Daily Sales Record, Follow-up र Sales Report आफैं बनाउने",
+        "Showroom र Product Demonstration — Display, Demo, Warranty र After-sales बुझ्ने",
+        "गुनासो, Refund/Exchange र कठिन ग्राहकलाई शान्त भएर सम्हाल्ने",
+        "Cashier र POS Operator को काम — पैसा गन्ने, Bill बनाउने, Change फर्काउने र Daily Cash Closing गर्ने",
+        "Order Register बनाउने, Packing, Delivery/COD र Return सम्हाल्ने",
+        "Customer List, Loyalty र Feedback सम्हाल्ने, आफ्नो Retail CV र Interview तयार गर्ने, र ९० दिनको Action Plan बनाउने"
+      ],
+      "careerRelevance": [
+        "Shop Assistant, Retail Sales Assistant, Sales Associate, Showroom Assistant र Product Demonstration Assistant को काम गर्न चाहिने सीप तयार गर्न (अध्याय ७–२२)",
+        "Customer Service, Cashier र POS Operator को काम बुझेर अगाडि बढ्न (अध्याय २३–३५)",
+        "Order Processing र Customer Relationship को काम सिक्न (अध्याय ३६–४३)",
+        "काम खोज्दा देखाउने Retail CV, Interview र Portfolio तयार गर्न (अध्याय ४४, ४५, ४९)",
+        "विदेशमा Retail/Sales काम गर्ने सोच भए ठगीबाट जोगिन र Contract पढ्न सिक्न (अध्याय ४६)",
+        "Local/Online बिक्री सेवा सुरु गर्ने सोचका लागि (अध्याय ४७)"
+      ],
+      "chapterOutline": [
+        {
+          "number": 1,
+          "title": "Retail, Sales र Customer Service को दुनियाँ",
+          "description": "पसल, ग्राहक र बिक्रीले कसरी चल्छ"
+        },
+        {
+          "number": 2,
+          "title": "Customer-first Mindset, इमानदारी र व्यवहार",
+          "description": "ग्राहकको विश्वास कसरी जित्ने"
+        },
+        {
+          "number": 3,
+          "title": "Retail Maths",
+          "description": "छुट, Margin, Change र प्रतिशत"
+        },
+        {
+          "number": 4,
+          "title": "Retail को भाषा — Nepali + English",
+          "description": "ग्राहकसँग बोल्ने शब्द, वाक्य र Message"
+        },
+        {
+          "number": 5,
+          "title": "Shop को सुरक्षा, सरसफाइ र Grooming",
+          "description": "सुरक्षित, सफा र भरपर्दो पसल"
+        },
+        {
+          "number": 6,
+          "title": "Shop Layout, Display र Price Tag",
+          "description": "सामान देखिने र सजिलै पाइने बनाउने"
+        },
+        {
+          "number": 7,
+          "title": "Shop Assistant को दैनिक काम",
+          "description": "Opening/Closing र जिम्मेवारी"
+        },
+        {
+          "number": 8,
+          "title": "सामान राख्ने, Shelf Refill र Stock हेर्ने",
+          "description": "पसलको shelf सधैं भरिएको र सफा राख्ने"
+        },
+        {
+          "number": 9,
+          "title": "ग्राहक स्वागत, सहयोग र चोरी रोकथाम",
+          "description": "पसलमा ग्राहक सम्हाल्ने र सावधानी"
+        },
+        {
+          "number": 10,
+          "title": "Product Knowledge",
+          "description": "सामान बुझ्नु नै बिक्रीको आधार"
+        },
+        {
+          "number": 11,
+          "title": "बिक्रीको प्रक्रिया",
+          "description": "स्वागत → सोधपुछ → देखाउने → Close"
+        },
+        {
+          "number": 12,
+          "title": "Upsell/Cross-sell इमानदारीका साथ",
+          "description": "ग्राहकलाई सही थप सुझाव"
+        },
+        {
+          "number": 13,
+          "title": "आपत्ति र मोलमोलाइ सम्हाल्ने",
+          "description": "महँगो भन्दा के गर्ने"
+        },
+        {
+          "number": 14,
+          "title": "Sales Target र Daily Sales Record",
+          "description": "लक्ष्य, रेकर्ड र आफ्नो प्रगति"
+        },
+        {
+          "number": 15,
+          "title": "Follow-up र Repeat Customer",
+          "description": "एकपटक किन्नेलाई फेरि ल्याउने"
+        },
+        {
+          "number": 16,
+          "title": "Sales Report र आफ्नो प्रगति",
+          "description": "के बिक्यो, किन बिक्यो, अब के गर्ने"
+        },
+        {
+          "number": 17,
+          "title": "Showroom Setup र Display Standard",
+          "description": "सफा, आकर्षक र व्यवस्थित showroom"
+        },
+        {
+          "number": 18,
+          "title": "महँगो सामान किन्ने ग्राहक सम्हाल्ने",
+          "description": "धैर्य, जानकारी र विश्वास"
+        },
+        {
+          "number": 19,
+          "title": "Warranty, After-sales र Showroom Records",
+          "description": "बिक्रीपछि सेवा र रेकर्ड"
+        },
+        {
+          "number": 20,
+          "title": "Demo को तयारी",
+          "description": "सामान, ठाउँ र कुरा तयार गर्ने"
+        },
+        {
+          "number": 21,
+          "title": "Demo गर्ने कला",
+          "description": "Feature → Benefit → ग्राहकको काम"
+        },
+        {
+          "number": 22,
+          "title": "Demo सुरक्षा, Sample र Feedback",
+          "description": "सुरक्षित demo र सुधार"
+        },
+        {
+          "number": 23,
+          "title": "Service Mindset र Communication",
+          "description": "ग्राहकलाई सुनेर समाधान दिने"
+        },
+        {
+          "number": 24,
+          "title": "सोधपुछ सम्हाल्ने",
+          "description": "Counter, Phone र WhatsApp"
+        },
+        {
+          "number": 25,
+          "title": "Complaint Handling",
+          "description": "गुनासो सम्हाल्ने चरणबद्ध तरिका"
+        },
+        {
+          "number": 26,
+          "title": "Refund, Exchange र Return Policy",
+          "description": "नीति बुझ्ने र लागू गर्ने"
+        },
+        {
+          "number": 27,
+          "title": "कठिन ग्राहक र Complaint Register",
+          "description": "शान्त रहने, सीमा राख्ने र रेकर्ड"
+        },
+        {
+          "number": 28,
+          "title": "Cash Handling — नोट, सिक्का र गन्ती",
+          "description": "पैसा गन्ने र सुरक्षित राख्ने"
+        },
+        {
+          "number": 29,
+          "title": "Bill बनाउने र Payment",
+          "description": "Cash, QR, Card, Wallet"
+        },
+        {
+          "number": 30,
+          "title": "Change फर्काउने, नक्कली नोट र ठगीबाट सावधानी",
+          "description": "सही फिर्ता र सुरक्षा"
+        },
+        {
+          "number": 31,
+          "title": "Daily Cash Closing Sheet",
+          "description": "दिनको अन्त्यमा पैसा मिलाउने"
+        },
+        {
+          "number": 32,
+          "title": "POS System को परिचय",
+          "description": "बिलिङ मेसिन र सफ्टवेयर"
+        },
+        {
+          "number": 33,
+          "title": "Billing अभ्यास",
+          "description": "Scan, Discount, Hold, Void"
+        },
+        {
+          "number": 34,
+          "title": "POS Reports, Refund/Void Control र Shift Close",
+          "description": "रिपोर्ट र नियन्त्रण"
+        },
+        {
+          "number": 35,
+          "title": "POS समस्या समाधान र Digital Payment सुरक्षा",
+          "description": "अड्कँदा के गर्ने"
+        },
+        {
+          "number": 36,
+          "title": "Order लिने माध्यम",
+          "description": "Phone, WhatsApp, Facebook र Online"
+        },
+        {
+          "number": 37,
+          "title": "Order Register र Confirmation",
+          "description": "हरेक order को रेकर्ड"
+        },
+        {
+          "number": 38,
+          "title": "Packing, Delivery, Courier र COD",
+          "description": "सामान सुरक्षित ग्राहकसम्म"
+        },
+        {
+          "number": 39,
+          "title": "Cancel, Return र Delivery समस्या",
+          "description": "गडबड हुँदा के गर्ने"
+        },
+        {
+          "number": 40,
+          "title": "Customer List र गोपनीयता",
+          "description": "ग्राहकको जानकारी जिम्मेवारीसाथ"
+        },
+        {
+          "number": 41,
+          "title": "Loyalty, Offer र Festival Promotion",
+          "description": "ग्राहकलाई फर्काउने इमानदार तरिका"
+        },
+        {
+          "number": 42,
+          "title": "Feedback र Review संकलन",
+          "description": "ग्राहकको आवाज सुन्ने"
+        },
+        {
+          "number": 43,
+          "title": "Customer Retention र Relationship Plan",
+          "description": "लामो समयको सम्बन्ध"
+        },
+        {
+          "number": 44,
+          "title": "Retail/Sales CV",
+          "description": "आफ्नो सीप कागजमा देखाउने"
+        },
+        {
+          "number": 45,
+          "title": "Interview र Practical Test",
+          "description": "कुराकानी र परीक्षामा सफल हुने तयारी"
+        },
+        {
+          "number": 46,
+          "title": "विदेशमा Retail/Sales काम — सुरक्षित तयारी",
+          "description": "कानुनी बाटो, Contract र अधिकार"
+        },
+        {
+          "number": 47,
+          "title": "आम्दानी — सानो Local/Online बिक्री र Reseller सेवा",
+          "description": "सीपलाई सानो आम्दानीमा बदल्ने"
+        },
+        {
+          "number": 48,
+          "title": "Retail Ethics, उपभोक्ता अधिकार र Cash सुरक्षा",
+          "description": "सही बाटोमा काम गर्ने"
+        },
+        {
+          "number": 49,
+          "title": "Capstone Project",
+          "description": "आफ्नो Retail Portfolio बनाउने"
+        },
+        {
+          "number": 50,
+          "title": "९० दिनको Action Plan",
+          "description": "आफ्नो अगाडिको बाटो"
+        }
+      ],
+      "regularPrice": 1549,
+      "offerPrice": 689,
+      "offerActive": true,
+      "offerEndsAt": "2026-12-15T00:00+05:45",
+      "offerLabel": "MARKET SPECIAL",
+      "urgencyLabel": "New Year Offer",
+      "countdownVisible": true,
+      "rating": 4.9,
+      "reviewCount": 9920,
+      "soldCopies": 9982,
+      "copiesLeft": 18,
+      "bonus": {
+        "enabled": true,
+        "items": [
+          {
+            "id": "bon_workbook",
+            "type": "workbook",
+            "title": "Practice Workbook + Answer Key",
+            "description": "९५ पृष्ठ — १० पदका अभ्यास, ३० प्रश्नको Mixed Exam, Self-Assessment र पूरा Answer Key",
+            "cover": "assets/covers/SN004JR-bonus-bon_workbook-syhpt.jpg",
+            "badge": "FREE GIFT",
+            "value": 289
+          },
+          {
+            "id": "bon_forms",
+            "type": "templates",
+            "title": "Retail Forms & Registers Pack",
+            "description": "६७ पृष्ठ — २० भन्दा बढी फारम/रजिस्टर नमुना: Bill, Cash Closing, Order Register, Complaint, Feedback आदि",
+            "cover": "assets/covers/SN004JR-bonus-bon_forms-a9l4t.jpg",
+            "badge": "FREE GIFT",
+            "value": 249
+          },
+          {
+            "id": "bon_scripts",
+            "type": "custom",
+            "title": "Retail शब्दावली र Daily Checklist Book",
+            "description": "८५ पृष्ठ — Nepali–English शब्दावली, बोल्ने नमुना (Script) र दैनिक/साप्ताहिक/मासिक Checklist",
+            "cover": "assets/covers/SN004JR-bonus-bon_scripts-b4i7e.jpg",
+            "badge": "FREE GIFT",
+            "value": 229
+          },
+          {
+            "id": "bon_cvkit",
+            "type": "custom",
+            "title": "Retail CV, Interview & Application Kit",
+            "description": "५६ पृष्ठ — नमुना CV, आवेदन पत्र, ६० Interview प्रश्न-उत्तर, STAR, Practical Test गाइड र सुरक्षा Checklist",
+            "cover": "assets/covers/SN004JR-bonus-bon_cvkit-vceri.jpg",
+            "badge": "FREE GIFT",
+            "value": 219
+          },
+          {
+            "id": "bon_action",
+            "type": "action",
+            "title": "90-Day Action Plan & Progress Tracker",
+            "description": "४६ पृष्ठ — ९० दिनको योजना, Skills Self-Rating, Portfolio Checklist र Job/Income/Habit Tracker",
+            "cover": "assets/covers/SN004JR-bonus-bon_action-qajou.jpg",
+            "badge": "FREE GIFT",
+            "value": 199
+          }
+        ],
+        "end": "2026-12-15T00:00+05:45",
+        "showOnHome": false,
+        "eligibility": "यी Bonus यस Ebook सँगै पाइन्छ। Payment पुष्टि भएपछि Ebook सँगै WhatsApp / Email मा पठाइन्छ।",
+        "trustBadges": [
+          "Ebook सँगै पाइने"
+        ]
+      },
+      "preview": {
+        "pages": [
+          "assets/covers/SN004JR-pv-l9hpi.jpg",
+          "assets/covers/SN004JR-pv2.jpg",
+          "assets/covers/SN004JR-pv3.jpg",
+          "assets/covers/SN004JR-pv4.jpg",
+          "assets/covers/SN004JR-pv5.jpg",
+          "assets/covers/SN004JR-pv6.jpg",
+          "assets/covers/SN004JR-pv7.jpg",
+          "assets/covers/SN004JR-pv8.jpg",
+          "assets/covers/SN004JR-pv9.jpg",
+          "assets/covers/SN004JR-pv-g8vki.jpg"
+        ],
+        "pageHook": "",
+        "pageCta": "",
+        "keepLocked": true,
+        "enabled": true,
+        "title": "",
+        "tocCount": 10,
+        "slides": {
+          "cover": {
+            "visible": true,
+            "hook": "",
+            "cta": ""
+          },
+          "toc": {
+            "visible": true,
+            "hook": "",
+            "cta": ""
+          },
+          "sample": {
+            "visible": false,
+            "hook": "",
+            "cta": ""
+          },
+          "locked": {
+            "visible": true,
+            "hook": "",
+            "cta": ""
+          }
+        },
+        "sample": {
+          "title": "",
+          "text": "",
+          "points": []
+        },
+        "locked": {
+          "title": "",
+          "note": ""
+        }
+      },
+      "updatedAt": "2026-12-07T10:11:43.401Z",
+      "isFeatured": true
+    },
+    {
       "id": "__site__",
       "kind": "site",
       "title": "StudyNotes site settings",
@@ -1583,7 +2019,7 @@
       "status": "config",
       "availability": "available",
       "regularPrice": 0,
-      "updatedAt": "2026-12-04T02:26:08.729Z",
+      "updatedAt": "2026-12-07T10:12:03.632Z",
       "site": {
         "v": 1,
         "preloader": {
