@@ -45,6 +45,12 @@ section[id]{scroll-margin-top:116px}
 .wa-bg{background-color:#ECE5DD;background-image:radial-gradient(rgba(0,0,0,.045) 1px,transparent 1px);background-size:14px 14px}
 .tabular{font-variant-numeric:tabular-nums}
 button{-webkit-tap-highlight-color:transparent}
+
+    /* Payment page: smooth entrance */
+    @keyframes snPayIn { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+    .sn-stg > * { animation: snPayIn .55s cubic-bezier(.22,1,.36,1) both; }
+    .sn-stg > *:nth-child(2) { animation-delay: .06s; } .sn-stg > *:nth-child(3) { animation-delay: .12s; } .sn-stg > *:nth-child(4) { animation-delay: .18s; } .sn-stg > *:nth-child(5) { animation-delay: .24s; } .sn-stg > *:nth-child(6) { animation-delay: .3s; }
+    @media (prefers-reduced-motion: reduce) { .sn-stg > * { animation: none; } }
 </style>
 <script>
 /* Mobile-app view on every device: मोबाइल (≤480px) मा सिधै; ठूलो स्क्रिनमा त्यही Mobile layout बीचमा (430px) iframe भित्र */
@@ -387,6 +393,7 @@ function useCountdown(endMs) {
   return SN.formatCountdown(endMs - now);
 }
 function parseHash() {
+  if (/^#\/pay\/?$/.test(window.location.hash || "")) return { page: "pay" };
   const m = (window.location.hash || "").match(/^#\/p\/([A-Za-z0-9_-]+)/);
   return m && PBYID[m[1]] ? { page: "product", id: m[1] } : { page: "home" };
 }
@@ -445,6 +452,9 @@ const P = {
   target: <><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></>,
   eye: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></>,
   wa: <><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/><g transform="translate(7 6.5) scale(0.42)"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></g></>,
+  wallet: <><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></>,
+  bank: <><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></>,
+  qr: <><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/></>,
   card: <><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></>
 };
 function Icon({ name, className = "w-5 h-5", fill = "none", sw = 2 }) {
@@ -1642,7 +1652,7 @@ function Footer() {
             {c.whatsapp && <li><a href={`https://wa.me/${c.whatsapp}`} target="_blank" rel="noreferrer" className="hover:text-orange-400">{L("footWhatsapp", { n: c.whatsappDisplay })}</a></li>}
             {c.supportEmail && <li><a href={`mailto:${c.supportEmail}`} className="hover:text-orange-400 break-all">{c.supportEmail}</a></li>}
             {c.businessEmail && c.businessEmail !== c.supportEmail && <li><a href={`mailto:${c.businessEmail}`} className="hover:text-orange-400 break-all">{c.businessEmail}</a></li>}
-            {SN.safeUrl(BRAND.nspayUrl) && <li><a href={BRAND.nspayUrl} target="_blank" rel="noreferrer" className="hover:text-orange-400">{L("footNspay")}</a></li>}
+            {L("footNspay") && <Li onClick={() => A.runAction("nspay")}>{L("footNspay")}</Li>}
             {c.supportHours && <li>{c.supportHours}</li>}
           </ul>
         </div>
@@ -1673,7 +1683,7 @@ function CartDrawer() {
   const { cart, totals: t } = A;
   const typeLabel = { ebook: L("cartTypeEbook"), combo: L("cartTypeCombo"), bundle: L("cartTypeBundle") };
   const toGo = COMBO_ON && t.singlesCount > 0 && t.singlesCount < COMBO_MIN ? COMBO_MIN - t.singlesCount : 0;
-  const canPay = !!SN.safeUrl(BRAND.nspayUrl);
+  const canPay = SITE.payment.page.enabled !== false;
   const note = T(SITE.payment.instructions, {}, "sentence");
   return (
     <div className="fixed inset-0 z-[60] flex justify-end bg-slate-900/50 backdrop-blur-sm" onClick={A.closeCart}>
@@ -1994,7 +2004,7 @@ function ProductPage({ p }) {
   const list = [toCartItem(p)];
   const cat = CAT[p.category] || { name: p.categoryName };
   const bundleFor = BUNDLES.find(b => b.includes.includes(p.id));
-  const canPay = !!SN.safeUrl(BRAND.nspayUrl);
+  const canPay = SITE.payment.page.enabled !== false;
   const faqs = FAQS.filter(f => f.onProduct);
   const hasRating = p.rating > 0;
   const tag = p.urgencyLabel || p.offerLabel;
@@ -2261,6 +2271,424 @@ function legacyCopy(txt) {
   try { const ta = document.createElement("textarea"); ta.value = txt; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:-1000px;opacity:0"; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); document.body.removeChild(ta); return ok; } catch (e) { return false; }
 }
 
+/* =====================================================================
+   PAYMENT PAGE — 2-step in-page flow (#/pay). बाहिरी NSPAY page चाहिँदैन।
+   Step 1: Order summary → Guide → QR → Download QR → Name → Payment Completed
+   Step 2: WhatsApp खुल्छ → Thank You / Receipt
+   ===================================================================== */
+const PAY_QR_ENDPOINT = "https://nspay-config.mdnasibulrain4.workers.dev";
+let PAY_QR_CACHE = null;
+const loadPayQr = async () => {
+  if (PAY_QR_CACHE) return PAY_QR_CACHE;
+  const res = await fetch(payCfg().qrEndpoint || PAY_QR_ENDPOINT, { method: "GET", cache: "no-store" });
+  if (!res.ok) throw new Error("QR endpoint error " + res.status);
+  const data = await res.json();
+  PAY_QR_CACHE = atob(data.p);
+  return PAY_QR_CACHE;
+};
+const loadScriptOnce = (src, test) => new Promise((ok, no) => {
+  if (test()) return ok();
+  const s = document.createElement("script"); s.src = src; s.onload = () => ok(); s.onerror = () => no(new Error("load " + src)); document.head.appendChild(s);
+});
+function PayEmpty() {
+  const A = useContext(Ctx);
+  return <section className="py-20 px-4 text-center"><p className="text-sm font-bold text-slate-700">{L("cartEmpty") || "Cart खाली छ।"}</p><button onClick={() => A.goHome()} className="mt-4 px-5 py-2.5 rounded-xl bg-orange-500 text-white font-black text-sm">{L("exploreMore") || "Ebooks हेर्नुहोस्"}</button></section>;
+}
+const payCfg = () => SITE.payment.page;
+const PAY_TRUST_ICON = ["shield", "lock", "checkc", "phone", "award", "zap"];
+const payT = lang => {
+  const c = payCfg(), o = {};
+  Object.keys(c.ne).forEach(k => { o[k] = (c[lang] && c[lang][k]) || c.ne[k]; });
+  o.trustArr = String(o.trust || "").split("\n").map(x => x.trim()).filter(Boolean).slice(0, 6).map((x, i) => [PAY_TRUST_ICON[i % PAY_TRUST_ICON.length], x]);
+  return o;
+};
+const payIconFor = l => { l = String(l).toLowerCase(); return /mobile|phone|app/.test(l) ? "phone" : /wallet/.test(l) ? "wallet" : /bank|ips/.test(l) ? "bank" : /card/.test(l) ? "card" : /qr|pay/.test(l) ? "qr" : "checkc"; };
+const payAccept = () => String(payCfg().accept || "").split("\n").map(x => x.trim()).filter(Boolean).slice(0, 12).map(x => [payIconFor(x), x]);
+const payHost = () => payCfg().website || window.location.host;
+const payFill = (tpl, vars) => String(tpl || "").replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+const payRows = tot => {
+  const r = [];
+  if (tot.todayDiscount > 0) { r.push({ k: "reg", label: L("cartRowRegular"), v: fmt(tot.regular), strike: true }); r.push({ k: "dis", label: L("cartRowDiscount"), v: "-" + fmt(tot.todayDiscount), good: true }); }
+  r.push({ k: "today", label: L("cartRowToday"), v: fmt(tot.today), bold: true });
+  if (tot.comboDiscount > 0) r.push({ k: "combo", label: L("cartRowCombo", { percent: COMBO_PERCENT }), v: "-" + fmt(tot.comboDiscount), good: true });
+  return r;
+};
+const payName = nm => String(nm || "").replace(/\s+/g, " ").trim();
+const payTitle = v => String(v || "").replace(/\s{2,}/g, " ").replace(/^\s+/, "").toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+const payCongrats = (t, kind, saved) => { if (!(saved > 0) || !payCfg().show.congrats) return ""; const tpl = kind === "done" ? t.cgDone : t.cgPay; return tpl ? payFill(tpl, { a: fmt(saved) }) : ""; };
+
+function PayRows({ tot, congrats }) {
+  return (
+    <div className="space-y-1 text-[12px]">
+      {payRows(tot).map(r => (
+        <div key={r.k} className={`flex justify-between ${r.good ? "text-emerald-700 font-bold" : r.bold ? "text-slate-800 font-bold" : "text-slate-500"}`}>
+          <span>{r.label}</span><span className={`tabular ${r.strike ? "line-through text-slate-400" : ""}`}>{r.v}</span>
+        </div>
+      ))}
+      <div className="flex justify-between items-baseline pt-2 mt-1 border-t border-dashed border-orange-200">
+        <span className="font-extrabold text-[13px] text-slate-900">{L("cartRowFinal")}</span>
+        <span className="text-lg font-black text-orange-600 tabular">{fmt(tot.final)}</span>
+      </div>
+      {congrats && <p className="text-[11px] font-extrabold text-emerald-700 text-center pt-1">{congrats}</p>}
+    </div>
+  );
+}
+function PayItems({ list }) {
+  return (
+    <ul className="divide-y divide-slate-100">
+      {list.map(it => (
+        <li key={it.id} className="flex items-start justify-between gap-3 py-1.5 first:pt-0 last:pb-0">
+          <span className="min-w-0 flex items-start gap-2">
+            <span className="shrink-0 mt-0.5 font-mono text-[10px] font-black text-orange-700 bg-orange-50 border border-orange-100 rounded-md px-1.5 py-0.5">{it.id}</span>
+            <span className="min-w-0">
+              <span className="block text-[12px] font-bold text-slate-800 leading-snug">{it.title}</span>
+              {it.kind !== "ebook" && <span className="block text-[10px] text-slate-400 mt-0.5">{it.ebookIds.length} Ebooks</span>}
+              {payCfg().show.bonus && Array.isArray(it.bonus) && it.bonus.length > 0 && <span className="block text-[10px] text-emerald-700 mt-0.5">🎁 {it.bonus.length} Bonus</span>}
+            </span>
+          </span>
+          <span className="shrink-0 text-right leading-tight"><span className="block text-[12px] font-black text-slate-900 tabular">{fmt(it.todayPrice)}</span>{it.regularPrice > it.todayPrice && <span className="block text-[10px] text-slate-400 line-through tabular">{fmt(it.regularPrice)}</span>}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+function PayStepDot({ n, label, on, ok }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black ${ok ? "bg-emerald-500 text-white" : on ? "bg-orange-500 text-white shadow shadow-orange-200" : "bg-slate-200 text-slate-500"}`}>{ok ? <Icon name="check" className="w-3.5 h-3.5" sw={3} /> : n}</span>
+      <span className={`text-[11px] font-extrabold ${on || ok ? "text-slate-900" : "text-slate-400"}`}>{label}</span>
+    </span>
+  );
+}
+function PayLangBtn({ lang, setL }) {
+  return (
+    <div className="inline-flex rounded-lg border border-slate-200 bg-white overflow-hidden text-[10px] font-black">
+      {["ne", "en"].map(l => <button key={l} onClick={() => setL(l)} className={`px-2 py-1 ${lang === l ? "bg-slate-900 text-amber-300" : "text-slate-500"}`}>{l === "ne" ? "नेपाली" : "EN"}</button>)}
+    </div>
+  );
+}
+const payRR = (x, X, Y, W, H, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); };
+const payWrap = (ctx, text, maxW) => {
+  const out = []; let line = "";
+  String(text).split(/(\s+)/).forEach(w => { const test = line + w; if (ctx.measureText(test).width > maxW && line) { out.push(line.trim()); line = w.trimStart(); } else line = test; });
+  if (line.trim()) out.push(line.trim()); return out;
+};
+
+function PayReceiptDoc({ innerRef, sub, brand }) {
+  const C = payCfg().receipt, FF = 'Inter,Mukta,"Noto Sans Devanagari",Arial,sans-serif';
+  const host = payHost(), wa = SITE.contact.whatsappDisplay || SITE.contact.whatsapp || "", mail = SITE.contact.supportEmail || "";
+  const tag = C.tagline || SITE.store.tagline || "";
+  const rows = payRows(sub.tot);
+  const lab = { fontSize: 9, fontWeight: 800, letterSpacing: 1.4, color: "#94a3b8", textTransform: "uppercase" };
+  const cell = { border: "1px solid #e2e8f0", borderRadius: 10, padding: "10px 13px", background: "#fff" };
+  const th = { textAlign: "left", padding: "8px 10px", fontSize: 9.5, fontWeight: 800, letterSpacing: 1.2, color: "#475569" };
+  return (
+    <div ref={innerRef} style={{ display: "none", width: 1123, minHeight: 794, background: "#fff", fontFamily: FF, color: "#1e293b", boxSizing: "border-box", flexDirection: "column" }}>
+      <div style={{ background: "linear-gradient(135deg,#12213a,#1e3a5f)", color: "#fff", padding: "22px 40px", borderBottom: "6px solid #fb923c", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <div style={{ width: 52, height: 52, borderRadius: 14, background: "#fb923c", color: "#12213a", fontWeight: 900, fontSize: 22, display: "flex", alignItems: "center", justifyContent: "center" }}>{String(brand).replace(/([a-z])([A-Z])/g, "$1 $2").split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase()}</div>
+          <div><div style={{ fontSize: 28, fontWeight: 900, letterSpacing: -0.5, lineHeight: 1.1 }}>{brand}</div>{tag && <div style={{ fontSize: 11, color: "#fdba74", marginTop: 3 }}>{tag}</div>}</div>
+        </div>
+        <div style={{ textAlign: "right" }}>
+          <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: 3 }}>{C.title}</div>
+          <div style={{ fontSize: 11, color: "#cbd5e1", marginTop: 4 }}>Ref: <b style={{ color: "#fff", fontFamily: "monospace" }}>{sub.id}</b> &nbsp;•&nbsp; {sub.date} {sub.time}</div>
+        </div>
+      </div>
+      <div style={{ display: "flex", gap: 26, padding: "22px 40px 18px", flex: 1, alignItems: "flex-start" }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr 1fr", gap: 10 }}>
+            <div style={cell}><div style={lab}>Billed To</div><div style={{ fontSize: 15, fontWeight: 800, marginTop: 4 }}>{sub.name}</div></div>
+            <div style={cell}><div style={lab}>Date &amp; Time</div><div style={{ fontSize: 12, fontWeight: 700, marginTop: 5 }}>{sub.date}<br />{sub.time}</div></div>
+            <div style={cell}><div style={lab}>Payment Method</div><div style={{ fontSize: 12, fontWeight: 700, marginTop: 5 }}>QR / Direct Transfer</div></div>
+            <div style={cell}><div style={lab}>Status</div><div style={{ display: "inline-block", marginTop: 5, fontSize: 11, fontWeight: 800, color: "#b45309", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 20, padding: "2px 10px", whiteSpace: "nowrap" }}>{C.status}</div></div>
+          </div>
+          <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 16, fontSize: 12 }}>
+            <thead><tr style={{ background: "#f1f5f9" }}>
+              <th style={{ ...th, width: 30 }}>#</th><th style={{ ...th, width: 100 }}>ITEM ID</th><th style={th}>DESCRIPTION</th><th style={{ ...th, textAlign: "right", width: 100 }}>REGULAR</th><th style={{ ...th, textAlign: "right", width: 105 }}>AMOUNT</th>
+            </tr></thead>
+            <tbody>{sub.list.map((it, i) => (
+              <tr key={it.id} style={{ borderBottom: "1px solid #e2e8f0" }}>
+                <td style={{ padding: "9px 10px", color: "#94a3b8" }}>{i + 1}</td>
+                <td style={{ padding: "9px 10px", fontFamily: "monospace", fontWeight: 800, color: "#c2410c" }}>{it.id}</td>
+                <td style={{ padding: "9px 10px", fontWeight: 600 }}>{it.title}{Array.isArray(it.bonus) && it.bonus.length > 0 && <span style={{ marginLeft: 8, fontSize: 10, color: "#047857", fontWeight: 700 }}>🎁 {it.bonus.length} Bonus</span>}</td>
+                <td style={{ padding: "9px 10px", textAlign: "right", color: "#94a3b8", textDecoration: it.regularPrice > it.todayPrice ? "line-through" : "none" }}>{fmt(it.regularPrice)}</td>
+                <td style={{ padding: "9px 10px", textAlign: "right", fontWeight: 800 }}>{fmt(it.todayPrice)}</td>
+              </tr>))}</tbody>
+          </table>
+          <div style={{ marginTop: 18, border: "1px dashed #cbd5e1", borderRadius: 12, padding: "12px 16px", background: "#f8fafc" }}>
+            <div style={{ ...lab, marginBottom: 8 }}>What happens next</div>
+            {String(C.steps || "").split("\n").map(x => x.trim()).filter(Boolean).map((x, i) => (
+              <div key={i} style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 11.5, color: "#334155", padding: "3px 0" }}>
+                <span style={{ width: 20, height: 20, borderRadius: 10, background: "#12213a", color: "#fdba74", fontWeight: 800, fontSize: 10.5, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{i + 1}</span><span>{x}</span>
+              </div>))}
+          </div>
+        </div>
+        <div style={{ width: 318, flexShrink: 0 }}>
+          <div style={{ border: "1px solid #e2e8f0", borderRadius: 14, overflow: "hidden" }}>
+            <div style={{ background: "#f1f5f9", padding: "9px 16px", fontSize: 10, fontWeight: 800, letterSpacing: 1.4, color: "#475569" }}>PAYMENT SUMMARY</div>
+            <div style={{ padding: "12px 16px 4px", fontSize: 12 }}>
+              {rows.map(r => (
+                <div key={r.k} style={{ display: "flex", justifyContent: "space-between", padding: "4px 0", color: r.good ? "#047857" : "#475569", fontWeight: r.good || r.bold ? 700 : 500 }}><span>{r.label}</span><span style={{ textDecoration: r.strike ? "line-through" : "none" }}>{r.v}</span></div>))}
+            </div>
+            <div style={{ margin: "8px 12px 12px", background: "#12213a", color: "#fff", borderRadius: 10, padding: "12px 14px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontWeight: 800, fontSize: 12.5 }}>{L("cartRowFinal")}</span><span style={{ fontWeight: 900, fontSize: 20, color: "#fdba74" }}>{sub.amount}</span>
+            </div>
+            {sub.tot.saved > 0 && <div style={{ margin: "0 12px 12px", textAlign: "center", fontSize: 10.5, color: "#047857", fontWeight: 800, background: "#ecfdf5", border: "1px solid #a7f3d0", borderRadius: 8, padding: "6px" }}>🎉 You saved {fmt(sub.tot.saved)}</div>}
+          </div>
+          <div style={{ marginTop: 12, background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10, padding: "10px 13px", fontSize: 10, color: "#92400e", lineHeight: 1.6 }}><b>Note:</b> {C.note}</div>
+        </div>
+      </div>
+      <div style={{ background: "#12213a", color: "#cbd5e1", padding: "13px 40px", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 10.5, borderTop: "4px solid #fb923c" }}>
+        <div><b style={{ color: "#fff", fontSize: 12 }}>{String(C.thanks).replace(/\{brand\}/g, brand)}</b></div>
+        <div style={{ textAlign: "center" }}>🌐 {host} &nbsp;•&nbsp; WhatsApp {wa}{mail ? " • " + mail : ""}</div>
+        <div style={{ color: "#94a3b8" }}>{C.footer}</div>
+      </div>
+    </div>
+  );
+}
+
+function PayPage({ list, onOrdered, onHome, onBack, toast }) {
+  const C = payCfg(), SH = C.show;
+  const [lang, setLang] = useState(() => { try { const v = localStorage.getItem("sn_pay_lang"); return v === "en" || v === "ne" ? v : (C.defaultLang === "en" ? "en" : "ne"); } catch (e) { return C.defaultLang === "en" ? "en" : "ne"; } });
+  const [stage, setStage] = useState("pay");
+  const [name, setName] = useState("");
+  const [nameErr, setNameErr] = useState(false);
+  const [qrState, setQrState] = useState("loading");
+  const [tryN, setTryN] = useState(0);
+  const [sub, setSub] = useState(null);
+  const qrBox = useRef(null), qrBig = useRef(null), nameRef = useRef(null), pdfRef = useRef(null);
+  const t = payT(lang);
+  const brand = SITE.store.name || "StudyNotes";
+  const tot = useMemo(() => calcTotals(list), [list]);
+  const ids = list.map(i => i.id).join(", ");
+  const [topOff, setTopOff] = useState(0);
+  useEffect(() => { const m = () => { const h = document.querySelector(".sticky.top-0.z-40"); setTopOff(h ? Math.round(h.getBoundingClientRect().height) : 0); }; m(); const i = setInterval(m, 1500); window.addEventListener("resize", m); return () => { clearInterval(i); window.removeEventListener("resize", m); }; }, []);
+  const setL = l => { setLang(l); try { localStorage.setItem("sn_pay_lang", l); } catch (e) {} };
+
+  useEffect(() => { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { window.scrollTo(0, 0); } }, [stage]);
+  useEffect(() => {
+    if (stage !== "pay") return;
+    let dead = false; setQrState("loading");
+    Promise.all([loadPayQr(), loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js", () => !!window.QRCode)]).then(([text]) => {
+      if (dead || !qrBox.current || !qrBig.current) return;
+      qrBox.current.innerHTML = ""; qrBig.current.innerHTML = "";
+      new window.QRCode(qrBox.current, { text, width: 224, height: 224, colorDark: "#000000", colorLight: "#ffffff", correctLevel: window.QRCode.CorrectLevel.H });
+      new window.QRCode(qrBig.current, { text, width: 800, height: 800, colorDark: "#000000", colorLight: "#ffffff", correctLevel: window.QRCode.CorrectLevel.H });
+      setQrState("ok");
+    }).catch(() => { if (!dead) setQrState("fail"); });
+    return () => { dead = true; };
+  }, [stage, tryN]);
+
+  /* QR + Order Summary → एउटै compact, modern, aligned PNG (एक पटक लामो canvas मा बनाइ ठ्याक्कै crop) */
+  const downloadQr = () => {
+    const qc = qrBig.current && qrBig.current.querySelector("canvas");
+    if (!qc) { toast(t.qrFail); return; }
+    const W = 1080, M = 48, IW = W - M * 2, P = 30, F = 'Inter, Mukta, "Noto Sans Devanagari", Arial, sans-serif';
+    const big = document.createElement("canvas"); big.width = W; big.height = 5000; const x = big.getContext("2d");
+    const behind = fn => { x.save(); x.globalCompositeOperation = "destination-over"; fn(); x.restore(); };
+    const txt = (s, X, Y, font, color, align) => { x.font = font; x.fillStyle = color; x.textAlign = align || "left"; x.fillText(s, X, Y); };
+    x.textBaseline = "alphabetic";
+    // header
+    const HH = 168;
+    txt(SITE.store.name || "StudyNotes", M, 84, "900 58px " + F, "#ffffff");
+    txt(SITE.store.tagline || "Learn. Grow. Succeed.", M, 128, "600 26px " + F, "#fdba74");
+    txt("PAYMENT QR", W - M, 82, "800 26px " + F, "#e2e8f0", "right");
+    txt(new Date().toLocaleDateString(), W - M, 124, "500 24px " + F, "#94a3b8", "right");
+    behind(() => { const g = x.createLinearGradient(0, 0, W, HH); g.addColorStop(0, "#12213a"); g.addColorStop(1, "#1e3a5f"); x.fillStyle = g; x.fillRect(0, 0, W, HH); x.fillStyle = "#fb923c"; x.fillRect(0, HH - 7, W, 7); });
+    // ---- order card
+    const c1 = HH + 28, ix = M + P, iw = IW - P * 2;
+    let y = c1 + P + 30;
+    txt("Order Summary", ix, y, "800 32px " + F, "#0f172a");
+    const chip = list.length + (list.length > 1 ? " ITEMS" : " ITEM");
+    x.font = "800 21px " + F; const cw = x.measureText(chip).width + 36;
+    behind(() => { x.fillStyle = "#fff7ed"; payRR(x, ix + iw - cw, y - 32, cw, 42, 21); x.fill(); });
+    txt(chip, ix + iw - cw / 2, y - 3, "800 21px " + F, "#c2410c", "center");
+    y += 22;
+    list.forEach((it, idx) => {
+      x.fillStyle = "#e2e8f0"; x.fillRect(ix, y, iw, 2); y += 22;
+      x.font = "800 21px monospace"; const idw = x.measureText(it.id).width + 22;
+      x.font = "700 26px " + F; const lines = payWrap(x, it.title, iw - idw - 16 - 200);
+      const today = it.todayPrice, reg = it.regularPrice;
+      behind(() => { x.fillStyle = "#fff7ed"; payRR(x, ix, y, idw, 38, 10); x.fill(); });
+      txt(it.id, ix + 11, y + 27, "800 21px monospace", "#c2410c");
+      lines.forEach((ln, i) => txt(ln, ix + idw + 16, y + 27 + i * 34, "700 26px " + F, "#1e293b"));
+      txt(fmt(today), ix + iw, y + 27, "800 27px " + F, "#0f172a", "right");
+      let rowH = Math.max(1, lines.length) * 34;
+      if (reg > today) { const rs = fmt(reg); txt(rs, ix + iw, y + 58, "500 21px " + F, "#94a3b8", "right"); x.font = "500 21px " + F; const w = x.measureText(rs).width; x.fillStyle = "#94a3b8"; x.fillRect(ix + iw - w, y + 51, w, 2); rowH = Math.max(rowH, 62); }
+      y += rowH + 12;
+    });
+    x.save(); x.setLineDash([8, 7]); x.strokeStyle = "#cbd5e1"; x.lineWidth = 2; x.beginPath(); x.moveTo(ix, y); x.lineTo(ix + iw, y); x.stroke(); x.restore(); y += 14;
+    payRows(tot).forEach(r => {
+      y += 40; const col = r.good ? "#047857" : r.bold ? "#1e293b" : "#64748b";
+      txt(r.label, ix, y, (r.bold ? "800 " : "600 ") + "25px " + F, col);
+      txt(r.v, ix + iw, y, (r.bold ? "800 " : "600 ") + "25px " + F, col, "right");
+      if (r.strike) { x.font = "600 25px " + F; const w = x.measureText(r.v).width; x.fillStyle = "#94a3b8"; x.fillRect(ix + iw - w, y - 9, w, 2); }
+    });
+    y += 20; x.save(); x.setLineDash([8, 7]); x.strokeStyle = "#fdba74"; x.lineWidth = 2; x.beginPath(); x.moveTo(ix, y); x.lineTo(ix + iw, y); x.stroke(); x.restore();
+    y += 50; txt(L("cartRowFinal"), ix, y, "800 30px " + F, "#0f172a"); txt(fmt(tot.final), ix + iw, y + 2, "900 40px " + F, "#ea580c", "right");
+    const cg = payCongrats(t, "pay", tot.saved);
+    if (cg) { y += 46; txt(cg, W / 2, y, "800 23px " + F, "#047857", "center"); }
+    const c1b = y + P;
+    behind(() => { x.fillStyle = "#ffffff"; payRR(x, M, c1, IW, c1b - c1, 26); x.fill(); x.strokeStyle = "#e2e8f0"; x.lineWidth = 2; x.stroke(); });
+    // ---- QR card
+    const c2 = c1b + 24; y = c2 + P + 26;
+    txt("Scan & Pay", W / 2, y, "800 32px " + F, "#0f172a", "center");
+    y += 38; txt("Wallet • Mobile Banking • Fonepay • NepalPay • Connect IPS", W / 2, y, "500 22px " + F, "#64748b", "center");
+    const qs = 640, qx = (W - qs) / 2, qy = y + 40;
+    behind(() => { x.drawImage(qc, qx, qy, qs, qs); });
+    behind(() => { x.fillStyle = "#ffffff"; payRR(x, qx - 10, qy - 10, qs + 20, qs + 20, 18); x.fill(); });
+    behind(() => { x.fillStyle = "#12213a"; payRR(x, qx - 20, qy - 20, qs + 40, qs + 40, 24); x.fill(); });
+    y = qy + qs + 20 + P;
+    const c2b = y;
+    behind(() => { x.fillStyle = "#ffffff"; payRR(x, M, c2, IW, c2b - c2, 26); x.fill(); x.strokeStyle = "#e2e8f0"; x.lineWidth = 2; x.stroke(); });
+    // ---- footer
+    y = c2b + 40; txt("Pay the exact Final Amount • Send your screenshot on WhatsApp", W / 2, y, "600 22px " + F, "#64748b", "center");
+    y += 24; const fh = 62;
+    behind(() => { x.fillStyle = "#12213a"; payRR(x, M, y, IW, fh, fh / 2); x.fill(); });
+    txt(`${payHost()}   •   WhatsApp ${SITE.contact.whatsappDisplay || SITE.contact.whatsapp || ""}`, W / 2, y + 40, "700 25px " + F, "#ffffff", "center");
+    const H = y + fh + 36;
+    behind(() => { x.fillStyle = "#f1f5f9"; x.fillRect(0, 0, W, 5000); });
+    const out = document.createElement("canvas"); out.width = W; out.height = H; out.getContext("2d").drawImage(big, 0, 0, W, H, 0, 0, W, H);
+    const a = document.createElement("a"); a.href = out.toDataURL("image/png"); a.download = `StudyNotes_QR_${ids.replace(/[^A-Za-z0-9]+/g, "_")}.png`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  };
+
+  const complete = () => {
+    const nm = payTitle(payName(name));
+    if (nm.length < 2) { setNameErr(true); if (nameRef.current) nameRef.current.focus(); return; }
+    const now = new Date();
+    const id = `${C.refPrefix || "NSPAY"}-${now.toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(100000 + Math.random() * 900000)}`;
+    const when = now.toLocaleDateString() + ", " + now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const bonusTxt = it => (SH.bonus && Array.isArray(it.bonus) && it.bonus.length ? payFill(C.wa.bonus, { count: it.bonus.length }) : "");
+    const itemsTxt = list.map((it, i) => payFill(C.wa.item, { n: i + 1, id: it.id, title: it.title, bonus: bonusTxt(it) })).join("\n");
+    const wa = payFill(C.wa[lang] || C.wa.ne, { brand, ref: id, datetime: when, name: nm, count: list.length, items: itemsTxt, total: fmt(tot.final), currency: "NPR" });
+    const url = SITE.contact.whatsapp ? `https://wa.me/${SITE.contact.whatsapp}?text=${encodeURIComponent(wa)}` : "";
+    let w = null;
+    if (url && !PREVIEW) { try { w = window.open(url, "_blank"); } catch (e) {} if (w) { try { w.opener = null; } catch (e) {} } }
+    else if (!url) toast(L("toastNoWa"));
+    setSub({ id, name: nm, ids, amount: fmt(tot.final), date: now.toLocaleDateString(), time: now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), url, tot, list });
+    setStage("done");
+    onOrdered(list.map(i => i.id));
+  };
+
+  const downloadPdf = () => {
+    const el = pdfRef.current; if (!el) return;
+    el.style.display = "flex";
+    const fin = () => { el.style.display = "none"; };
+    loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js", () => !!window.html2pdf).then(() =>
+      window.html2pdf().set({ margin: 0, filename: `Receipt_${sub.id}.pdf`, image: { type: "jpeg", quality: 0.98 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: "mm", format: "a4", orientation: "landscape" } }).from(el).save().then(fin)
+    ).catch(() => { fin(); window.print(); });
+  };
+
+  const FF = 'Inter,Mukta,"Noto Sans Devanagari",Arial,sans-serif';
+  const S = (o) => o;
+  return (
+    <section className="pb-6 md:pb-8 px-3 bg-gradient-to-b from-slate-50 to-white">
+      <div className="max-w-md mx-auto space-y-2">
+        <div className="sticky z-30 -mx-3 px-3 py-1.5 bg-white/90 backdrop-blur border-b border-slate-100 flex items-center justify-between gap-2" style={{ top: topOff }}>
+          {stage === "pay" ? <button onClick={onBack} className="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-500 hover:text-orange-600"><Icon name="arrowL" className="w-3.5 h-3.5" />{t.back}</button> : <button onClick={onHome} className="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-500 hover:text-orange-600"><Icon name="home" className="w-3.5 h-3.5" />{t.home}</button>}
+          {SH.steps ? <div className="flex items-center gap-2.5">
+            <PayStepDot n={1} label={t.step1} on={stage === "pay"} ok={stage === "done"} />
+            <span className={`h-0.5 w-5 rounded ${stage === "done" ? "bg-emerald-400" : "bg-slate-200"}`} />
+            <PayStepDot n={2} label={t.step2} on={stage === "done"} ok={false} />
+          </div> : <span />}
+          {C.langToggle ? <PayLangBtn lang={lang} setL={setL} /> : <span />}
+        </div>
+
+        {stage === "pay" && (<div key="pay" className="sn-stg space-y-2">
+          {/* ORDER SUMMARY */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="flex items-center justify-between px-3.5 py-2 bg-gradient-to-r from-slate-900 to-slate-800">
+              <span className="flex items-center gap-1.5 text-[12px] font-black text-white"><Icon name="cart" className="w-3.5 h-3.5 text-orange-400" />{t.sumTitle}</span>
+              <span className="text-[10px] font-extrabold text-amber-300 bg-white/10 rounded-full px-2 py-0.5">{list.length} {t.items}</span>
+            </div>
+            <div className="px-3 pt-2.5 pb-3"><PayItems list={list} /><div className="mt-1.5 border-t border-dashed border-slate-300 pt-2"><PayRows tot={tot} congrats={payCongrats(t, "pay", tot.saved)} /></div></div>
+          </div>
+
+          {/* INSTRUCTION + QR */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 text-center">
+            {SH.instructions && <p className="text-[11.5px] text-slate-600 leading-relaxed font-medium text-center px-1 mb-1">{t.instr}</p>}
+            <div className="mt-4 inline-block relative">
+              <div className="rounded-2xl bg-slate-900 p-1.5 shadow-lg">
+                <div className="rounded-xl bg-white flex items-center justify-center" style={{ width: 236, height: 236 }}>
+                  <div ref={qrBox} className={qrState === "ok" ? "" : "hidden"} style={{ lineHeight: 0 }} />
+                  {qrState === "loading" && <span className="text-[11px] text-slate-400 font-bold">{t.qrLoading}</span>}
+                  {qrState === "fail" && <div className="text-[11px] text-rose-600 font-bold p-3">{t.qrFail}<button onClick={() => setTryN(n => n + 1)} className="mt-2 block mx-auto px-3 py-1.5 rounded-lg bg-slate-900 text-amber-300">{t.retry}</button></div>}
+                </div>
+              </div>
+              <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-orange-500 text-white text-[10px] font-black rounded-full px-3 py-0.5 shadow whitespace-nowrap">{t.qrTitle}</span>
+            </div>
+            <div ref={qrBig} style={{ position: "absolute", left: -99999, top: 0, width: 800, height: 800 }} aria-hidden="true" />
+            {SH.qrDownload && <button onClick={downloadQr} disabled={qrState !== "ok"} style={{ width: 248 }} className="mt-2.5 mx-auto py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-50 text-slate-800 font-extrabold text-[12px] flex items-center justify-center gap-1.5"><Icon name="download" className="w-4 h-4 text-orange-500" />{t.dlQr}</button>}
+            {SH.note && <p className="mt-2.5 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[10.5px] text-amber-900 leading-relaxed text-left">⚠️ {t.note}</p>}
+          </div>
+
+          {/* NAME + COMPLETE */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+            <label htmlFor="sn-pay-name" className="text-[11px] font-black text-slate-800 flex items-center gap-1"><Icon name="user" className="w-3.5 h-3.5 text-orange-500" />{t.nameLabel} <span className="text-rose-500">*</span></label>
+            <input id="sn-pay-name" ref={nameRef} value={name} onChange={e => { setName(payTitle(e.target.value)); if (nameErr) setNameErr(false); }} placeholder={t.namePh} autoComplete="name" maxLength={80}
+              className={`mt-1.5 w-full px-3 py-2.5 rounded-xl border text-[13px] font-bold text-slate-900 outline-none focus:ring-2 focus:ring-orange-300 ${nameErr ? "border-rose-400 bg-rose-50" : "border-slate-300 bg-white"}`} />
+            {nameErr && <p className="text-[11px] text-rose-600 font-bold mt-1">{t.nameErr}</p>}
+            <button onClick={complete} className="relative overflow-hidden shine mt-2.5 w-full py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 text-white font-black text-[14px] flex items-center justify-center gap-2 shadow-md shadow-orange-200"><Icon name="checkc" className="w-5 h-5" />{t.done}</button>
+          </div>
+
+          {/* TRUST + ACCEPT */}
+          {(SH.trust || SH.accept) && <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-3 py-2.5">
+            {SH.trust && <div className="grid divide-x divide-slate-100" style={{ gridTemplateColumns: `repeat(${Math.max(1, t.trustArr.length)}, minmax(0, 1fr))` }}>
+              {t.trustArr.map((x, i) => (
+                <div key={i} className="flex flex-col items-center gap-1.5 px-1 text-center">
+                  <span className="w-8 h-8 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center"><Icon name={x[0]} className="w-4 h-4" /></span>
+                  <span className="text-[9.5px] font-extrabold text-slate-700 leading-tight">{x[1]}</span>
+                </div>
+              ))}
+            </div>}
+            {SH.accept && <div className={`${SH.trust ? "mt-2 pt-2 border-t border-slate-100" : ""} text-center`}>
+              <p className="text-[9px] font-extrabold uppercase tracking-widest text-slate-400 mb-1.5">{t.accept}</p>
+              <div className="flex flex-wrap items-center justify-center gap-1">
+                {payAccept().map(a => <span key={a[1]} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200 text-[8.5px] font-bold text-slate-500"><Icon name={a[0]} className="w-2.5 h-2.5 text-orange-500" />{a[1]}</span>)}
+              </div>
+            </div>}
+          </div>}
+        </div>)}
+
+        {stage === "done" && sub && (<div key="done" className="sn-stg space-y-2">
+          <div className="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden text-center">
+            <div className="bg-gradient-to-br from-emerald-600 to-teal-500 px-4 pt-5 pb-6 text-white">
+              <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center mx-auto"><Icon name="award" className="w-6 h-6" /></div>
+              <span className="inline-flex items-center gap-1 mt-2 text-[10px] font-bold bg-white/20 px-2.5 py-0.5 rounded-full uppercase tracking-wider"><Icon name="checkc" className="w-3 h-3" />{t.congatsTag}</span>
+              <h2 className="text-base font-black mt-1">{t.thanks}</h2>
+              <p className="text-[11px] opacity-95 max-w-xs mx-auto mt-1 leading-relaxed">{t.congrats}</p>
+            </div>
+            <div className="-mt-3 mx-3 mb-3 bg-white border border-slate-200 rounded-xl p-3.5 text-left shadow-sm space-y-3">
+              <div className="flex items-center justify-between border-b border-dashed border-slate-200 pb-2">
+                <div><span className="text-xs font-black text-slate-900 block leading-tight">{brand} {t.receipt}</span><span className="text-[10px] text-slate-500 font-mono">{sub.id}</span></div>
+                <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-50 text-amber-700 border border-amber-200">{t.pending}</span>
+              </div>
+              <div className="text-[11px] space-y-1">
+                <div className="flex justify-between gap-3"><span className="text-slate-500">{t.rName}</span><strong className="text-slate-900 text-right break-words">{sub.name}</strong></div>
+                <div className="flex justify-between gap-3"><span className="text-slate-500">{t.rId}</span><strong className="font-mono text-orange-700 text-right">{sub.ids}</strong></div>
+                <div className="flex justify-between gap-3"><span className="text-slate-500">{t.rMethod}</span><strong className="text-slate-800">{t.rMethodV}</strong></div>
+              </div>
+              <div className="border-t border-dashed border-slate-300 pt-3"><PayRows tot={sub.tot} congrats={payCongrats(t, "done", sub.tot.saved)} /></div>
+              <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                <div className="min-w-0"><span className="text-xs font-black text-emerald-950 block leading-tight">{t.waTitle}</span><span className="text-[10px] text-emerald-800 font-medium block">{t.waSub}</span></div>
+                {sub.url && <a href={sub.url} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="shrink-0 w-9 h-9 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm flex items-center justify-center"><Icon name="arrowR" className="w-4 h-4" /></a>}
+              </div>
+              <p className="text-[10px] text-slate-500 leading-relaxed">{t.waNote}</p>
+            </div>
+            <div className="flex flex-col gap-2 text-xs px-3 pb-3">
+              {SH.receiptDownload && <button onClick={downloadPdf} className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg flex items-center justify-center gap-1.5"><Icon name="download" className="w-4 h-4 text-emerald-400" />{t.dlReceipt}</button>}
+              {SH.homeButton && <button onClick={onHome} className="w-full py-2 bg-white hover:bg-slate-100 text-slate-700 font-bold rounded-lg border border-slate-300">{t.more}</button>}
+            </div>
+          </div>
+
+          <PayReceiptDoc innerRef={pdfRef} sub={sub} brand={brand} />
+        </div>)}
+      </div>
+    </section>
+  );
+}
+
 function App({ rev }) {
   const [tick, setTick] = useState(0);
   // हरेक render मा नवीनतम data (वर्तमान समय अनुसार Offer सक्रिय/समाप्त) बनाउने
@@ -2275,6 +2703,7 @@ function App({ rev }) {
   const [preview, setPreview] = useState(null);
   const [policy, setPolicy] = useState(null);
   const [toastMsg, setToastMsg] = useState(null);
+  const [payList, setPayList] = useState(null);
   const [activeSec, setActiveSec] = useState("hero");
   const homeY = useRef(0);
   const pending = useRef(null);
@@ -2294,7 +2723,7 @@ function App({ rev }) {
   useEffect(() => { const h = () => setRoute(parseHash()); window.addEventListener("hashchange", h); return () => window.removeEventListener("hashchange", h); }, []);
   useEffect(() => { setRoute(parseHash()); }, [rev]);
   useEffect(() => {
-    if (route.page === "product") { window.scrollTo(0, 0); return; }
+    if (route.page === "product" || route.page === "pay") { window.scrollTo(0, 0); return; }
     const t = setTimeout(() => {
       if (pending.current) { const el = document.getElementById(pending.current); pending.current = null; if (el) el.scrollIntoView({ behavior: "smooth" }); }
       else window.scrollTo(0, homeY.current);
@@ -2361,12 +2790,15 @@ function App({ rev }) {
   const whatsappText = txt => { if (!SITE.contact.whatsapp) { toast(L("toastNoWa")); return; } open(`https://wa.me/${SITE.contact.whatsapp}?text=${encodeURIComponent(txt)}`); };
   const whatsapp = list => whatsappText(list && list.length ? buildOrderText(list) : T(SITE.contact.contactMessage, {}, "keep"));
   const copyOrder = list => { copyToClipboard(buildOrderText(list)); toast(L("toastCopied")); };
-  const pay = list => {
-    if (!SN.safeUrl(BRAND.nspayUrl)) { toast(L("toastNoNspay")); return; }
-    copyToClipboard(buildOrderText(list));
-    toast(T(SITE.payment.copiedToast, {}, "keep") || L("toastCopied"));
-    open(BRAND.nspayUrl);
+  /* Payment: बाहिरी NSPAY page होइन — यही फाइलभित्रको #/pay पेज खुल्छ */
+  const startPay = list => {
+    if (SITE.payment.page.enabled === false) return;
+    if (!list || !list.length) { goSection("explore"); return; }
+    list = [...cart.filter(c => !list.some(i => i.id === c.id)), ...list];
+    setPayList(list); setCartOpen(false); setPreview(null);
+    if (window.location.hash === "#/pay") window.scrollTo(0, 0); else setHash("#/pay");
   };
+  const pay = list => startPay(list);
   /* Cart बाट Order: hand-off सफल भएपछि मात्र Cart खाली हुन्छ। असफल / रद्द भए Cart जस्ताको तस्तै रहन्छ। */
   const lastOrder = useRef(0);
   const orderOnce = () => { const n = Date.now(); if (n - lastOrder.current < 3000) return false; lastOrder.current = n; return true; };
@@ -2379,17 +2811,7 @@ function App({ rev }) {
     if (st === "opened") { clearOrdered(list.map(i => i.id)); setCartOpen(false); toast(L("toastOrderSent")); }
     else if (st === "failed") toast(L("toastOrderFail"));
   };
-  const cartPay = list => {
-    if (!list || !list.length || !orderOnce()) return;
-    if (!SN.safeUrl(BRAND.nspayUrl)) { toast(L("toastNoNspay")); return; }
-    copyToClipboard(buildOrderText(list));
-    const st = open(BRAND.nspayUrl);
-    if (st === "failed") { toast(L("toastOrderFail")); return; }
-    toast(T(SITE.payment.copiedToast, {}, "keep") || L("toastCopied"));
-    const ids = list.map(i => i.id);
-    if (sameOrigin(BRAND.nspayUrl)) lsSet("sn_pay_pending", { at: Date.now(), ids }); // NSPAY पेजले Submit सफल भएको जनाएपछि Cart खाली हुन्छ
-    else if (st === "opened") { clearOrdered(ids); setCartOpen(false); toast(L("toastOrderSent")); }
-  };
+  const cartPay = list => { if (!list || !list.length) return; startPay(list); };
   useEffect(() => { // NSPAY (same site) बाट "Order submit भयो" संकेत आएपछि मात्र सम्बन्धित item हटाउने
     if (PREVIEW) return;
     const check = () => {
@@ -2410,7 +2832,7 @@ function App({ rev }) {
     else if (x.type === "product") { if (PBYID[x.value]) openProduct(x.value); else goSection(BYID[x.value] ? "bundles" : "explore"); }
     else if (x.type === "cart") { if (CART_ON) setCartOpen(true); else goSection("explore"); }
     else if (x.type === "whatsapp") whatsapp(null);
-    else if (x.type === "nspay") { if (SN.safeUrl(BRAND.nspayUrl)) open(BRAND.nspayUrl); else toast(L("toastNoNspay")); }
+    else if (x.type === "nspay") startPay(cart);
     else if (x.type === "url") { const u = SN.safeUrl(x.value); if (u) open(u); }
   };
 
@@ -2424,6 +2846,7 @@ function App({ rev }) {
   const order = SITE.sections.filter(s => s.enabled && SECTION_VIEW[s.id]).map(s => s.id);
   const showTop = secOn("announcement");
   const noProducts = PRODUCTS.length === 0;
+  const payItems = payList && payList.length ? payList : cart;
 
   return (
     <Ctx.Provider value={ctx}>
@@ -2431,13 +2854,13 @@ function App({ rev }) {
         <div className="sticky top-0 z-40 shadow-sm">{showTop && <TopBars />}<Header /></div>
         {toastMsg && <div className="fixed top-[118px] left-1/2 z-[70] w-[92%] max-w-md toast-in" style={{ transform: "translateX(-50%)" }}><div className="bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-2xl border border-orange-400/40 flex items-center gap-2 text-xs font-bold"><Icon name="checkc" className="w-4 h-4 text-emerald-400 shrink-0" /><span>{toastMsg}</span></div></div>}
         <main className="flex-grow">
-          {route.page === "product" && PBYID[route.id] ? <ProductPage key={route.id + ":" + rev} p={PBYID[route.id]} /> : noProducts ? (
+          {route.page === "pay" ? (payItems.length ? <PayPage key="pay" list={payItems} onOrdered={clearOrdered} onHome={() => { setHash("#/"); }} onBack={() => { if (window.history.length > 1) window.history.back(); else setHash("#/"); }} toast={toast} /> : <PayEmpty />) : route.page === "product" && PBYID[route.id] ? <ProductPage key={route.id + ":" + rev} p={PBYID[route.id]} /> : noProducts ? (
             <section className="py-24 px-4 text-center"><div className="max-w-md mx-auto"><div className="w-16 h-16 mx-auto rounded-full bg-orange-100 text-orange-500 flex items-center justify-center"><Icon name="book" className="w-8 h-8" /></div><p className="mt-4 text-sm font-bold text-slate-700">{L("emptyStore")}</p>{SITE.contact.whatsapp && <button onClick={() => whatsapp(null)} className="mt-4 px-5 py-2.5 rounded-xl bg-emerald-500 text-white font-extrabold text-xs inline-flex items-center gap-2"><Icon name="wa" className="w-4 h-4" />WhatsApp</button>}</div></section>
           ) : (
             <>{order.map(id => { const V = SECTION_VIEW[id]; return <V key={id} />; })}</>
           )}
         </main>
-        {route.page === "home" && secOn("footer") && <Footer />}
+        {(route.page === "home" || route.page === "pay") && secOn("footer") && <Footer />}
         {route.page === "home" && !noProducts && <BottomNav />}
         <SearchOverlay />
         <CartDrawer />
