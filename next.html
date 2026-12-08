@@ -2296,7 +2296,8 @@ const PAYI = {
     instr: "eSewa, Khalti, बैंक/मोबाइल बैंकिङ, Fonepay, NepalPay, Connect IPS वा कुनै पनि Wallet / QR Pay एप खोल्नुहोस्, QR Scan गरेर भुक्तानी गर्नुहोस्।",
     qrTitle: "Scan & Pay", qrLoading: "QR लोड हुँदैछ…", qrFail: "QR लोड हुन सकेन। पुनः प्रयास गर्नुहोस् वा WhatsApp मा सम्पर्क गर्नुहोस्।", retry: "फेरि प्रयास गर्नुहोस्",
     dlQr: "QR Download गर्नुहोस्", dlHint: "डाउनलोड गरिएको फोटोमा QR सँगै Order Summary हुन्छ।",
-    note: "ध्यान दिनुहोस्: भुक्तानी गर्नुअघि “भुक्तानी पूरा भयो” नथिच्नुहोस्। हाम्रो टोलीले भुक्तानी manual जाँचेपछि मात्र Ebook पठाउँछ।",
+    note: "ध्यान दिनुहोस्: भुक्तानी गर्नुअघि “भुक्तानी पूरा भयो” नथिच्नुहोस्। हाम्रो टोलीले भुक्तानी manual जाँचेपछि मात्र Ebook पठाउँछ। भुक्तानी पछि तल आफ्नो Full Name लेखेर “भुक्तानी पूरा भयो” बटन थिच्नुहोस्।",
+    cg: { done: "🎉 बधाई छ! तपाईंले यो अर्डरमा {a} रुपैयाँको छुट पाउनुभयो।", wa: "🎉 बधाई छ! यो अर्डरमा {a} रुपैयाँको छुट लागू भएको छ।" },
     nameLabel: "पूरा नाम (भुक्तानी पछि लेख्नुहोस्)", namePh: "जस्तै: Ram Bahadur Thapa", nameErr: "कृपया आफ्नो पूरा नाम लेख्नुहोस् (अनिवार्य)।",
     done: "भुक्तानी पूरा भयो", doneHint: "थिचेपछि WhatsApp मा नाम र Order Summary खुल्छ",
     trust: [["shield", "Verified Store"], ["lock", "Secure Payment"], ["checkc", "Manual Verified"], ["phone", "WhatsApp Support"]],
@@ -2313,7 +2314,8 @@ const PAYI = {
     instr: "Open eSewa, Khalti, any bank / mobile banking, Fonepay, NepalPay, Connect IPS or any wallet / QR Pay app, scan the QR and pay.",
     qrTitle: "Scan & Pay", qrLoading: "Loading QR…", qrFail: "Could not load the QR. Try again or contact us on WhatsApp.", retry: "Try again",
     dlQr: "Download QR", dlHint: "The downloaded image has the QR together with your Order Summary.",
-    note: "Please note: Do not tap “Payment Completed” before you have paid. Our team manually verifies the payment, then sends your ebook.",
+    note: "Please note: Do not tap “Payment Completed” before you have paid. Our team manually verifies the payment, then sends your ebook. After paying, type your Full Name below and tap “Payment Completed”.",
+    cg: { pay: "🎉 Congratulations! You are saving {a} on this order.", done: "🎉 Congratulations! You saved {a} on this order.", wa: "🎉 Congratulations! {a} discount applied on this order." },
     nameLabel: "Full name (type it after paying)", namePh: "e.g. Ram Bahadur Thapa", nameErr: "Please type your full name (required).",
     done: "Payment Completed", doneHint: "WhatsApp opens with your name and Order Summary",
     trust: [["shield", "Verified Store"], ["lock", "Secure Payment"], ["checkc", "Manual Verified"], ["phone", "WhatsApp Support"]],
@@ -2333,20 +2335,22 @@ const payRows = tot => {
   return r;
 };
 const payName = nm => String(nm || "").replace(/\s+/g, " ").trim();
+const payTitle = v => String(v || "").replace(/\s{2,}/g, " ").replace(/^\s+/, "").toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+const payCongrats = (t, kind, saved) => { if (!(saved > 0)) return ""; const a = fmt(saved); if (kind === "pay" && !t.cg.pay) return L("cartCongrats", { amount: a }); return (t.cg[kind] || "").replace("{a}", a); };
 
-function PayRows({ tot }) {
+function PayRows({ tot, congrats }) {
   return (
-    <div className="space-y-1 text-[12px]">
+    <div className="space-y-1.5 text-[12px]">
       {payRows(tot).map(r => (
         <div key={r.k} className={`flex justify-between ${r.good ? "text-emerald-700 font-bold" : r.bold ? "text-slate-800 font-bold" : "text-slate-500"}`}>
           <span>{r.label}</span><span className={`tabular ${r.strike ? "line-through text-slate-400" : ""}`}>{r.v}</span>
         </div>
       ))}
-      <div className="flex justify-between items-center mt-1.5 rounded-xl bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200 px-3 py-2">
+      <div className="flex justify-between items-baseline pt-2.5 mt-1 border-t border-dashed border-orange-200">
         <span className="font-extrabold text-[13px] text-slate-900">{L("cartRowFinal")}</span>
-        <span className="text-xl font-black text-orange-600 tabular">{fmt(tot.final)}</span>
+        <span className="text-2xl font-black text-orange-600 tabular">{fmt(tot.final)}</span>
       </div>
-      {tot.saved > 0 && <p className="text-[11px] font-extrabold text-emerald-700 text-center pt-0.5">{L("cartCongrats", { amount: fmt(tot.saved) })}</p>}
+      {congrats && <p className="text-[11px] font-extrabold text-emerald-700 text-center pt-1">{congrats}</p>}
     </div>
   );
 }
@@ -2354,7 +2358,7 @@ function PayItems({ list }) {
   return (
     <ul className="divide-y divide-slate-100">
       {list.map(it => (
-        <li key={it.id} className="flex items-start justify-between gap-3 py-2 first:pt-0">
+        <li key={it.id} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
           <span className="min-w-0 flex items-start gap-2">
             <span className="shrink-0 mt-0.5 font-mono text-[10px] font-black text-orange-700 bg-orange-50 border border-orange-100 rounded-md px-1.5 py-0.5">{it.id}</span>
             <span className="min-w-0">
@@ -2403,6 +2407,8 @@ function PayPage({ list, onOrdered, onHome, onBack, toast }) {
   const t = PAYI[lang];
   const tot = useMemo(() => calcTotals(list), [list]);
   const ids = list.map(i => i.id).join(", ");
+  const [topOff, setTopOff] = useState(0);
+  useEffect(() => { const m = () => { const h = document.querySelector(".sticky.top-0.z-40"); setTopOff(h ? Math.round(h.getBoundingClientRect().height) : 0); }; m(); const i = setInterval(m, 1500); window.addEventListener("resize", m); return () => { clearInterval(i); window.removeEventListener("resize", m); }; }, []);
   const setL = l => { setLang(l); try { localStorage.setItem("sn_pay_lang", l); } catch (e) {} };
 
   useEffect(() => { window.scrollTo(0, 0); }, [stage]);
@@ -2428,8 +2434,8 @@ function PayPage({ list, onOrdered, onHome, onBack, toast }) {
     const m = document.createElement("canvas").getContext("2d"); m.font = "700 28px " + F;
     const itemRows = list.map(it => ({ id: it.id, price: fmt(it.todayPrice - (it.comboOff || 0)), lines: payWrap(m, it.title, IW - 330) }));
     const itemsH = itemRows.reduce((a, r) => a + Math.max(1, r.lines.length) * 38 + 30, 0);
-    const congrats = tot.saved > 0 ? L("cartCongrats", { amount: fmt(tot.saved) }) : "";
-    const H0 = 190, secH = 74, pricesH = rows.length * 46 + 110 + (congrats ? 70 : 0), qrBlock = 960, foot = 150;
+    const congrats = payCongrats(t, "pay", tot.saved);
+    const H0 = 190, secH = 74, pricesH = rows.length * 46 + 96 + (congrats ? 56 : 0), qrBlock = 960, foot = 190;
     const H = H0 + secH + itemsH + pricesH + qrBlock + foot;
     const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
     x.fillStyle = "#f1f5f9"; x.fillRect(0, 0, W, H);
@@ -2443,7 +2449,7 @@ function PayPage({ list, onOrdered, onHome, onBack, toast }) {
     x.textAlign = "right"; x.fillStyle = "#e2e8f0"; x.font = "700 26px " + F; x.fillText("PAYMENT QR", W - M, 92); x.font = "500 24px " + F; x.fillStyle = "#94a3b8"; x.fillText(new Date().toLocaleDateString(), W - M, 134); x.textAlign = "left";
     // order card
     let y = H0 + 36;
-    const cardH = secH + itemsH + pricesH + (congrats ? 24 : -30);
+    const cardH = secH + itemsH + pricesH + (congrats ? 40 : -30);
     x.fillStyle = "#ffffff"; payRR(x, M - 16, y - 8, IW + 32, cardH, 28); x.fill();
     x.strokeStyle = "#e2e8f0"; x.lineWidth = 2; x.stroke();
     y += 40; x.fillStyle = "#0f172a"; x.font = "800 32px " + F; x.fillText("Order Summary", M, y);
@@ -2465,11 +2471,10 @@ function PayPage({ list, onOrdered, onHome, onBack, toast }) {
       y += 8;
     });
     x.textAlign = "left"; y += 18;
-    const fg = x.createLinearGradient(M, 0, W - M, 0); fg.addColorStop(0, "#fff7ed"); fg.addColorStop(1, "#fffbeb");
-    x.fillStyle = fg; payRR(x, M, y, IW, 78, 20); x.fill(); x.strokeStyle = "#fdba74"; x.lineWidth = 2; x.stroke();
-    x.fillStyle = "#0f172a"; x.font = "800 30px " + F; x.fillText(L("cartRowFinal"), M + 26, y + 49);
-    x.textAlign = "right"; x.fillStyle = "#ea580c"; x.font = "900 44px " + F; x.fillText(fmt(tot.final), W - M - 26, y + 53); x.textAlign = "left";
-    if (congrats) { y += 78 + 44; x.textAlign = "center"; x.fillStyle = "#047857"; x.font = "800 24px " + F; x.fillText(congrats, W / 2, y); x.textAlign = "left"; }
+    x.fillStyle = "#fdba74"; x.fillRect(M, y + 4, IW, 2); y += 56;
+    x.fillStyle = "#0f172a"; x.font = "800 32px " + F; x.fillText(L("cartRowFinal"), M, y);
+    x.textAlign = "right"; x.fillStyle = "#ea580c"; x.font = "900 52px " + F; x.fillText(fmt(tot.final), W - M, y + 4); x.textAlign = "left";
+    if (congrats) { y += 52; x.textAlign = "center"; x.fillStyle = "#047857"; x.font = "800 24px " + F; x.fillText(congrats, W / 2, y); x.textAlign = "left"; }
     // QR card
     const qy = H0 + 36 + cardH + 28;
     x.fillStyle = "#ffffff"; payRR(x, M - 16, qy, IW + 32, qrBlock - 40, 28); x.fill(); x.strokeStyle = "#e2e8f0"; x.lineWidth = 2; x.stroke();
@@ -2480,14 +2485,15 @@ function PayPage({ list, onOrdered, onHome, onBack, toast }) {
     x.fillStyle = "#ffffff"; payRR(x, qx - 8, qyy - 8, qs + 16, qs + 16, 20); x.fill();
     x.drawImage(qc, qx, qyy, qs, qs);
     // footer
-    x.fillStyle = "#64748b"; x.font = "600 22px " + F; x.fillText("Pay the exact Final Amount • Send your screenshot on WhatsApp", W / 2, H - 54);
-    x.fillStyle = "#94a3b8"; x.font = "500 20px " + F; x.fillText((SITE.store.name || "StudyNotes") + " • " + ids, W / 2, H - 28);
+    x.fillStyle = "#64748b"; x.font = "600 22px " + F; x.fillText("Pay the exact Final Amount • Send your screenshot on WhatsApp", W / 2, H - 112);
+    x.fillStyle = "#12213a"; payRR(x, M, H - 88, IW, 60, 30); x.fill();
+    x.fillStyle = "#ffffff"; x.font = "700 24px " + F; x.fillText(`${window.location.host}   •   WhatsApp ${SITE.contact.whatsappDisplay || SITE.contact.whatsapp || ""}`, W / 2, H - 50);
     const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = `StudyNotes_QR_${ids.replace(/[^A-Za-z0-9]+/g, "_")}.png`;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
   };
 
   const complete = () => {
-    const nm = payName(name);
+    const nm = payTitle(payName(name));
     if (nm.length < 2) { setNameErr(true); if (nameRef.current) nameRef.current.focus(); return; }
     const now = new Date();
     const id = `NSPAY-${now.toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -2495,6 +2501,7 @@ function PayPage({ list, onOrdered, onHome, onBack, toast }) {
     const line = "━━━━━━━━━━━━━━━━";
     const itemsTxt = list.map((it, i) => `${i + 1}. [${it.id}] ${it.title} — ${fmt(it.todayPrice - (it.comboOff || 0))}`).join("\n");
     const priceTxt = payRows(tot).map(r => `${r.label}: ${r.v}`).join("\n");
+    const cg = payCongrats(t, "wa", tot.saved);
     const wa =
 `🧾 *${(SITE.store.name || "STUDYNOTES").toUpperCase()} — PAYMENT CONFIRMATION*
 ${line}
@@ -2506,12 +2513,9 @@ ${line}
 ${itemsTxt}
 ${line}
 ${priceTxt}
-✅ *${L("cartRowFinal")}: ${fmt(tot.final)}*${tot.saved > 0 ? `\n🎉 Saved: ${fmt(tot.saved)}` : ""}
-${line}
-💳 *Method:* QR / Direct Transfer
-⏳ *Status:* Verification pending
-📎 Payment screenshot attached below ↓
-_Please verify and send my Ebook access link._`;
+✅ *${L("cartRowFinal")}: ${fmt(tot.final)}*${cg ? "\n" + cg : ""}
+
+_Please verify my payment and send my Ebook access link._`;
     const url = SITE.contact.whatsapp ? `https://wa.me/${SITE.contact.whatsapp}?text=${encodeURIComponent(wa)}` : "";
     let w = null;
     if (url && !PREVIEW) { try { w = window.open(url, "_blank"); } catch (e) {} if (w) { try { w.opener = null; } catch (e) {} } }
@@ -2534,10 +2538,10 @@ _Please verify and send my Ebook access link._`;
   const FF = 'Inter,Mukta,"Noto Sans Devanagari",Arial,sans-serif';
   const S = (o) => o;
   return (
-    <section className="py-3 md:py-6 px-3 bg-gradient-to-b from-slate-50 to-white">
-      <div className="max-w-md mx-auto space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          {stage === "pay" ? <button onClick={onBack} className="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-500 hover:text-orange-600"><Icon name="arrowL" className="w-3.5 h-3.5" />{t.back}</button> : <span />}
+    <section className="pb-6 md:pb-8 px-3 bg-gradient-to-b from-slate-50 to-white">
+      <div className="max-w-md mx-auto space-y-3.5">
+        <div className="sticky z-30 -mx-3 px-3 py-2 bg-white/90 backdrop-blur border-b border-slate-100 flex items-center justify-between gap-2" style={{ top: topOff }}>
+          {stage === "pay" ? <button onClick={onBack} className="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-500 hover:text-orange-600"><Icon name="arrowL" className="w-3.5 h-3.5" />{t.back}</button> : <span className="w-12" />}
           <div className="flex items-center gap-2.5">
             <PayStepDot n={1} label={t.step1} on={stage === "pay"} ok={stage === "done"} />
             <span className={`h-0.5 w-5 rounded ${stage === "done" ? "bg-emerald-400" : "bg-slate-200"}`} />
@@ -2553,13 +2557,13 @@ _Please verify and send my Ebook access link._`;
               <span className="flex items-center gap-1.5 text-[12px] font-black text-white"><Icon name="cart" className="w-3.5 h-3.5 text-orange-400" />{t.sumTitle}</span>
               <span className="text-[10px] font-extrabold text-amber-300 bg-white/10 rounded-full px-2 py-0.5">{list.length} {t.items}</span>
             </div>
-            <div className="p-3.5 space-y-3"><PayItems list={list} /><div className="border-t border-dashed border-slate-200 pt-2.5"><PayRows tot={tot} /></div></div>
+            <div className="px-4 pt-3.5 pb-4"><PayItems list={list} /><div className="mt-2.5 border-t border-dashed border-slate-300 pt-3"><PayRows tot={tot} congrats={payCongrats(t, "pay", tot.saved)} /></div></div>
           </div>
 
           {/* INSTRUCTION + QR */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 text-center">
-            <p className="text-[11px] text-slate-600 leading-relaxed font-medium flex items-start gap-1.5 text-left"><Icon name="zap" className="w-3.5 h-3.5 text-orange-500 shrink-0 mt-0.5" />{t.instr}</p>
-            <div className="mt-3 inline-block relative">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 text-center">
+            <p className="text-[11.5px] text-slate-600 leading-relaxed font-medium text-center px-1">{t.instr}</p>
+            <div className="mt-5 inline-block relative">
               <div className="rounded-2xl bg-slate-900 p-1.5 shadow-lg">
                 <div className="rounded-xl bg-white flex items-center justify-center" style={{ width: 236, height: 236 }}>
                   <div ref={qrBox} className={qrState === "ok" ? "" : "hidden"} style={{ lineHeight: 0 }} />
@@ -2570,34 +2574,34 @@ _Please verify and send my Ebook access link._`;
               <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-orange-500 text-white text-[10px] font-black rounded-full px-3 py-0.5 shadow whitespace-nowrap">{t.qrTitle}</span>
             </div>
             <div ref={qrBig} style={{ position: "absolute", left: -99999, top: 0, width: 800, height: 800 }} aria-hidden="true" />
-            <button onClick={downloadQr} disabled={qrState !== "ok"} className="mt-3 w-full py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-50 text-slate-800 font-extrabold text-[12px] flex items-center justify-center gap-1.5"><Icon name="download" className="w-4 h-4 text-orange-500" />{t.dlQr}</button>
-            <p className="text-[10px] text-slate-400 mt-1">{t.dlHint}</p>
-            <p className="mt-2.5 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[10.5px] text-amber-900 leading-relaxed text-left">⚠️ {t.note}</p>
+            <button onClick={downloadQr} disabled={qrState !== "ok"} style={{ width: 248 }} className="mt-4 mx-auto py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-50 text-slate-800 font-extrabold text-[12px] flex items-center justify-center gap-1.5"><Icon name="download" className="w-4 h-4 text-orange-500" />{t.dlQr}</button>
+            <p className="mt-4 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[10.5px] text-amber-900 leading-relaxed text-left">⚠️ {t.note}</p>
           </div>
 
           {/* NAME + COMPLETE */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
             <label htmlFor="sn-pay-name" className="text-[11px] font-black text-slate-800 flex items-center gap-1"><Icon name="user" className="w-3.5 h-3.5 text-orange-500" />{t.nameLabel} <span className="text-rose-500">*</span></label>
-            <input id="sn-pay-name" ref={nameRef} value={name} onChange={e => { setName(e.target.value); if (nameErr) setNameErr(false); }} placeholder={t.namePh} autoComplete="name" maxLength={80}
+            <input id="sn-pay-name" ref={nameRef} value={name} onChange={e => { setName(payTitle(e.target.value)); if (nameErr) setNameErr(false); }} placeholder={t.namePh} autoComplete="name" maxLength={80}
               className={`mt-1.5 w-full px-3 py-2.5 rounded-xl border text-[13px] font-bold text-slate-900 outline-none focus:ring-2 focus:ring-orange-300 ${nameErr ? "border-rose-400 bg-rose-50" : "border-slate-300 bg-white"}`} />
             {nameErr && <p className="text-[11px] text-rose-600 font-bold mt-1">{t.nameErr}</p>}
-            <button onClick={complete} className="relative overflow-hidden shine mt-2.5 w-full py-3 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 text-white font-black text-[14px] flex items-center justify-center gap-2 shadow-md shadow-orange-200"><Icon name="checkc" className="w-5 h-5" />{t.done}</button>
-            <p className="text-[10px] text-slate-400 text-center mt-1">{t.doneHint}</p>
+            <button onClick={complete} className="relative overflow-hidden shine mt-3.5 w-full py-3 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 text-white font-black text-[14px] flex items-center justify-center gap-2 shadow-md shadow-orange-200"><Icon name="checkc" className="w-5 h-5" />{t.done}</button>
           </div>
 
           {/* TRUST + ACCEPT */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-2 py-2.5">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-3 py-3.5">
             <div className="grid grid-cols-4 divide-x divide-slate-100">
               {t.trust.map((x, i) => (
-                <div key={i} className="flex flex-col items-center gap-1 px-1 text-center">
-                  <span className="w-7 h-7 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center"><Icon name={x[0]} className="w-3.5 h-3.5" /></span>
+                <div key={i} className="flex flex-col items-center gap-1.5 px-1 text-center">
+                  <span className="w-8 h-8 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center"><Icon name={x[0]} className="w-4 h-4" /></span>
                   <span className="text-[9.5px] font-extrabold text-slate-700 leading-tight">{x[1]}</span>
                 </div>
               ))}
             </div>
-            <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-center gap-1">
-              <span className="text-[9px] font-extrabold uppercase tracking-wider text-slate-400 mr-0.5">{t.accept}</span>
-              {t.acc.map(a => <span key={a} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200 text-[8.5px] font-bold text-slate-500"><Icon name={PAY_ACC_ICON[a]} className="w-2.5 h-2.5 text-orange-500" />{a}</span>)}
+            <div className="mt-3.5 pt-3 border-t border-slate-100 text-center">
+              <p className="text-[9px] font-extrabold uppercase tracking-widest text-slate-400 mb-1.5">{t.accept}</p>
+              <div className="flex flex-wrap items-center justify-center gap-1">
+                {t.acc.map(a => <span key={a} className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200 text-[8.5px] font-bold text-slate-500"><Icon name={PAY_ACC_ICON[a]} className="w-2.5 h-2.5 text-orange-500" />{a}</span>)}
+              </div>
             </div>
           </div>
         </>)}
@@ -2620,7 +2624,7 @@ _Please verify and send my Ebook access link._`;
                 <div className="flex justify-between gap-3"><span className="text-slate-500">{t.rId}</span><strong className="font-mono text-orange-700 text-right">{sub.ids}</strong></div>
                 <div className="flex justify-between gap-3"><span className="text-slate-500">{t.rMethod}</span><strong className="text-slate-800">{t.rMethodV}</strong></div>
               </div>
-              <div className="border-t border-dashed border-slate-200 pt-2.5"><PayRows tot={sub.tot} /></div>
+              <div className="border-t border-dashed border-slate-300 pt-3"><PayRows tot={sub.tot} congrats={payCongrats(t, "done", sub.tot.saved)} /></div>
               <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
                 <div className="min-w-0"><span className="text-xs font-black text-emerald-950 block leading-tight">{t.waTitle}</span><span className="text-[10px] text-emerald-800 font-medium block">{t.waSub}</span></div>
                 {sub.url && <a href={sub.url} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="shrink-0 w-9 h-9 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm flex items-center justify-center"><Icon name="arrowR" className="w-4 h-4" /></a>}
@@ -2791,6 +2795,7 @@ function App({ rev }) {
   /* Payment: बाहिरी NSPAY page होइन — यही फाइलभित्रको #/pay पेज खुल्छ */
   const startPay = list => {
     if (!list || !list.length) { goSection("explore"); return; }
+    list = [...cart.filter(c => !list.some(i => i.id === c.id)), ...list];
     setPayList(list); setCartOpen(false); setPreview(null);
     if (window.location.hash === "#/pay") window.scrollTo(0, 0); else setHash("#/pay");
   };
