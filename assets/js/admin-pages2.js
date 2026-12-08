@@ -105,12 +105,50 @@ P.payment = {
   render() {
     const s = A.site();
     return A.note("ℹ️ Payment <b>म्यानुअल</b> रूपमा नै जाँचिन्छ: Customer NSPAY मा Payment गर्छ → Screenshot + Product ID WhatsApp मा पठाउँछ → तपाईं आफैं पुष्टि गरी Ebook पठाउनुहुन्छ। यहाँ केवल Link र शब्द राखिन्छ — कुनै Secret/Key होइन।") +
-      A.card("NSPAY", A.f(s, { k: "payment.nspayUrl", l: "NSPAY Payment Link", h: "खाली राखे NSPAY Button आफैं लुक्छ (WhatsApp Order मात्र रहन्छ)।" }) + A.row(A.f(s, { k: "payment.ctaText", l: "Cart को Button शब्द" }) + A.f(s, { k: "payment.ctaNow", l: "Product पेजको ठूलो Button" }) + A.f(s, { k: "payment.ctaShort", l: "तलको छोटो Button" })) +
+      A.card("NSPAY", A.f(s, { k: "payment.nspayUrl", l: "NSPAY Payment Link (अब प्रयोग हुँदैन)", h: "Payment पेज अब Website भित्रै खुल्छ — यो Link चाहिँदैन। Payment पेजका सेटिङ <b>Payment Page</b> मा छन्।" }) + A.row(A.f(s, { k: "payment.ctaText", l: "Cart को Button शब्द" }) + A.f(s, { k: "payment.ctaNow", l: "Product पेजको ठूलो Button" }) + A.f(s, { k: "payment.ctaShort", l: "तलको छोटो Button" })) +
         A.f(s, { k: "payment.instructions", l: "Payment पछिको निर्देशन (Cart मुनि)", t: "area", rows: 3, h: "{whatsappDisplay} प्रयोग गर्न सकिन्छ।" }) + A.f(s, { k: "payment.copiedToast", l: "Order Copy भएपछि देखिने सन्देश" })) +
       A.card("Product पेजका ३ चरण (Payment → Screenshot → Ebook)", A.coll({ id: "paysteps", list: s.payment.steps, max: 4, label: i => i.title, addText: "चरण थप्नुहोस्", make: () => ({ icon: "star", title: "", text: "" }), item: i => A.row(A.f(i, { k: "icon", l: "Icon", t: "icon" }) + A.f(i, { k: "title", l: "शीर्षक" })) + A.f(i, { k: "text", l: "वर्णन", h: "{productId} = त्यो Ebook को ID, {delivery} = Delivery समय" }) })) +
       A.card("Cart सेटिङ", A.f(s, { k: "cart.enabled", l: "🛒 Cart प्रयोग गर्ने (Off गरे सीधा WhatsApp/NSPAY Order मात्र)", t: "bool" }) + A.f(s, { k: "cart.comboEnabled", l: "🧩 Combo Discount चालु", t: "bool" }) + A.row(A.f(s, { k: "cart.comboMin", l: "कम्तीमा कति Ebook छान्दा Combo Discount?", t: "num", min: 2, step: 1 }) + A.f(s, { k: "cart.comboPercent", l: "Combo Discount %", t: "num", min: 0, max: 90, step: 1 })) + `<p class="muted">यो नियम Cart, Custom Combo, FAQ, Ticker र WhatsApp Order Message सबैमा आफैं लाग्छ।</p>`);
   }
 };
+
+
+/* ------------------------------------------------------------ PAYMENT PAGE (in-page 2-step flow) */
+const PAYTXT = [
+  ["back", "Back बटन"], ["home", "Home बटन (Thank You पेज)"], ["step1", "Step 1 नाम"], ["step2", "Step 2 नाम"],
+  ["sumTitle", "Order Summary शीर्षक"], ["items", "Item शब्द"], ["instr", "Payment निर्देशन (१–२ लाइन)", "area"], ["qrTitle", "QR माथिको ट्याग"], ["qrLoading", "QR लोड हुँदा"], ["qrFail", "QR लोड नभए सन्देश", "area"], ["retry", "फेरि प्रयास बटन"],
+  ["dlQr", "QR Download बटन"], ["note", "Please Note बाकस", "area"], ["nameLabel", "Full Name Label"], ["namePh", "Full Name Placeholder"], ["nameErr", "Name खाली हुँदा सन्देश"], ["done", "“Payment Completed” बटन"],
+  ["trust", "Trust Card (प्रत्येक लाइन एक चिन्ह, अधिकतम ६)", "area"], ["accept", "“We Accept” शीर्षक"],
+  ["cgPay", "बधाई लाइन — Payment पेज ({a}=बचत रकम)", "area"], ["cgDone", "बधाई लाइन — Thank You पेज ({a})", "area"],
+  ["congatsTag", "Thank You: सानो ट्याग"], ["thanks", "Thank You शीर्षक"], ["congrats", "Thank You वर्णन", "area"], ["receipt", "Receipt कार्डको शीर्षक"], ["pending", "Status शब्द"],
+  ["rName", "Customer Name Label"], ["rId", "Ebook ID Label"], ["rMethod", "Payment Method Label"], ["rMethodV", "Payment Method मान"],
+  ["waTitle", "WhatsApp कार्ड शीर्षक"], ["waSub", "WhatsApp कार्ड उपशीर्षक"], ["dlReceipt", "Receipt Download बटन"], ["more", "Explore बटन"], ["waNote", "WhatsApp नखुले सन्देश", "area"]
+];
+P.paypage = {
+  title: "Payment Page", sub: "Cart / Product बाट NSPAY थिच्दा खुल्ने २-चरणे Payment पेज",
+  render() {
+    const s = A.site(), g = s.payment.page;
+    const txt = lg => A.fs(g[lg], PAYTXT.map(r => ({ k: r[0], l: r[1], t: r[2] || "text", rows: 3 })));
+    const SHOW = [["instructions", "Payment निर्देशन"], ["qrDownload", "QR Download बटन"], ["note", "Please Note बाकस"], ["trust", "Trust Cards"], ["accept", "We Accept"], ["congrats", "बधाई (छुट) लाइन"], ["bonus", "Order मा Bonus संख्या"], ["steps", "माथिको Step चिन्ह"], ["receiptDownload", "PDF Receipt बटन"], ["homeButton", "Thank You मा Home/Explore बटन"]];
+    return A.note("ℹ️ NSPAY थिच्दा अब अर्को पेज खुल्दैन — Website भित्रै यो Payment पेज खुल्छ। Product Cart + हेरिरहेको Product सबै Order Summary मा आउँछन्। यहाँ बदलेको कुरा <b>Publish</b> पछि Website मा देखिन्छ।") +
+      A.card("सामान्य सेटिङ", A.f(g, { k: "enabled", l: "✅ Payment Page चालु (Off गरे NSPAY बटनले केही गर्दैन)", t: "bool" }) +
+        A.row(A.f(g, { k: "defaultLang", l: "पहिलो भाषा", t: "select", o: [["ne", "नेपाली"], ["en", "English"]] }) + A.f(g, { k: "refPrefix", l: "Receipt Ref को सुरुको शब्द", h: "जस्तै: NSPAY → NSPAY-20261208-123456" })) +
+        A.f(g, { k: "langToggle", l: "🌐 नेपाली/EN बदल्ने बटन देखाउने", t: "bool" }) +
+        A.f(g, { k: "qrEndpoint", l: "QR Worker Link", h: "QR यहीँबाट लोड हुन्छ। नबुझे नबदल्नुहोस्।" }) +
+        A.f(g, { k: "website", l: "Website ठेगाना (QR फोटो/Receipt मा)", h: "खाली = Site को आफ्नै ठेगाना (जस्तै srain.com.np)" })) +
+      A.card("देखाउने / लुकाउने (On / Off)", SHOW.map(r => A.f(g.show, { k: r[0], l: r[1], t: "bool" })).join("")) +
+      A.card("WhatsApp Order Message", A.note("Placeholder: <code>{brand}</code> <code>{ref}</code> <code>{datetime}</code> <code>{name}</code> <code>{count}</code> <code>{items}</code> <code>{total}</code> <code>{currency}</code>") +
+        A.f(g.wa, { k: "ne", l: "नेपाली Message", t: "area", rows: 10 }) + A.f(g.wa, { k: "en", l: "English Message", t: "area", rows: 10 }) +
+        A.row(A.f(g.wa, { k: "item", l: "हरेक Product को लाइन", h: "{n} {id} {title} {bonus}" }) + A.f(g.wa, { k: "bonus", l: "Bonus भाग ({count})" }))) +
+      A.card("We Accept (सानो चिन्ह)", A.f(g, { k: "accept", l: "प्रत्येक लाइन एक चिन्ह", t: "area", rows: 5, h: "Wallet, Bank, Card, QR, Mobile Banking जस्ता शब्दले icon आफैं मिल्छ" })) +
+      A.card("PDF Receipt (A4 Landscape)", A.row(A.f(g.receipt, { k: "title", l: "Receipt शीर्षक" }) + A.f(g.receipt, { k: "status", l: "Status" })) +
+        A.f(g.receipt, { k: "tagline", l: "Tagline (खाली = Site को)" }) + A.f(g.receipt, { k: "steps", l: "“What happens next” (प्रत्येक लाइन एक चरण)", t: "area", rows: 3 }) + A.f(g.receipt, { k: "note", l: "Note", t: "area", rows: 3 }) +
+        A.row(A.f(g.receipt, { k: "thanks", l: "धन्यवाद लाइन", h: "{brand}" }) + A.f(g.receipt, { k: "footer", l: "Footer लाइन" }))) +
+      A.card("नेपाली शब्दहरू", txt("ne")) + A.card("English शब्दहरू", txt("en")) +
+      A.card("Reset", `<div class="button-row"><button class="btn btn-ghost" data-do="payReset">↺ Payment Page का सबै सेटिङ Default मा फर्काउनुहोस्</button></div>`);
+  }
+};
+A.actions.payReset = () => { if (!confirm("Payment Page का सबै शब्द र सेटिङ Default मा फर्काउने?")) return; A.site().payment.page = JSON.parse(JSON.stringify(SN.DEFAULTS.payment.page)); A.save(); A.rerender(); };
 
 /* ------------------------------------------------------------ DELIVERY */
 P.delivery = {
