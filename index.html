@@ -2572,23 +2572,23 @@ function PayPage({ list, onOrdered, onHome, onBack, toast }) {
   };
 
   const downloadPdf = () => {
-    const src = pdfRef.current; if (!src) return;
-    /* Receipt को copy page को scroll/animation बाट अलग, fixed (0,0) मा बनाइन्छ — त्यसैले Top gap र Bottom cut हुँदैन */
-    const wrap = document.createElement("div");
-    wrap.style.cssText = "position:fixed;left:0;top:0;width:1123px;z-index:-1;background:#fff;pointer-events:none;overflow:visible";
-    const el = src.cloneNode(true); el.style.display = "flex"; el.style.margin = "0"; el.style.transform = "none"; el.style.animation = "none";
-    wrap.appendChild(el); document.body.appendChild(wrap);
-    const fin = () => { try { document.body.removeChild(wrap); } catch (e) {} };
+    const el = pdfRef.current; if (!el) return;
+    /* Scroll सधैं माथि (instant) — त्यसैले PDF मा Top gap / Bottom cut हुँदैन */
+    const root = document.documentElement, prevB = root.style.scrollBehavior, sy = window.scrollY || 0;
+    root.style.scrollBehavior = "auto"; window.scrollTo(0, 0);
+    el.style.display = "flex";
+    const fin = () => { el.style.display = "none"; el.style.height = ""; el.style.minHeight = "794px"; root.style.scrollBehavior = prevB; try { window.scrollTo(0, sy); } catch (e) {} };
     const run = () => {
-      const natural = Math.ceil(el.scrollHeight), A4H = 793, tall = natural > A4H;
-      const H = tall ? natural : A4H; el.style.height = H + "px"; el.style.minHeight = H + "px"; el.style.boxSizing = "border-box"; el.style.overflow = "hidden";
+      el.style.height = ""; el.style.minHeight = "";
+      const natural = Math.ceil(el.scrollHeight), tall = natural > 800, H = tall ? natural : 793;
+      el.style.height = H + "px"; el.style.minHeight = H + "px";
       const jp = tall ? { unit: "px", format: [1123, H], orientation: "landscape", hotfixes: ["px_scaling"] } : { unit: "mm", format: "a4", orientation: "landscape" };
-      return window.html2pdf().set({ margin: 0, filename: `Receipt_${sub.id}.pdf`, image: { type: "jpeg", quality: 0.98 }, pagebreak: { mode: ["avoid-all"] },
-        html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, x: 0, y: 0, width: 1123, height: H, windowWidth: 1123, windowHeight: H }, jsPDF: jp }).from(el).save();
+      return window.html2pdf().set({ margin: 0, filename: `Receipt_${sub.id}.pdf`, image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0 }, jsPDF: jp }).from(el).save();
     };
     loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js", () => !!window.html2pdf)
       .then(() => (document.fonts && document.fonts.ready ? document.fonts.ready : null))
-      .then(() => new Promise(r => setTimeout(r, 80)))
+      .then(() => new Promise(r => setTimeout(r, 120)))
       .then(run).then(fin).catch(() => { fin(); window.print(); });
   };
 
