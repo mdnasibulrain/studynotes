@@ -287,8 +287,8 @@ const D = {
     { id: "p1", title: "Privacy Policy", content: "हामी तपाईंको सम्पर्क विवरण र गोपनीयताको सम्मान गर्छौं। कुनै पनि व्यक्तिगत डेटा तेस्रो पक्षलाई बिक्री वा सेयर गरिँदैन।", visible: true },
     { id: "p2", title: "Terms & Conditions", content: "Ebooks केवल व्यक्तिगत अध्ययनका लागि हुन्। प्रतिलिपि अधिकार सुरक्षित छ। अनधिकृत पुनःबिक्री वा सेयर गर्न मनाही छ।", visible: true },
     { id: "p3", title: "Educational Disclaimer", content: "सामग्री अध्ययन र ज्ञान साक्षरताका लागि हो। यसले शतप्रतिशत रोजगारी, परीक्षा सफलता वा निश्चित आम्दानी/नाफाको ग्यारेन्टी गर्दैन।", visible: true }] },
-  contact: { whatsapp: "9779702784684", whatsappDisplay: "", supportEmail: "mdnasibulrain4@gmail.com", businessEmail: "", supportText: "", supportHours: "", whatsappCta: "WhatsApp", emailCta: "Email", contactMessage: "Hello {storeName}! मलाई Ebook बारे जानकारी चाहिएको थियो 🙏" },
-  payment: { page: PAYPAGE, nspayUrl: "https://www.nasibul.com.np/nspay", ctaText: "NSPAY मा Payment गर्नुहोस्", ctaShort: "NSPAY", ctaNow: "NSPAY मा अहिल्यै Payment", instructions: "Payment पछि Screenshot र माथिका Product ID हाम्रो WhatsApp ({whatsappDisplay}) मा पठाउनुहोस्।", copiedToast: "📋 Order विवरण Copy भयो — Payment पछि Screenshot र ID WhatsApp मा पठाउनुहोस्", steps: [
+  contact: { whatsapp: "9779707509818", whatsappDisplay: "", supportEmail: "studynotes.nasa@gmail.com", businessEmail: "", supportText: "", supportHours: "", whatsappCta: "WhatsApp", emailCta: "Email", contactMessage: "Hello {storeName}! मलाई Ebook बारे जानकारी चाहिएको थियो 🙏" },
+  payment: { page: PAYPAGE, nspayUrl: "https://srain.com.np/#/pay", ctaText: "NSPAY मा Payment गर्नुहोस्", ctaShort: "NSPAY", ctaNow: "NSPAY मा अहिल्यै Payment", instructions: "Payment पछि Screenshot र माथिका Product ID हाम्रो WhatsApp ({whatsappDisplay}) मा पठाउनुहोस्।", copiedToast: "📋 Order विवरण Copy भयो — Payment पछि Screenshot र ID WhatsApp मा पठाउनुहोस्", steps: [
     { id: "ps1", icon: "card", title: "Payment गर्नुहोस्", text: "NSPAY वा WhatsApp" },
     { id: "ps2", icon: "file", title: "Screenshot + ID पठाउनुहोस्", text: "{productId}" },
     { id: "ps3", icon: "zap", title: "Ebook पाउनुहोस्", text: "{delivery}" }] },
