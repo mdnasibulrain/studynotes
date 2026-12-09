@@ -2464,6 +2464,8 @@ function PayPage({ list, onOrdered, onHome, onBack, toast }) {
   const [qrState, setQrState] = useState("loading");
   const [tryN, setTryN] = useState(0);
   const [sub, setSub] = useState(null);
+  const [dl, setDl] = useState({ qr: "", pdf: "" });
+  const qrCache = useRef({ key: "", url: "" });
   const qrBox = useRef(null), qrBig = useRef(null), nameRef = useRef(null), pdfRef = useRef(null);
   const t = payT(lang);
   const brand = SITE.store.name || "StudyNotes";
@@ -2487,95 +2489,119 @@ function PayPage({ list, onOrdered, onHome, onBack, toast }) {
     return () => { dead = true; };
   }, [stage, tryN]);
 
-  /* QR Sheet — Receipt जस्तै A4 landscape (1123×794 @2x) style, layout र design */
-  const downloadQr = async () => {
+  /* QR Sheet — Receipt जस्तै A4 landscape (1123×794 @2x). Prebuild गरेर cache गरिन्छ → Download click मा तुरुन्तै */
+  const buildQr = async () => {
     const qc = qrBig.current && qrBig.current.querySelector("canvas");
-    if (!qc) { toast(t.qrFail); return; }
+    if (!qc) return null;
     const logo = await payLogoImg();
+    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
     const W = 1123, S = 2, F = 'Inter, Mukta, "Noto Sans Devanagari", Arial, sans-serif';
     const big = document.createElement("canvas"); big.width = W * S; big.height = 3200 * S; const x = big.getContext("2d"); x.scale(S, S);
     const behind = fn => { x.save(); x.globalCompositeOperation = "destination-over"; fn(); x.restore(); };
     const txt = (s, X, Y, font, color, align) => { x.font = font; x.fillStyle = color; x.textAlign = align || "left"; x.fillText(s, X, Y); };
-    const dline = (X1, X2, Y, col) => { x.save(); x.setLineDash([5, 4]); x.strokeStyle = col; x.lineWidth = 1; x.beginPath(); x.moveTo(X1, Y); x.lineTo(X2, Y); x.stroke(); x.restore(); };
     const card = (X, Y, w, h, r, fill, stroke) => behind(() => { x.fillStyle = fill; payRR(x, X, Y, w, h, r); x.fill(); if (stroke) { x.strokeStyle = stroke; x.lineWidth = 1; x.stroke(); } });
     x.textBaseline = "alphabetic";
-    // ---------- header (receipt जस्तै)
-    const HH = 112;
+    const HH = 112, FH = 46, PAD = 26, LX = 40, LW = 660, RW = 353, RX = W - 40 - RW, top = HH + PAD;
+    const cg = payCongrats(t, "pay", tot.saved), rows = payRows(tot);
+    const wa = SITE.contact.whatsappDisplay || SITE.contact.whatsapp || "";
+    // ---- पहिले measure
+    const rinfo = list.map(it => {
+      x.font = "600 12.5px " + F; const lines = payWrap(x, payItemTitle(it), 330);
+      const bonus = payCfg().show.bonus && Array.isArray(it.bonus) && it.bonus.length ? `🎁 ${it.bonus.length} Bonus` : "";
+      return { it, lines, bonus, h: Math.max(1, lines.length) * 17 + (bonus ? 15 : 0) + 24 };
+    });
+    const tableH = 30 + rinfo.reduce((a, r) => a + r.h, 0);
+    const tcH = 14 + rows.length * 20 + 12 + 50 + 12 + (cg ? 28 + 12 : 0) + 4;
+    const nt = "Payment पछि Screenshot सहित आफ्नो Full Name WhatsApp (" + wa + ") मा पठाउनुहोस्।";
+    x.font = "500 10.5px " + F; const nl = payWrap(x, nt, RW - 28); const nh = nl.length * 16 + 18;
+    const qcMin = 30 + 14 + 22 + 220 + 22 + 80;      // QR card न्यूनतम उचाइ
+    const leftNeed = tableH + 20 + tcH, rightNeed = qcMin + 12 + nh;
+    const H = Math.max(794, Math.ceil(top + Math.max(leftNeed, rightNeed) + PAD + FH));
+    const bottom = H - FH - PAD;                       // दुवै column को साझा तल्लो रेखा
+    // ---- header
     behind(() => { const g = x.createLinearGradient(0, 0, W, HH); g.addColorStop(0, "#12213a"); g.addColorStop(1, "#1e3a5f"); x.fillStyle = g; x.fillRect(0, 0, W, HH); });
     x.fillStyle = "#fb923c"; x.fillRect(0, HH - 6, W, 6);
-    x.fillStyle = "#ffffff"; payRR(x, 40, 28, 62, 56, 14); x.fill();
-    if (logo) { const lh = 44, lw = lh * (logo.naturalWidth && logo.naturalHeight ? logo.naturalWidth / logo.naturalHeight : 1.14); x.drawImage(logo, 40 + (62 - lw) / 2, 28 + (56 - lh) / 2, lw, lh); }
-    txt(brand, 118, 60, "900 28px " + F, "#ffffff");
-    const tag = payCfg().receipt.tagline || SITE.store.tagline || ""; if (tag) txt(tag, 118, 80, "500 11px " + F, "#fdba74");
-    try { x.letterSpacing = "3px"; } catch (e) {} txt("PAYMENT QR", W - 40, 54, "800 22px " + F, "#ffffff", "right"); try { x.letterSpacing = "0px"; } catch (e) {}
-    txt(`Order: ${ids}  •  ${new Date().toLocaleDateString()}`, W - 40, 76, "500 11px " + F, "#cbd5e1", "right");
-    // ---------- columns
-    const LX = 40, LW = 695, RX = 765, RW = 318, top = HH + 22;
-    // LEFT: items table
-    let y = top;
+    x.fillStyle = "#ffffff"; payRR(x, 40, 26, 62, 56, 14); x.fill();
+    if (logo) { const lh = 44, lw = lh * (logo.naturalWidth && logo.naturalHeight ? logo.naturalWidth / logo.naturalHeight : 1.14); x.drawImage(logo, 40 + (62 - lw) / 2, 26 + (56 - lh) / 2, lw, lh); }
+    txt(brand, 118, 58, "900 28px " + F, "#ffffff");
+    const tag = payCfg().receipt.tagline || SITE.store.tagline || ""; if (tag) txt(tag, 118, 78, "500 11px " + F, "#fdba74");
+    try { x.letterSpacing = "3px"; } catch (e) {} txt("PAYMENT QR", W - 40, 52, "800 22px " + F, "#ffffff", "right"); try { x.letterSpacing = "0px"; } catch (e) {}
+    const nowD = new Date();
+    txt(`${nowD.toLocaleDateString()}  •  ${nowD.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`, W - 40, 74, "500 11.5px " + F, "#cbd5e1", "right");
+    // ---- LEFT: items table (माथि)
     behind(() => { x.fillStyle = "#f1f5f9"; x.fillRect(LX, top, LW, 30); });
     const th = (s, X, al) => txt(s, X, top + 19, "800 9.5px " + F, "#475569", al);
-    th("#", LX + 10); th("ITEM ID", LX + 40); th("DESCRIPTION", LX + 140); th("REGULAR", LX + LW - 115, "right"); th("AMOUNT", LX + LW - 10, "right");
-    y = top + 30;
-    list.forEach((it, i) => {
-      const lines = payWrap((x.font = "600 12.5px " + F, x), payItemTitle(it), 340);
-      const bonus = payCfg().show.bonus && Array.isArray(it.bonus) && it.bonus.length ? `🎁 ${it.bonus.length} Bonus` : "";
-      const rowH = Math.max(1, lines.length) * 17 + (bonus ? 15 : 0) + 22;
-      const by = y + 15;
-      txt(String(i + 1), LX + 10, by + 3, "500 12px " + F, "#94a3b8");
-      txt(it.id, LX + 40, by + 3, "800 12px monospace", "#c2410c");
-      lines.forEach((ln, k) => txt(ln, LX + 140, by + 3 + k * 17, "600 12.5px " + F, "#1e293b"));
-      if (bonus) txt(bonus, LX + 140, by + 3 + lines.length * 17, "700 10px " + F, "#047857");
-      if (it.regularPrice > it.todayPrice) { const rs = fmt(it.regularPrice); txt(rs, LX + LW - 115, by + 3, "500 12px " + F, "#94a3b8", "right"); x.font = "500 12px " + F; const w = x.measureText(rs).width; x.fillStyle = "#94a3b8"; x.fillRect(LX + LW - 115 - w, by - 1, w, 1); }
-      txt(fmt(it.todayPrice), LX + LW - 10, by + 3, "800 13px " + F, "#0f172a", "right");
-      y += rowH; x.fillStyle = "#e2e8f0"; x.fillRect(LX, y, LW, 1);
+    th("#", LX + 12); th("ITEM ID", LX + 42); th("DESCRIPTION", LX + 140); th("REGULAR", LX + LW - 120, "right"); th("AMOUNT", LX + LW - 12, "right");
+    let y = top + 30;
+    const pad = Math.max(0, Math.min(34, (bottom - tcH - 20 - top - tableH) / Math.max(1, rinfo.length)));
+    rinfo.forEach((r, i) => {
+      const by = y + 18 + pad / 2, it = r.it; r.h += pad;
+      txt(String(i + 1), LX + 12, by + 2, "500 12px " + F, "#94a3b8");
+      txt(it.id, LX + 42, by + 2, "800 12px monospace", "#c2410c");
+      r.lines.forEach((ln, k) => txt(ln, LX + 140, by + 2 + k * 17, "600 12.5px " + F, "#1e293b"));
+      if (r.bonus) txt(r.bonus, LX + 140, by + 2 + r.lines.length * 17, "700 10px " + F, "#047857");
+      if (it.regularPrice > it.todayPrice) { const rs = fmt(it.regularPrice); txt(rs, LX + LW - 120, by + 2, "500 12px " + F, "#94a3b8", "right"); x.font = "500 12px " + F; const w = x.measureText(rs).width; x.fillStyle = "#94a3b8"; x.fillRect(LX + LW - 120 - w, by - 2, w, 1); }
+      txt(fmt(it.todayPrice), LX + LW - 12, by + 2, "800 13px " + F, "#0f172a", "right");
+      y += r.h; x.fillStyle = "#e2e8f0"; x.fillRect(LX, y, LW, 1);
     });
-    // totals card (left)
-    y += 16; const tc = y; let ty = tc + 12;
-    payRows(tot).forEach(r => {
-      ty += 19; const col = r.good ? "#047857" : r.bold ? "#1e293b" : "#475569", f = (r.good || r.bold ? "700 " : "500 ") + "12px " + F;
-      txt(r.label, LX + 16, ty, f, col); txt(r.v, LX + LW - 16, ty, f, col, "right");
-      if (r.strike) { x.font = f; const w = x.measureText(r.v).width; x.fillStyle = "#94a3b8"; x.fillRect(LX + LW - 16 - w, ty - 4, w, 1); }
+    // ---- LEFT: price summary card (तल्लो रेखामा)
+    const tc = bottom - tcH; let ty = tc + 14;
+    rows.forEach(r => {
+      ty += 20; const col = r.good ? "#047857" : r.bold ? "#1e293b" : "#475569", f = (r.good || r.bold ? "700 " : "500 ") + "12.5px " + F;
+      txt(r.label, LX + 18, ty, f, col); txt(r.v, LX + LW - 18, ty, f, col, "right");
+      if (r.strike) { x.font = f; const w = x.measureText(r.v).width; x.fillStyle = "#94a3b8"; x.fillRect(LX + LW - 18 - w, ty - 4, w, 1); }
     });
-    ty += 12; behind(() => { x.fillStyle = "#12213a"; payRR(x, LX + 12, ty, LW - 24, 46, 10); x.fill(); });
-    txt(L("cartRowFinal"), LX + 28, ty + 29, "800 13px " + F, "#ffffff"); txt(fmt(tot.final), LX + LW - 28, ty + 31, "900 22px " + F, "#fdba74", "right");
-    ty += 46 + 10;
-    const cg = payCongrats(t, "pay", tot.saved);
-    if (cg) { behind(() => { x.fillStyle = "#ecfdf5"; payRR(x, LX + 12, ty, LW - 24, 28, 8); x.fill(); x.strokeStyle = "#a7f3d0"; x.lineWidth = 1; x.stroke(); }); txt(cg, LX + LW / 2, ty + 18, "800 11px " + F, "#047857", "center"); ty += 28 + 10; }
-    card(LX, tc, LW, ty - tc, 14, "#ffffff", "#e2e8f0");
-    const leftEnd = ty;
-    // RIGHT: QR card
-    let ry = top;
-    txt("SCAN & PAY", RX + 16, ry + 19, "800 10px " + F, "#475569");
-    behind(() => { x.fillStyle = "#f1f5f9"; payRR(x, RX, ry, RW, 30, 14); x.fill(); x.fillRect(RX, ry + 14, RW, 16); });
-    ry += 30 + 14;
-    txt("Wallet • Mobile Banking • Fonepay • NepalPay • Connect IPS", RX + RW / 2, ry + 4, "500 9px " + F, "#64748b", "center");
-    const qs = 236, qx = RX + (RW - qs) / 2, qy = ry + 18;
+    ty += 12; behind(() => { x.fillStyle = "#12213a"; payRR(x, LX + 14, ty, LW - 28, 50, 10); x.fill(); });
+    txt(L("cartRowFinal"), LX + 32, ty + 31, "800 13.5px " + F, "#ffffff"); txt(fmt(tot.final), LX + LW - 32, ty + 34, "900 24px " + F, "#fdba74", "right");
+    ty += 50 + 12;
+    if (cg) { behind(() => { x.fillStyle = "#ecfdf5"; payRR(x, LX + 14, ty, LW - 28, 28, 8); x.fill(); x.strokeStyle = "#a7f3d0"; x.lineWidth = 1; x.stroke(); }); txt(cg, LX + LW / 2, ty + 18, "800 11px " + F, "#047857", "center"); }
+    card(LX, tc, LW, tcH, 14, "#ffffff", "#e2e8f0");
+    // ---- RIGHT: note (तल्लो रेखामा) + QR card (बाँकी उचाइ भरेर)
+    const ny = bottom - nh;
+    behind(() => { x.fillStyle = "#fffbeb"; payRR(x, RX, ny, RW, nh, 10); x.fill(); x.strokeStyle = "#fde68a"; x.lineWidth = 1; x.stroke(); });
+    nl.forEach((ln, k) => txt(ln, RX + 14, ny + 21 + k * 16, "500 10.5px " + F, "#92400e"));
+    const qh = ny - 12 - top;                          // QR card उचाइ
+    behind(() => { x.fillStyle = "#f1f5f9"; payRR(x, RX, top, RW, 30, 14); x.fill(); x.fillRect(RX, top + 14, RW, 16); });
+    txt("SCAN & PAY", RX + 18, top + 19, "800 10px " + F, "#475569");
+    const qs = Math.max(200, Math.min(290, qh - 30 - 26 - 22 - 24 - 84));
+    const used = 30 + 26 + qs + 22 + 24 + 84, gap = Math.max(0, (qh - used) / 3);
+    let cy = top + 30 + gap + 14;
+    txt("Wallet • Mobile Banking • Fonepay • NepalPay • Connect IPS", RX + RW / 2, cy, "500 9.5px " + F, "#64748b", "center");
+    const qx = RX + (RW - qs) / 2, qy = cy + 18 + 11;
     behind(() => x.drawImage(qc, qx, qy, qs, qs));
     behind(() => { x.fillStyle = "#ffffff"; payRR(x, qx - 5, qy - 5, qs + 10, qs + 10, 10); x.fill(); });
     behind(() => { x.fillStyle = "#12213a"; payRR(x, qx - 11, qy - 11, qs + 22, qs + 22, 14); x.fill(); });
-    ry = qy + qs + 11 + 22;
-    txt("Pay the exact Final Amount", RX + RW / 2, ry, "800 12px " + F, "#0f172a", "center");
-    txt(fmt(tot.final), RX + RW / 2, ry + 28, "900 24px " + F, "#ea580c", "center");
-    ry += 28 + 18;
-    card(RX, top, RW, ry - top, 14, "#ffffff", "#e2e8f0");
-    // note box (amber, receipt जस्तै)
-    ry += 12; const nt = "Payment पछि Screenshot सहित आफ्नो Full Name WhatsApp (" + (SITE.contact.whatsappDisplay || SITE.contact.whatsapp || "") + ") मा पठाउनुहोस्।";
-    x.font = "500 10px " + F; const nl = payWrap(x, nt, RW - 26);
-    const nh = nl.length * 15 + 16; behind(() => { x.fillStyle = "#fffbeb"; payRR(x, RX, ry, RW, nh, 10); x.fill(); x.strokeStyle = "#fde68a"; x.lineWidth = 1; x.stroke(); });
-    nl.forEach((ln, k) => txt(ln, RX + 13, ry + 19 + k * 15, "500 10px " + F, "#92400e")); ry += nh;
-    // ---------- footer (receipt जस्तै)
-    const H = Math.max(794, Math.ceil(Math.max(leftEnd, ry) + 24 + 46));
-    behind(() => { x.fillStyle = "#12213a"; x.fillRect(0, H - 46, W, 46); });
-    x.fillStyle = "#fb923c"; x.fillRect(0, H - 46, W, 3);
+    cy = qy + qs + 11 + gap + 22;
+    txt("Pay the exact Final Amount", RX + RW / 2, cy, "800 12.5px " + F, "#0f172a", "center");
+    txt(fmt(tot.final), RX + RW / 2, cy + 32, "900 26px " + F, "#ea580c", "center");
+    card(RX, top, RW, qh, 14, "#ffffff", "#e2e8f0");
+    // ---- footer
+    behind(() => { x.fillStyle = "#12213a"; x.fillRect(0, H - FH, W, FH); });
+    x.fillStyle = "#fb923c"; x.fillRect(0, H - FH, W, 3);
     txt(String(payCfg().receipt.thanks).replace(/\{brand\}/g, brand), 40, H - 18, "800 12px " + F, "#ffffff");
-    txt(`🌐 ${payHost()}  •  WhatsApp ${SITE.contact.whatsappDisplay || SITE.contact.whatsapp || ""}${SITE.contact.supportEmail ? "  •  " + SITE.contact.supportEmail : ""}`, W / 2, H - 18, "500 10.5px " + F, "#cbd5e1", "center");
-    txt("QR Payment Sheet • Scan • Pay • Send screenshot", W - 40, H - 18, "500 10px " + F, "#94a3b8", "right");
+    txt(`🌐 ${payHost()}  •  WhatsApp ${wa}${SITE.contact.supportEmail ? "  •  " + SITE.contact.supportEmail : ""}`, W / 2 + 20, H - 18, "500 10.5px " + F, "#cbd5e1", "center");
+    txt("Scan • Pay • Send screenshot", W - 40, H - 18, "500 10px " + F, "#94a3b8", "right");
     behind(() => { x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, 3200); });
     const out = document.createElement("canvas"); out.width = W * S; out.height = H * S; out.getContext("2d").drawImage(big, 0, 0, W * S, H * S, 0, 0, W * S, H * S);
-    const a = document.createElement("a"); a.href = out.toDataURL("image/png"); a.download = `StudyNotes_QR_${ids.replace(/[^A-Za-z0-9]+/g, "_")}.png`;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    return out.toDataURL("image/png");
   };
+  const saveHref = (href, name) => { const a = document.createElement("a"); a.href = href; a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a); };
+  const flash = k => { setDl(d => ({ ...d, [k]: "done" })); setTimeout(() => setDl(d => ({ ...d, [k]: "" })), 2600); };
+  const qrName = () => `StudyNotes_QR_${ids.replace(/[^A-Za-z0-9]+/g, "_")}.png`;
+  const downloadQr = async () => {
+    const key = ids + "|" + tot.final;
+    if (qrCache.current.key === key && qrCache.current.url) { saveHref(qrCache.current.url, qrName()); flash("qr"); return; }
+    setDl(d => ({ ...d, qr: "busy" }));
+    try { const u = await buildQr(); if (!u) { setDl(d => ({ ...d, qr: "" })); toast(t.qrFail); return; } qrCache.current = { key, url: u }; saveHref(u, qrName()); flash("qr"); }
+    catch (e) { setDl(d => ({ ...d, qr: "" })); toast(t.qrFail); }
+  };
+  useEffect(() => {   // QR आएपछि background मै image तयार — Download click मा तुरुन्तै
+    if (stage !== "pay" || qrState !== "ok") return;
+    const key = ids + "|" + tot.final; if (qrCache.current.key === key) return;
+    let dead = false; const tm = setTimeout(() => { buildQr().then(u => { if (!dead && u) qrCache.current = { key, url: u }; }).catch(() => {}); }, 400);
+    return () => { dead = true; clearTimeout(tm); };
+  }, [stage, qrState, ids, tot.final, lang]);
+  useEffect(() => { if (stage === "done") loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js", () => !!window.html2pdf).catch(() => {}); }, [stage]);
 
   const complete = () => {
     const nm = payTitle(payName(name));
@@ -2596,12 +2622,13 @@ function PayPage({ list, onOrdered, onHome, onBack, toast }) {
   };
 
   const downloadPdf = () => {
-    const el = pdfRef.current; if (!el) return;
+    const el = pdfRef.current; if (!el || dl.pdf === "busy") return;
+    setDl(d => ({ ...d, pdf: "busy" }));
     /* Scroll सधैं माथि (instant) — त्यसैले PDF मा Top gap / Bottom cut हुँदैन */
     const root = document.documentElement, prevB = root.style.scrollBehavior, sy = window.scrollY || 0;
     root.style.scrollBehavior = "auto"; window.scrollTo(0, 0);
     el.style.display = "flex";
-    const fin = () => { el.style.display = "none"; el.style.height = ""; el.style.minHeight = "794px"; root.style.scrollBehavior = prevB; try { window.scrollTo(0, sy); } catch (e) {} };
+    const fin = () => { flash("pdf"); el.style.display = "none"; el.style.height = ""; el.style.minHeight = "794px"; root.style.scrollBehavior = prevB; try { window.scrollTo(0, sy); } catch (e) {} };
     const run = () => {
       el.style.height = ""; el.style.minHeight = "";
       const natural = Math.ceil(el.scrollHeight), tall = natural > 800, H = tall ? natural : 793;
@@ -2613,7 +2640,7 @@ function PayPage({ list, onOrdered, onHome, onBack, toast }) {
     loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js", () => !!window.html2pdf)
       .then(() => (document.fonts && document.fonts.ready ? document.fonts.ready : null))
       .then(() => new Promise(r => setTimeout(r, 120)))
-      .then(run).then(fin).catch(() => { fin(); window.print(); });
+      .then(run).then(fin).catch(() => { fin(); setDl(d => ({ ...d, pdf: "" })); window.print(); });
   };
 
   const FF = 'Inter,Mukta,"Noto Sans Devanagari",Arial,sans-serif';
@@ -2655,7 +2682,7 @@ function PayPage({ list, onOrdered, onHome, onBack, toast }) {
               <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-orange-500 text-white text-[10px] font-black rounded-full px-3 py-0.5 shadow whitespace-nowrap">{t.qrTitle}</span>
             </div>
             <div ref={qrBig} style={{ position: "absolute", left: -99999, top: 0, width: 800, height: 800 }} aria-hidden="true" />
-            {SH.qrDownload && <button onClick={downloadQr} disabled={qrState !== "ok"} style={{ width: 248 }} className="mt-2.5 mx-auto py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-50 text-slate-800 font-extrabold text-[12px] flex items-center justify-center gap-1.5"><Icon name="download" className="w-4 h-4 text-orange-500" />{t.dlQr}</button>}
+            {SH.qrDownload && <button onClick={downloadQr} disabled={qrState !== "ok"} style={{ width: 248 }} className="mt-2.5 mx-auto py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 disabled:opacity-50 text-slate-800 font-extrabold text-[12px] flex items-center justify-center gap-1.5"><Icon name={dl.qr === "done" ? "check" : "download"} className={"w-4 h-4 " + (dl.qr === "done" ? "text-emerald-500" : "text-orange-500")} />{dl.qr === "busy" ? (lang === "en" ? "Preparing…" : "तयार हुँदैछ…") : dl.qr === "done" ? (lang === "en" ? "Downloaded ✓" : "Download भयो ✓") : t.dlQr}</button>}
             {SH.note && <p className="mt-2.5 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[10.5px] text-amber-900 leading-relaxed text-left">⚠️ {t.note}</p>}
           </div>
 
@@ -2713,7 +2740,7 @@ function PayPage({ list, onOrdered, onHome, onBack, toast }) {
               <p className="text-[10px] text-slate-500 leading-relaxed">{t.waNote}</p>
             </div>
             <div className="flex flex-col gap-2 text-xs px-3 pb-3">
-              {SH.receiptDownload && <button onClick={downloadPdf} className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg flex items-center justify-center gap-1.5"><Icon name="download" className="w-4 h-4 text-emerald-400" />{t.dlReceipt}</button>}
+              {SH.receiptDownload && <button onClick={downloadPdf} className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg flex items-center justify-center gap-1.5"><Icon name={dl.pdf === "done" ? "check" : "download"} className="w-4 h-4 text-emerald-400" />{dl.pdf === "busy" ? (lang === "en" ? "Preparing receipt…" : "Receipt तयार हुँदैछ…") : dl.pdf === "done" ? (lang === "en" ? "Downloaded ✓" : "Download भयो ✓") : t.dlReceipt}</button>}
               {SH.homeButton && <button onClick={onHome} className="w-full py-2 bg-white hover:bg-slate-100 text-slate-700 font-bold rounded-lg border border-slate-300">{t.more}</button>}
             </div>
           </div>
