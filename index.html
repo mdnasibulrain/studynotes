@@ -382,6 +382,16 @@ function calcTotals(list) {
 }
 function buildOrderText(list) {
   const t = calcTotals(list);
+  try { /* NSPAY जस्तै नयाँ ढाँचा (Admin → Payment Page बाट सम्पादन योग्य) */
+    const C = payCfg(), W = C.wa && C.wa.direct, lg = (() => { try { const v = localStorage.getItem("sn_pay_lang"); return v === "en" || v === "ne" ? v : (C.defaultLang === "en" ? "en" : "ne"); } catch (e) { return "ne"; } })();
+    const tpl = W && (W[lg] || W.ne);
+    if (tpl) {
+      const now = new Date(), bonusTxt = it => (C.show.bonus && Array.isArray(it.bonus) && it.bonus.length ? payFill(C.wa.bonus, { count: it.bonus.length }) : "");
+      const items = list.map((it, i) => payFill(W.item, { n: i + 1, id: it.id, title: payItemTitle(it), bonus: bonusTxt(it), regular: fmt(it.regularPrice), today: fmt(it.todayPrice) })).join("\n");
+      const summary = payRows(t).map(r => `${r.label}: ${r.v}`).concat(`💰 *${L("cartRowFinal")}:* ${fmt(t.final)}`).join("\n");
+      return payFill(tpl, { brand: SITE.store.name, datetime: now.toLocaleDateString() + ", " + now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), count: list.length, items, summary });
+    }
+  } catch (e) {}
   return SN.renderMessage(SITE.messages.order || SN.DEFAULTS.messages.order, SN.msgVars(SITE, list, t, fmt));
 }
 
@@ -2851,7 +2861,18 @@ function App({ rev }) {
     try { (window.top || window).location.href = url; return "navigated"; } catch (e) { return "failed"; }
   };
   const whatsappText = txt => { if (!SITE.contact.whatsapp) { toast(L("toastNoWa")); return; } open(`https://wa.me/${SITE.contact.whatsapp}?text=${encodeURIComponent(txt)}`); };
-  const whatsapp = list => whatsappText(list && list.length ? buildOrderText(list) : T(SITE.contact.contactMessage, {}, "keep"));
+  /* Product पेजबाट WhatsApp: Cart मा पहिले नै भएका Product पनि सँगै जान्छन् (NSPAY जस्तै merge) */
+  const whatsapp = list => {
+    if (!list || !list.length) { whatsappText(T(SITE.contact.contactMessage, {}, "keep")); return; }
+    const fromCart = cart.filter(c => !list.some(i => i.id === c.id));
+    const all = [...fromCart, ...list];
+    if (!fromCart.length) { whatsappText(buildOrderText(all)); return; }
+    if (!orderOnce()) return;
+    if (!SITE.contact.whatsapp) { toast(L("toastNoWa")); return; }
+    const st = open(`https://wa.me/${SITE.contact.whatsapp}?text=${encodeURIComponent(buildOrderText(all))}`);
+    if (st === "opened") { clearOrdered(fromCart.map(i => i.id)); setCartOpen(false); toast(L("toastOrderSent")); }
+    else if (st === "failed") toast(L("toastOrderFail"));
+  };
   const copyOrder = list => { copyToClipboard(buildOrderText(list)); toast(L("toastCopied")); };
   /* Payment: बाहिरी NSPAY page होइन — यही फाइलभित्रको #/pay पेज खुल्छ */
   const startPay = list => {
