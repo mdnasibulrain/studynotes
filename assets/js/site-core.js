@@ -210,8 +210,8 @@ const PAYPAGE = {
     dlReceipt: "Download Official PDF Receipt", more: "Explore More with StudyNotes", waNote: "If WhatsApp did not open, tap the green button above and send your screenshot."
   },
   wa: {
-    ne: "🧾 *Order By {brand}*\n🔖 *Ref:* {ref}\n📅 *Date & Time:* {datetime}\n👤 *Name:* {name}\n\n📚 *Order ({count} Items):*\n{items}\n\n💰 *Total Paid Amount:* {total} {currency} Only.\n\nनमस्ते {brand} Team, मैले यो अर्डर गरेको छु। कृपया यो अर्डर verify गरेर मेरो Ebook पठाइदिनुहोस्।",
-    en: "🧾 *Order By {brand}*\n🔖 *Ref:* {ref}\n📅 *Date & Time:* {datetime}\n👤 *Name:* {name}\n\n📚 *Order ({count} Items):*\n{items}\n\n💰 *Total Paid Amount:* {total} {currency} Only.\n\nHello {brand} Team, I have placed this order. Please verify it and send my Ebook.",
+    ne: "नमस्ते {brand} Team, मैले यो अर्डर गरेको छु।\n\n🔖 *Ref:* {ref}\n📅 *Date & Time:* {datetime}\n👤 *Name:* {name}\n\n📚 *Order ({count} Items):*\n{items}\n\n💰 *Total Paid Amount:* {total} {currency} Only.\n\nकृपया यो अर्डर verify गरेर मेरो Ebook पठाइदिनुहोस्।",
+    en: "Hello {brand} Team, I have placed this order.\n\n🔖 *Ref:* {ref}\n📅 *Date & Time:* {datetime}\n👤 *Name:* {name}\n\n📚 *Order ({count} Items):*\n{items}\n\n💰 *Total Paid Amount:* {total} {currency} Only.\n\nPlease verify this order and send my Ebook.",
     item: "{n}. [{id}] {title}{bonus}", bonus: " — 🎁 {count} Bonus"
   },
   receipt: {
