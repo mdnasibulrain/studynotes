@@ -140,6 +140,9 @@ P.paypage = {
       A.card("WhatsApp Order Message", A.note("Placeholder: <code>{brand}</code> <code>{ref}</code> <code>{datetime}</code> <code>{name}</code> <code>{count}</code> <code>{items}</code> <code>{total}</code> <code>{currency}</code>") +
         A.f(g.wa, { k: "ne", l: "नेपाली Message", t: "area", rows: 10 }) + A.f(g.wa, { k: "en", l: "English Message", t: "area", rows: 10 }) +
         A.row(A.f(g.wa, { k: "item", l: "हरेक Product को लाइन", h: "{n} {id} {title} {bonus}" }) + A.f(g.wa, { k: "bonus", l: "Bonus भाग ({count})" }))) +
+      A.card("Direct WhatsApp Order Message (Cart / Product page को WhatsApp बटन)", A.note("Cart मा भएका र यो Product पेजका सबै Product एउटै Message मा जान्छन्। Placeholder: <code>{brand}</code> <code>{datetime}</code> <code>{count}</code> <code>{items}</code> <code>{summary}</code> (Price लाइनहरू)") +
+        A.f(g.wa.direct, { k: "ne", l: "नेपाली Message", t: "area", rows: 9 }) + A.f(g.wa.direct, { k: "en", l: "English Message", t: "area", rows: 9 }) +
+        A.f(g.wa.direct, { k: "item", l: "हरेक Product को लाइन", t: "area", rows: 2, h: "{n} {id} {title} {bonus} {regular} {today}" })) +
       A.card("We Accept (सानो चिन्ह)", A.f(g, { k: "accept", l: "प्रत्येक लाइन एक चिन्ह", t: "area", rows: 5, h: "Wallet, Bank, Card, QR, Mobile Banking जस्ता शब्दले icon आफैं मिल्छ" })) +
       A.card("PDF Receipt (A4 Landscape)", A.row(A.f(g.receipt, { k: "title", l: "Receipt शीर्षक" }) + A.f(g.receipt, { k: "status", l: "Status" })) +
         A.f(g.receipt, { k: "tagline", l: "Tagline (खाली = Site को)" }) + A.f(g.receipt, { k: "steps", l: "“What happens next” (प्रत्येक लाइन एक चरण)", t: "area", rows: 3 }) + A.f(g.receipt, { k: "note", l: "Note", t: "area", rows: 3 }) +

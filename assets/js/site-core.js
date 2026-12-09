@@ -212,7 +212,12 @@ const PAYPAGE = {
   wa: {
     ne: "नमस्ते {brand} Team, मैले यो अर्डर गरेको छु।\n\n🔖 *Ref:* {ref}\n📅 *Date & Time:* {datetime}\n👤 *Name:* {name}\n\n📚 *Order ({count} Items):*\n{items}\n\n💰 *Total Paid Amount:* {total} {currency} Only.\n\nकृपया यो अर्डर verify गरेर मेरो Ebook पठाइदिनुहोस्।",
     en: "Hello {brand} Team, I have placed this order.\n\n🔖 *Ref:* {ref}\n📅 *Date & Time:* {datetime}\n👤 *Name:* {name}\n\n📚 *Order ({count} Items):*\n{items}\n\n💰 *Total Paid Amount:* {total} {currency} Only.\n\nPlease verify this order and send my Ebook.",
-    item: "{n}. [{id}] {title}{bonus}", bonus: " — 🎁 {count} Bonus"
+    item: "{n}. [{id}] {title}{bonus}", bonus: " — 🎁 {count} Bonus",
+    direct: {
+      ne: "नमस्ते {brand} Team, मैले यो अर्डर गर्न चाहन्छु।👇\n\n📅 *Date & Time:* {datetime}\n\n📚 *Order ({count} Items):*\n{items}\n\n{summary}\n\n🙋 हजुर, यो order कसरी गर्न सक्छु? Payment कसरी गर्ने र Ebook कति समयमा पाइन्छ, कृपया बताइदिनुहोस्।",
+      en: "Hello {brand} Team, I would like to place this order.👇\n\n📅 *Date & Time:* {datetime}\n\n📚 *Order ({count} Items):*\n{items}\n\n{summary}\n\n🙋 How can I place this order? Please tell me how to pay and how soon I will receive my Ebook.",
+      item: "{n}. [{id}] {title}{bonus}\n    Regular: {regular}  |  Today: {today}"
+    }
   },
   receipt: {
     title: "PAYMENT RECEIPT", tagline: "", status: "Verification Pending",
