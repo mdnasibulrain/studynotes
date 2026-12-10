@@ -9,7 +9,7 @@ crons = ["*/15 * * * *"]
 
 [vars]
 SITE_ORIGIN = "https://srain.com.np"
-WA_PHONE_ID = ""          # Meta → WhatsApp → API Setup मा देखिने "Phone number ID"
+WA_PHONE_ID = "1392474877291860"          # Meta → WhatsApp → API Setup मा देखिने "Phone number ID"
 GRAPH_VERSION = "v21.0"
 STORE_NAME = "StudyNotes"
 QR_ENDPOINT = "https://nspay-config.mdnasibulrain4.workers.dev"
