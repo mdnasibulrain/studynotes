@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-09T22:26:44.208Z",
+  "updatedAt": "2026-12-10T23:49:35.979Z",
   "products": [
     {
       "id": "SN001CS",
@@ -2019,7 +2019,7 @@
       "status": "config",
       "availability": "available",
       "regularPrice": 0,
-      "updatedAt": "2026-12-09T22:26:44.208Z",
+      "updatedAt": "2026-12-10T23:49:35.979Z",
       "site": {
         "v": 1,
         "preloader": {
@@ -2799,6 +2799,24 @@
               "title": "Educational Disclaimer",
               "content": "सामग्री अध्ययन र ज्ञान साक्षरताका लागि हो। यसले शतप्रतिशत रोजगारी, परीक्षा सफलता वा निश्चित आम्दानी/नाफाको ग्यारेन्टी गर्दैन।",
               "visible": true
+            },
+            {
+              "title": "Refund Policy",
+              "content": "All digital ebook purchases are final and non-refundable once delivered or accessed. If you experience any payment or delivery issues, please contact our support team for assistance.",
+              "visible": true,
+              "id": "pol_mxi7i2znvhji"
+            },
+            {
+              "title": "Replacement Policy",
+              "content": "If you receive a damaged, corrupted, incomplete, or incorrect ebook, StudyNotes will provide a corrected or replacement copy at no additional cost after verification.",
+              "visible": true,
+              "id": "pol_mxi7iq5pjcgw"
+            },
+            {
+              "title": "Customer Support",
+              "content": "Need help with your order, payment, or ebook delivery? We're here to help!\n\n- Website: https://srain.com.np/\n- Email: studynotes.nasa@gmail.com\n- WhatsApp: +977 9707509818\n\nContact us anytime for assistance. We are happy to help!",
+              "visible": true,
+              "id": "pol_mxi7jatt7qyf"
             }
           ]
         },
