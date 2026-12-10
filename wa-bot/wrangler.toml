@@ -18,9 +18,9 @@ REVIEW_URL = ""           # (वैकल्पिक) Feedback / Review लि�
 TG_MIRROR = "handoff"     # "handoff" = बोटले नबुझेका मात्र Telegram मा; "all" = सबै message
 
 # STEP: Cloudflare मा KV namespace बनाएपछि तलका ३ लाइनको अगाडिको # हटाएर id हाल्नुहोस् (SETUP-GUIDE.md हेर्नुहोस्)
-# [[kv_namespaces]]
-# binding = "BOT"
-# id = "यहाँ-KV-namespace-id-हाल्नुहोस्"
+[[kv_namespaces]]
+binding = "BOT"
+id = "4c142c25b5e14128825916c6da35a43a"
 
 [ai]
 binding = "AI"
