@@ -48,7 +48,7 @@ async function hmacOk(secret, body, header) {
 /* ================= WhatsApp / Telegram API ================= */
 async function getQr(env) {
   const h = { accept: "application/json", Origin: env.SITE_ORIGIN || "https://srain.com.np", Referer: (env.SITE_ORIGIN || "https://srain.com.np") + "/", "User-Agent": "Mozilla/5.0 (StudyNotesBot)" };
-  const r = await fetch(env.QR_ENDPOINT, { headers: h });
+  const r = env.QR ? await env.QR.fetch(new Request("https://nspay-config.internal/", { headers: h })) : await fetch(env.QR_ENDPOINT, { headers: h });
   if (!r.ok) throw new Error("QR endpoint " + r.status + " " + (await r.text().catch(() => "")).slice(0, 120));
   const j = await r.json(); if (!j || !j.p) throw new Error("QR endpoint: p खाली");
   return atob(j.p);
