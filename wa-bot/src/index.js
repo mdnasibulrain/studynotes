@@ -46,7 +46,7 @@ async function hmacOk(secret, body, header) {
 
 /* ================= WhatsApp / Telegram API ================= */
 async function waSend(env, to, payload) {
-  const r = await fetch(`${GRAPH(env)}/${env.WA_PHONE_ID}/messages`, { method: "POST", headers: { Authorization: `Bearer ${env.WA_TOKEN}`, "content-type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", to, ...payload }) });
+  const r = await fetch(`${GRAPH(env)}/${env.WA_PHONE_ID}/messages`, { method: "POST", headers: { Authorization: `Bearer ${env.WA_TOKEN}`, "content-type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", ...(/^\+?\d{6,}$/.test(String(to)) ? { to: String(to).replace(/^\+/, "") } : { recipient: String(to) }), ...payload }) });
   if (!r.ok) { const t = await r.text().catch(() => ""); throw new Error(`WA ${r.status} ${t.slice(0, 200)}`); }
   return r.json().catch(() => ({}));
 }
@@ -169,7 +169,12 @@ async function resolveLinks(env, order) {
 async function handleWa(env, body) {
   for (const e of body.entry || []) for (const ch of e.changes || []) {
     const v = ch.value || {}; const names = {}; (v.contacts || []).forEach(c => names[c.wa_id] = c.profile && c.profile.name);
-    for (const m of v.messages || []) { try { await onMessage(env, m, names[m.from] || ""); } catch (err) { await tgOwner(env, `⚠️ Bot error: ${String(err).slice(0, 300)}`).catch(() => {}); } }
+    for (const m of v.messages || []) {
+      const c0 = (v.contacts || [])[0] || {};
+      m.from = m.from || c0.wa_id || m.from_user_id || c0.user_id || m.user_id || "";
+      if (!/^\d{6,}$/.test(String(m.from))) await tgOwner(env, `🔎 Debug: customer ID अनौठो आयो → from="${String(m.from).slice(0, 40)}" | message keys: ${Object.keys(m).join(",")} | contact keys: ${Object.keys(c0).join(",")}`).catch(() => {});
+      if (!m.from) continue;
+      try { await onMessage(env, m, names[m.from] || ""); } catch (err) { await tgOwner(env, `⚠️ Bot error: ${String(err).slice(0, 300)}`).catch(() => {}); } }
   }
 }
 async function onMessage(env, m, profileName) {
