@@ -27,3 +27,7 @@ binding = "AI"
 
 [observability]
 enabled = true
+
+[[services]]
+binding = "QR"
+service = "nspay-config"
