@@ -2,6 +2,7 @@
 // WhatsApp Cloud API ⇄ Worker ⇄ Telegram (owner approval)
 // तपाईंले गर्ने काम: Telegram मा आएको Payment Screenshot हेरेर ✅ Approve थिच्ने। बाँकी सबै automatic।
 
+const disp = p => /^\d{6,}$/.test(String(p)) ? "+" + p : "ID " + p;
 const GRAPH = env => `https://graph.facebook.com/${env.GRAPH_VERSION || "v21.0"}`;
 const DAY = 86400000, WINDOW_MS = 23.5 * 3600000;
 
@@ -172,7 +173,7 @@ async function handleWa(env, body) {
     for (const m of v.messages || []) {
       const c0 = (v.contacts || [])[0] || {};
       m.from = m.from || c0.wa_id || m.from_user_id || c0.user_id || m.user_id || "";
-      if (!/^\d{6,}$/.test(String(m.from))) await tgOwner(env, `🔎 Debug: customer ID अनौठो आयो → from="${String(m.from).slice(0, 40)}" | message keys: ${Object.keys(m).join(",")} | contact keys: ${Object.keys(c0).join(",")}`).catch(() => {});
+      if (!m.from) await tgOwner(env, `🔎 Debug: customer ID अनौठो आयो → from="${String(m.from).slice(0, 40)}" | message keys: ${Object.keys(m).join(",")} | contact keys: ${Object.keys(c0).join(",")}`).catch(() => {});
       if (!m.from) continue;
       try { await onMessage(env, m, names[m.from] || ""); } catch (err) { await tgOwner(env, `⚠️ Bot error: ${String(err).slice(0, 300)}`).catch(() => {}); } }
   }
@@ -187,7 +188,7 @@ async function onMessage(env, m, profileName) {
   const paused = ps.paused_until && ps.paused_until > now();
   const reply = async t => { if (paused) return; if (ps.n >= MAX_BOT_REPLIES_PER_DAY) { if (ps.n === MAX_BOT_REPLIES_PER_DAY) { ps.n++; await waText(env, phone, MSG.rateLimit()); } return; } ps.n++; await waText(env, phone, t); };
   const mirror = (env.TG_MIRROR || "handoff") === "all";
-  const who = `${ps.name || "Customer"} (+${phone})`;
+  const who = `${ps.name || "Customer"} (${disp(phone)})`;
   const save = () => putJ(env, "p:" + phone, ps);
 
   if (type === "text") {
@@ -196,7 +197,7 @@ async function onMessage(env, m, profileName) {
       const order = { ...o, phone, name: o.name || ps.name || "", itemsText: itemsText(o), status: o.kind === "paid" ? "awaiting_shot" : "awaiting_payment", created: now(), remind: 0 };
       await putJ(env, "o:" + order.ref, order); ps.open = order.ref;
       const open = (await getJ(env, "open", [])).filter(r => r !== order.ref); open.push(order.ref); await putJ(env, "open", open);
-      await tgOwner(env, `🛒 नयाँ Order — ${order.kind === "paid" ? "Payment गरेको भन्छ (Screenshot कुर्दै)" : "Payment बाँकी"}\nRef: ${order.ref}\n👤 ${order.name || who}\n📱 +${phone}\n${order.itemsText}\n💰 रु. ${fm(order.total)}`);
+      await tgOwner(env, `🛒 नयाँ Order — ${order.kind === "paid" ? "Payment गरेको भन्छ (Screenshot कुर्दै)" : "Payment बाँकी"}\nRef: ${order.ref}\n👤 ${order.name || who}\n📱 ${disp(phone)}\n${order.itemsText}\n💰 रु. ${fm(order.total)}`);
       if (order.kind === "paid") await reply(MSG.paidAskShot(order, S));
       else {
         let sent = false;
@@ -220,7 +221,7 @@ async function onMessage(env, m, profileName) {
   if (type === "image" || type === "document") {                      // --- Screenshot
     const media = m[type]; const order = ps.open ? await getJ(env, "o:" + ps.open) : null;
     const live = order && ["awaiting_shot", "awaiting_payment", "rejected"].includes(order.status) ? order : null;
-    let caption = `🧾 Payment Screenshot\n👤 ${live && live.name || who}\n📱 +${phone}\n`;
+    let caption = `🧾 Payment Screenshot\n👤 ${live && live.name || who}\n📱 ${disp(phone)}\n`;
     caption += live ? `Ref: ${live.ref}\n${live.itemsText}\n💰 रु. ${fm(live.total)}\n\nरकम र Transaction मिलाएर निर्णय गर्नुहोस् 👇` : `⚠️ यो ग्राहकको open order भेटिएन।${text ? "\nNote: " + text : ""}`;
     try {
       const mi = await (await fetch(`${GRAPH(env)}/${media.id}`, { headers: { Authorization: `Bearer ${env.WA_TOKEN}` } })).json();
@@ -264,8 +265,8 @@ async function onTelegram(env, u) {
   if (cmd === "/setlink") { const id = (rest[0] || "").toUpperCase(), link = rest[1]; if (!/^[A-Z0-9]{4,12}$/.test(id) || !/^https:\/\//.test(link || "")) return void await tgOwner(env, "प्रयोग: /setlink SN001CS https://drive.google.com/…"); const fin = normLink(link); await env.BOT.put("link:" + id, fin); const l = await getJ(env, "links", []); if (!l.includes(id)) { l.push(id); await putJ(env, "links", l); } return void await tgOwner(env, `✅ ${id} को link सेट भयो` + (fin !== link ? "\n📥 Direct Download link बनाइयो (ग्राहकले थिच्दा सिधै download हुन्छ)" : /drive\.google\.com\/drive\/folders/.test(link) ? "\n⚠️ यो Folder link हो — सिधै download हुँदैन। एउटै .zip file को link राख्नु राम्रो।" : "")); }
   if (cmd === "/links") { const l = await getJ(env, "links", []); return void await tgOwner(env, l.length ? "Links सेट भएका Ebooks:\n" + l.join(", ") : "कुनै link सेट छैन। /setlink प्रयोग गर्नुहोस्।"); }
   if (cmd === "/orders") { const open = await getJ(env, "open", []); const rows = []; for (const r of open) { const o = await getJ(env, "o:" + r); if (o) rows.push(`${o.ref} • ${o.status} • ${o.name || o.phone} • रु.${fm(o.total)}`); } return void await tgOwner(env, rows.length ? rows.join("\n") : "खुला order छैन।"); }
-  if (cmd === "/reply") { const ph = (rest[0] || "").replace(/\D/g, ""), t = rest.slice(1).join(" "); if (!ph || !t) return void await tgOwner(env, "प्रयोग: /reply 97797XXXXXXXX तपाईंको सन्देश"); try { await waText(env, ph, t); await tgOwner(env, "✅ पठाइयो"); } catch (e) { await tgOwner(env, "❗ पठाउन सकिएन (24 घण्टे window बन्द?): " + String(e).slice(0, 150)); } return; }
-  if (cmd === "/pause" || cmd === "/resume") { const ph = (rest[0] || "").replace(/\D/g, ""); if (!ph) return void await tgOwner(env, `प्रयोग: ${cmd} 97797XXXXXXXX`); const p = (await getJ(env, "p:" + ph)) || { ids: [] }; p.paused_until = cmd === "/pause" ? now() + (Number(rest[1]) || 6) * 3600000 : 0; await putJ(env, "p:" + ph, p); return void await tgOwner(env, cmd === "/pause" ? `⏸ +${ph} मा बोट चुप` : `▶️ +${ph} मा बोट चालु`); }
+  if (cmd === "/reply") { const ph = (rest[0] || "").replace(/^\+/, "").replace(/[^A-Za-z0-9.]/g, ""), t = rest.slice(1).join(" "); if (!ph || !t) return void await tgOwner(env, "प्रयोग: /reply 97797XXXXXXXX तपाईंको सन्देश"); try { await waText(env, ph, t); await tgOwner(env, "✅ पठाइयो"); } catch (e) { await tgOwner(env, "❗ पठाउन सकिएन (24 घण्टे window बन्द?): " + String(e).slice(0, 150)); } return; }
+  if (cmd === "/pause" || cmd === "/resume") { const ph = (rest[0] || "").replace(/^\+/, "").replace(/[^A-Za-z0-9.]/g, ""); if (!ph) return void await tgOwner(env, `प्रयोग: ${cmd} 97797XXXXXXXX`); const p = (await getJ(env, "p:" + ph)) || { ids: [] }; p.paused_until = cmd === "/pause" ? now() + (Number(rest[1]) || 6) * 3600000 : 0; await putJ(env, "p:" + ph, p); return void await tgOwner(env, cmd === "/pause" ? `⏸ +${ph} मा बोट चुप` : `▶️ +${ph} मा बोट चालु`); }
 }
 
 /* ================= Cron: follow-up / reminder ================= */
