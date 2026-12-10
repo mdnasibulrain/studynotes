@@ -1,0 +1,29 @@
+name = "studynotes-wa-bot"
+main = "src/index.js"
+compatibility_date = "2026-10-22"
+workers_dev = true
+
+# Cron: हरेक १५ मिनेटमा follow-up / reminder जाँच (Free plan मा चल्छ)
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+SITE_ORIGIN = "https://srain.com.np"
+WA_PHONE_ID = ""          # Meta → WhatsApp → API Setup मा देखिने "Phone number ID"
+GRAPH_VERSION = "v21.0"
+STORE_NAME = "StudyNotes"
+QR_ENDPOINT = "https://nspay-config.mdnasibulrain4.workers.dev"
+AI_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+REVIEW_URL = ""           # (वैकल्पिक) Feedback / Review लिंक
+TG_MIRROR = "handoff"     # "handoff" = बोटले नबुझेका मात्र Telegram मा; "all" = सबै message
+
+# STEP: Cloudflare मा KV namespace बनाएपछि तलका ३ लाइनको अगाडिको # हटाएर id हाल्नुहोस् (SETUP-GUIDE.md हेर्नुहोस्)
+# [[kv_namespaces]]
+# binding = "BOT"
+# id = "यहाँ-KV-namespace-id-हाल्नुहोस्"
+
+[ai]
+binding = "AI"
+
+[observability]
+enabled = true
