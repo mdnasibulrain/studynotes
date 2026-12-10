@@ -169,7 +169,7 @@ P.whatsapp = {
   title: "WhatsApp", sub: "Order आउने नम्बर र Button",
   render() {
     const s = A.site(), c = s.contact;
-    return A.card("WhatsApp", A.row(A.f(c, { k: "whatsapp", l: "WhatsApp नम्बर (देश कोड सहित, अङ्क मात्र)", ph: "9779702784684", h: "जस्तै: 977 + नम्बर। यही नम्बरमा सबै Order Message जान्छ।" }) + A.f(c, { k: "whatsappDisplay", l: "देखाउने रूप (वैकल्पिक)", ph: "+977 9702784684", h: "खाली भए आफैं बन्छ" })) +
+    return A.card("WhatsApp", A.row(A.f(c, { k: "whatsapp", l: "WhatsApp नम्बर (देश कोड सहित, अङ्क मात्र)", ph: "9779707509818", h: "जस्तै: 977 + नम्बर। यही नम्बरमा सबै Order Message जान्छ।" }) + A.f(c, { k: "whatsappDisplay", l: "देखाउने रूप (वैकल्पिक)", ph: "+977 9707509818", h: "खाली भए आफैं बन्छ" })) +
       A.row(A.f(c, { k: "whatsappCta", l: "WhatsApp Button को शब्द" }) + A.f(c, { k: "supportHours", l: "Support समय (वैकल्पिक)", ph: "बिहान ८ – राति ९" })) + A.f(c, { k: "supportText", l: "Support को थप वाक्य (वैकल्पिक)" }) +
       A.f(c, { k: "contactMessage", l: "“Message गर्नुहोस्” थिच्दा पहिले नै लेखिने सन्देश", t: "area", rows: 2, h: "{storeName}" })) + A.note("WhatsApp Order को पूरा Message ढाँचा <b>Messages</b> पेजमा सम्पादन गर्न सकिन्छ।");
   }
