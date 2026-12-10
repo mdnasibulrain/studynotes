@@ -148,6 +148,11 @@ async function aiAnswer(env, text, cat, s) {
 }
 
 /* ================= Delivery links ================= */
+// Google Drive "share" link → ग्राहकले थिच्दा सिधै Download सुरु हुने link
+function normLink(l) {
+  const m = String(l).match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^\s]*&)?id=)([\w-]{10,})/);
+  return m ? `https://drive.usercontent.google.com/download?id=${m[1]}&export=download&confirm=t` : String(l);
+}
 async function resolveLinks(env, order) {
   const lines = [], missing = [], seen = new Set(), add = (label, l) => { if (!seen.has(l)) { seen.add(l); lines.push(`📘 ${label}\n${l}`); } };
   for (const it of order.items) {
@@ -251,7 +256,7 @@ async function onTelegram(env, u) {
   if (chat !== String(env.TG_OWNER_CHAT_ID)) { await tg(env, "sendMessage", { chat_id: chat, text: `तपाईंको Chat ID: ${chat}\n(यही नम्बर Cloudflare मा TG_OWNER_CHAT_ID मा राख्नुहोस्)` }); return; }
   const [cmd, ...rest] = m.text.trim().split(/\s+/);
   if (cmd === "/start" || cmd === "/help") return void await tgOwner(env, `StudyNotes Bot 🤖\n\n/setlink ID लिंक — Ebook को delivery link सेट\n/links — सेट भएका links\n/orders — खुला orders\n/reply नम्बर सन्देश — ग्राहकलाई WhatsApp reply (24 घण्टा भित्र)\n/pause नम्बर [घण्टा] — त्यो ग्राहकमा बोट चुप (default 6)\n/resume नम्बर — बोट फेरि चालु`);
-  if (cmd === "/setlink") { const id = (rest[0] || "").toUpperCase(), link = rest[1]; if (!/^[A-Z0-9]{4,12}$/.test(id) || !/^https:\/\//.test(link || "")) return void await tgOwner(env, "प्रयोग: /setlink SN001CS https://drive.google.com/…"); await env.BOT.put("link:" + id, link); const l = await getJ(env, "links", []); if (!l.includes(id)) { l.push(id); await putJ(env, "links", l); } return void await tgOwner(env, `✅ ${id} को link सेट भयो`); }
+  if (cmd === "/setlink") { const id = (rest[0] || "").toUpperCase(), link = rest[1]; if (!/^[A-Z0-9]{4,12}$/.test(id) || !/^https:\/\//.test(link || "")) return void await tgOwner(env, "प्रयोग: /setlink SN001CS https://drive.google.com/…"); const fin = normLink(link); await env.BOT.put("link:" + id, fin); const l = await getJ(env, "links", []); if (!l.includes(id)) { l.push(id); await putJ(env, "links", l); } return void await tgOwner(env, `✅ ${id} को link सेट भयो` + (fin !== link ? "\n📥 Direct Download link बनाइयो (ग्राहकले थिच्दा सिधै download हुन्छ)" : /drive\.google\.com\/drive\/folders/.test(link) ? "\n⚠️ यो Folder link हो — सिधै download हुँदैन। एउटै .zip file को link राख्नु राम्रो।" : "")); }
   if (cmd === "/links") { const l = await getJ(env, "links", []); return void await tgOwner(env, l.length ? "Links सेट भएका Ebooks:\n" + l.join(", ") : "कुनै link सेट छैन। /setlink प्रयोग गर्नुहोस्।"); }
   if (cmd === "/orders") { const open = await getJ(env, "open", []); const rows = []; for (const r of open) { const o = await getJ(env, "o:" + r); if (o) rows.push(`${o.ref} • ${o.status} • ${o.name || o.phone} • रु.${fm(o.total)}`); } return void await tgOwner(env, rows.length ? rows.join("\n") : "खुला order छैन।"); }
   if (cmd === "/reply") { const ph = (rest[0] || "").replace(/\D/g, ""), t = rest.slice(1).join(" "); if (!ph || !t) return void await tgOwner(env, "प्रयोग: /reply 97797XXXXXXXX तपाईंको सन्देश"); try { await waText(env, ph, t); await tgOwner(env, "✅ पठाइयो"); } catch (e) { await tgOwner(env, "❗ पठाउन सकिएन (24 घण्टे window बन्द?): " + String(e).slice(0, 150)); } return; }
