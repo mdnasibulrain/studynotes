@@ -46,6 +46,13 @@ async function hmacOk(secret, body, header) {
 }
 
 /* ================= WhatsApp / Telegram API ================= */
+async function getQr(env) {
+  const h = { accept: "application/json", Origin: env.SITE_ORIGIN || "https://srain.com.np", Referer: (env.SITE_ORIGIN || "https://srain.com.np") + "/", "User-Agent": "Mozilla/5.0 (StudyNotesBot)" };
+  const r = await fetch(env.QR_ENDPOINT, { headers: h });
+  if (!r.ok) throw new Error("QR endpoint " + r.status + " " + (await r.text().catch(() => "")).slice(0, 120));
+  const j = await r.json(); if (!j || !j.p) throw new Error("QR endpoint: p खाली");
+  return atob(j.p);
+}
 async function waSend(env, to, payload) {
   const r = await fetch(`${GRAPH(env)}/${env.WA_PHONE_ID}/messages`, { method: "POST", headers: { Authorization: `Bearer ${env.WA_TOKEN}`, "content-type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", ...(/^\+?\d{6,}$/.test(String(to)) ? { to: String(to).replace(/^\+/, "") } : { recipient: String(to) }), ...payload }) });
   if (!r.ok) { const t = await r.text().catch(() => ""); throw new Error(`WA ${r.status} ${t.slice(0, 200)}`); }
@@ -201,7 +208,7 @@ async function onMessage(env, m, profileName) {
       if (order.kind === "paid") await reply(MSG.paidAskShot(order, S));
       else {
         let sent = false;
-        try { const qr = await (await fetch(env.QR_ENDPOINT)).json(); const payload = atob(qr.p); if (payload) { await reply(MSG.directPay(order, S)); if (!paused) await waImage(env, phone, "https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=20&data=" + encodeURIComponent(payload), `रु. ${fm(order.total)} • ${order.ref}`); sent = true; } } catch {}
+        try { const payload = await getQr(env); if (payload) { await reply(MSG.directPay(order, S)); if (!paused) await waImage(env, phone, "https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=20&data=" + encodeURIComponent(payload), `रु. ${fm(order.total)} • ${order.ref}`); sent = true; } } catch (err) { await tgOwner(env, `⚠️ QR load नभयो: ${String(err).slice(0, 220)}`).catch(() => {}); }
         if (!sent) await reply(MSG.directPayNoQr(order, S));
       }
       return save();
