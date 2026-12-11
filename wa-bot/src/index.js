@@ -295,7 +295,7 @@ async function cron(env) {
       const mins = (now() - o.deliveredAt) / 60000; o.fu = o.fu || [];
       for (const k of ["fu1", "fu2"]) if (!o.fu.includes(k) && mins >= FOLLOWUP_AFTER_MIN[k]) { if (winOpen && !paused) { try { await waText(env, o.phone, MSG[k](S)); } catch {} } o.fu.push(k); changed = true; }
       if (mins > 3 * 24 * 60 || o.fu.length >= 2) { if (changed) await putJ(env, "o:" + ref, o); continue; }   // काम सकियो → खुला सूचीबाट हटाउने
-    } else if (o.status === "awaiting_payment" && !o.remind && (now() - o.created) / 60000 >= REMIND_PAY_AFTER_MIN && winOpen && !paused) {
+    } else if (o.status === "awaiting_payment" && !o.remind && ps.open === o.ref && (now() - o.created) / 60000 >= REMIND_PAY_AFTER_MIN && winOpen && !paused) {
       try { await waText(env, o.phone, MSG.payReminder(o)); } catch {} o.remind = 1; changed = true;
     } else if (o.status === "verifying" && !o.ownerPing && (now() - o.shotAt) / 60000 >= 20) {
       await tgOwner(env, `⏰ ${o.name || o.phone} को Screenshot ${Math.round((now() - o.shotAt) / 60000)} मिनेटदेखि verify हुन बाँकी छ (${o.ref})`, { reply_markup: { inline_keyboard: [[{ text: "✅ Approve", callback_data: "ok:" + o.ref }, { text: "❌ Reject", callback_data: "no:" + o.ref }]] } }); o.ownerPing = 1; changed = true;
