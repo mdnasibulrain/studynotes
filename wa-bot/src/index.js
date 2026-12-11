@@ -115,6 +115,11 @@ function intent(t) {
   const n = norm(t);
   if (/^(hi|hello|hey|namaste|namaskar|नमस्ते|नमस्कार|hlo|hii+)\b/.test(n) && n.split(" ").length <= 4) return "hi";
   if (/^(thanks|thank you|thankyou|dhanyabad|dhanyawad|धन्यवाद|ok|okay|ठिक छ|thik cha|👍|🙏)\b/.test(n) && n.split(" ").length <= 4) return "thanks";
+  if (has(n, ["thag", "ठग", "dhoka", "धोका", "fraud", "scam", "complain", "गुनासो", "gunaso", "police", "consumer"])) return null;   // रिसाएको/गुनासो → Owner लाई handoff
+  if (has(n, ["refund", "paisa pheri", "paisa farka", "money back", "पैसा फिर्ता", "फिर्ता", "रिफन्ड"])) return "refund";
+  if (has(n, ["replacement", "replace", "badal", "बदल", "galat ebook", "wrong ebook", "corrupt", "damaged", "incomplete", "बिग्रे", "bigriyo", "bigreko", "गलत ebook", "गलत इबुक"])) return "replace";
+  if (has(n, ["download vayena", "download bhayena", "download hudaina", "download भएन", "डाउनलोड भएन", "link kaam", "link khuldaina", "file khuldaina", "खुल्दैन", "kholna sakina", "ebook paina", "ebook ayena", "ebook aayena", "ayena", "aayena", "आएन", "आएको छैन", "पुगेन", "पाइनँ", "paina", "not received", "didnt receive", "did not receive", "not working", "kaam gardaina", "काम गर्दैन"])) return "problem";
+  if (has(n, ["support", "contact", "sampark", "सम्पर्क", "email", "gmail", "helpline", "phone number", "number dinu", "नम्बर दिनु", "help"])) return "support";
   if (has(n, ["delivery", "kahile", "कहिले", "कति समय", "kati bela", "kati time", "कति बेर", "कति मिनेट", "when will", "kati minute", "kati din"])) return "delivery";
   if (has(n, ["how to pay", "kasari pay", "payment kasari", "कसरी तिर्ने", "कसरी payment", "esewa", "khalti", "fonepay", "qr", "भुक्तानी कसरी", "payment garne", "kasari tirne"])) return "pay";
   if (has(n, ["price", "rate", "mulya", "मूल्य", "दाम", "कति पर्छ", "kati parcha", "kati paryo", "kati ho", "kati rupiya", "kati paisa", "कति रुपैयाँ", "कति रुपैया"])) return "price";
@@ -137,6 +142,10 @@ function answerIntent(it, cat, s) {
   const ps = cat.products.filter(p => p.status === "published" && p.availability !== "soldout");
   const list = ps.map(p => `• [${p.id}] ${p.short || p.title}`).join("\n");
   if (it === "hi") return `नमस्ते! StudyNotes मा स्वागत छ 🙏\n\nहाम्रा Ebooks:\n${list}\n\nEbook को नाम/ID लेखेर मूल्य सोध्न सक्नुहुन्छ, वा ${s.origin} बाट सिधै order गर्नुहोस्।`;
+  if (it === "refund") return `Refund नीति 📄\nसबै Digital Ebook खरिद delivery भएपछि वा access गरेपछि अन्तिम हुन्छ र पैसा फिर्ता (refund) हुँदैन।\nPayment वा delivery मा कुनै समस्या भए यहीँ लेख्नुहोस् — हामी सहयोग गर्छौं। 🙏`;
+  if (it === "replace") return `Replacement नीति 📄\nयदि तपाईंले बिग्रेको (corrupted), अपूर्ण (incomplete), क्षतिग्रस्त (damaged) वा गलत Ebook पाउनुभयो भने, जाँच (verification) पछि हामी कुनै अतिरिक्त शुल्क बिना सही/नयाँ copy पठाइदिन्छौं। 🙏\nकृपया समस्या के हो र Order Ref यहीँ लेख्नुहोस्।`;
+  if (it === "problem") return `माफ गर्नुहोला 🙏 कृपया यी दुई कुरा यहीँ लेख्नुहोस्:\n1) Order Ref (जस्तै WA-2026…) वा नाम\n2) के समस्या आयो (link नखुलेको / Ebook नआएको / गलत वा बिग्रेको फाइल)\nहामी जाँच गरी तुरुन्तै सहयोग गर्छौं।`;
+  if (it === "support") return `Customer Support 📞\n🌐 ${s.origin}/\n✉️ studynotes.nasa@gmail.com\n💬 WhatsApp: +977 9707509818 (यही नम्बर)\n\nPayment, Order वा Ebook delivery सम्बन्धी जे समस्या भए पनि यहीँ लेख्नुहोस् — हामी सहयोग गर्न तयार छौं। 🙏`;
   if (it === "thanks") return `धन्यवाद! 🙏 अरू केही चाहिएमा यहीँ लेख्नुहोस्।`;
   if (it === "list") return `उपलब्ध Ebooks:\n${list}\n\nपूरा विवरण: ${s.origin}`;
   if (it === "price") return `हाम्रा Ebooks को आजको मूल्य:\n${ps.map(p => `• [${p.id}] ${p.short || p.title} — रु. ${priceOf(p)}${p.offerActive && p.regularPrice > priceOf(p) ? ` (Regular रु. ${p.regularPrice})` : ""}`).join("\n")}\n\nOrder: ${s.origin}`;
@@ -147,7 +156,7 @@ async function aiAnswer(env, text, cat, s) {
   if (!env.AI) return null;
   const facts = cat.products.filter(p => p.status === "published").map(p => `[${p.id}] ${p.title} | रु.${priceOf(p)} (regular ${p.regularPrice}) | ${p.pages || "?"} pages | ${p.summary || p.short || ""}`.slice(0, 260)).join("\n");
   const faqs = ((cat.site.faq && cat.site.faq.items) || []).filter(x => x.visible !== false).map(x => `Q: ${x.q}\nA: ${fillSite(x.a, cat.site)}`).join("\n").slice(0, 3500);
-  const sys = `You are the WhatsApp assistant of ${env.STORE_NAME || "StudyNotes"}, a Nepali ebook store. Answer ONLY from the facts below. Reply in the customer's language/script (Nepali Devanagari, romanized Nepali, or English), max 2 short lines, friendly. Never invent prices, discounts, links or policies. Delivery after payment verification: ${s.delivery}. Payment = scan QR on ${s.origin}, then send screenshot here; owner verifies manually. If the answer is not in the facts, or the customer is angry/complaining/asks for refund or custom deal, reply with exactly: HANDOFF\n\nPRODUCTS:\n${facts}\n\nFAQ:\n${faqs}`;
+  const sys = `You are the WhatsApp assistant of ${env.STORE_NAME || "StudyNotes"}, a Nepali ebook store. Answer ONLY from the facts below. Reply in the customer's language/script (Nepali Devanagari, romanized Nepali, or English), max 2 short lines, friendly. Never invent prices, discounts, links or policies. STORE POLICY (exact): Refund — all digital ebook purchases are final and non-refundable once delivered or accessed; for payment or delivery issues the customer should contact support. Replacement — if a customer receives a damaged, corrupted, incomplete or incorrect ebook, StudyNotes provides a corrected or replacement copy at no extra cost after verification. Support — website ${s.origin}/ , email studynotes.nasa@gmail.com , WhatsApp +977 9707509818 (this number). Delivery after payment verification: ${s.delivery}. Payment = scan QR on ${s.origin}, then send screenshot here; owner verifies manually. If the answer is not in the facts, or the customer is angry/complaining/asks for refund or custom deal, reply with exactly: HANDOFF\n\nPRODUCTS:\n${facts}\n\nFAQ:\n${faqs}`;
   try {
     const r = await env.AI.run(env.AI_MODEL || "@cf/meta/llama-3.1-8b-instruct", { messages: [{ role: "system", content: sys }, { role: "user", content: text.slice(0, 500) }], max_tokens: 160 });
     const out = esc(r && (r.response || r.result || "")).trim();
@@ -214,7 +223,7 @@ async function onMessage(env, m, profileName) {
       return save();
     }
     const it = intent(text);
-    if (it) { await reply(answerIntent(it, cat, S)); if (mirror) await tgOwner(env, `💬 ${who}: ${text}`); return save(); }
+    if (it) { await reply(answerIntent(it, cat, S)); if (["refund", "replace", "problem"].includes(it)) await tgOwner(env, `⚠️ Customer समस्या/माग (${it})\n👤 ${who}\n💬 ${text.slice(0, 300)}\n\nReply: /reply ${phone} <message>`).catch(() => {}); if (mirror) await tgOwner(env, `💬 ${who}: ${text}`); return save(); }
     const open = ps.open ? await getJ(env, "o:" + ps.open) : null;
     if (open && ["awaiting_shot", "awaiting_payment"].includes(open.status) && /(payment|paid|gare|gariyo|garyo|done|pathaye|भुक्तानी|गरें|गरेँ|गरेको)/i.test(text)) {
       await reply(`धन्यवाद 🙏 कृपया Payment को *Screenshot* यहीँ पठाइदिनुहोस् — त्यसपछि हामी तुरुन्तै verify गर्छौं।`); await tgOwner(env, `💬 ${who}: ${text}`); return save();
