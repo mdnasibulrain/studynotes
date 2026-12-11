@@ -26,6 +26,7 @@ const MSG = {
   fu2: s => `⭐ नमस्ते,\n\nEbook कस्तो लाग्यो? पढ्दै गर्दा केही काम लाग्यो भने १–२ लाइन Feedback दिनुहोस् — तपाईंको शब्दले अरू विद्यार्थीलाई पनि बाटो देखाउँछ 🙏${s.review ? `\n\n📝 Review लेख्न: ${s.review}` : ""}${SIG}`,
   payReminder: o => `⏳ नमस्ते,\n\nतपाईंको Order (${o.ref}) को Payment बाँकी देखिन्छ।\n\n📘 तपाईंले छानेको Ebook तयार छ। आजै सुरु गर्नुभयो भने तयारी एक कदम अगाडि हुन्छ 🚀\n\n📸 Payment गरेपछि *Screenshot* यहीँ पठाइदिनुहोस्।\n💬 केही सोध्नु परे यहीँ लेख्नुहोस्।${SIG}`,
   handoff: () => `🙏 तपाईंको प्रश्न हाम्रो टिमलाई पठाइयो।\n\n⏱️ छिट्टै यहीँ जवाफ आउनेछ। यसबीच थप जानकारी भए यहीँ लेख्न सक्नुहुन्छ।${SIG}`,
+  angry: () => `🙏 तपाईंलाई असुविधा भएकोमा हामी हृदयदेखि क्षमा चाहन्छौं।\n\n💬 तपाईंको कुरा हाम्रो टिमले ध्यानपूर्वक हेर्छ र यहीँ छिट्टै सम्पर्क गर्छ।\n📝 कृपया *Order No* र समस्या यहीँ लेखिदिनुहोस्।${SIG}`,
   nonText: () => `📎 तपाईंको सन्देश आइपुग्यो।\n\n✍️ कृपया लेखेर सोध्नुहोस्, वा 📸 Payment Screenshot (फोटो) पठाइदिनुहोस्।${SIG}`,
   rateLimit: () => `🙏 तपाईंको सन्देश आइपुग्यो। हाम्रो टिमले छिट्टै यहीँ जवाफ दिनेछ।${SIG}`,
   askShot: () => `🙏 धन्यवाद!\n\n📸 कृपया Payment को *Screenshot* यहीँ पठाइदिनुहोस्। त्यसपछि हामी तुरुन्तै Verify गर्छौं।${SIG}`,
@@ -146,21 +147,24 @@ const KNOWLEDGE = [
 /* ================= FAQ + Intent ================= */
 const norm = s => esc(s).toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 const has = (t, words) => words.some(w => t.includes(w));
+const angry = t => has(norm(t), ["thag", "ठग", "dhoka", "धोका", "fraud", "scam", "complain", "गुनासो", "gunaso", "police", "consumer", "bekar", "बेकार"]);
 function intent(t) {
   const n = norm(t);
   if (/^(hi|hello|hey|namaste|namaskar|नमस्ते|नमस्कार|hlo|hii+)\b/.test(n) && n.split(" ").length <= 4) return "hi";
   if (/^(thanks|thank you|thankyou|dhanyabad|dhanyawad|धन्यवाद|ok|okay|ठिक छ|thik cha|👍|🙏)\b/.test(n) && n.split(" ").length <= 4) return "thanks";
-  if (has(n, ["thag", "ठग", "dhoka", "धोका", "fraud", "scam", "complain", "गुनासो", "gunaso", "police", "consumer"])) return null;   // रिसाएको/गुनासो → Owner लाई handoff
+  if (angry(n)) return null;   // रिसाएको/गुनासो → Owner लाई handoff
   if (has(n, ["refund", "paisa pheri", "paisa farka", "money back", "पैसा फिर्ता", "फिर्ता", "रिफन्ड"])) return "refund";
   if (has(n, ["replacement", "replace", "badal", "बदल", "galat ebook", "wrong ebook", "corrupt", "damaged", "incomplete", "बिग्रे", "bigriyo", "bigreko", "गलत ebook", "गलत इबुक"])) return "replace";
   if (has(n, ["download vayena", "download bhayena", "download hudaina", "download भएन", "डाउनलोड भएन", "link kaam", "link khuldaina", "file khuldaina", "खुल्दैन", "kholna sakina", "ebook paina", "ebook ayena", "ebook aayena", "ayena", "aayena", "आएन", "आएको छैन", "पुगेन", "पाइनँ", "paina", "not received", "didnt receive", "did not receive", "not working", "kaam gardaina", "काम गर्दैन"])) return "problem";
   if (has(n, ["support", "contact", "sampark", "सम्पर्क", "email", "gmail", "helpline", "phone number", "number dinu", "नम्बर दिनु", "help"])) return "support";
-  if (has(n, ["kinna man", "किन्न मन", "kinna cha", "kinna xa", "buy garna", "order garna", "order gar", "ऑर्डर गर्न", "अर्डर गर्न", "लिन चाहन्छु", "lina chahanchu", "i want to buy", "want to order", "kinna chahanchu"])) return "buy";
+  if (has(n, ["kinna man", "किन्न मन", "kinna cha", "kinna xa", "buy garna", "order garna", "order gar", "ऑर्डर गर्न", "अर्डर गर्न", "लिन चाहन्छु", "lina chahanchu", "i want to buy", "want to order", "kinna chahanchu", "order gr", "order ga", "grna chah", "garna chah", "garna man", "grna man", "kinna chah", "lina man", "लिन मन", "किन्न चाहन्छु", "अर्डर", "ऑर्डर"]) || /^(order|buy|kinna|kinne|purchase|kinnu)$/.test(n)) return "buy";
   if (has(n, ["kina kinnu", "kina kine", "किन किन्ने", "किन किन्नु", "किन लिने", "worth", "fayda", "फाइदा", "recommend", "kun ramro", "कुन राम्रो", "mero lagi", "मेरो लागि", "kina chahincha", "किन चाहिन्छ", "kina parcha", "किन पर्छ", "why buy", "why should"])) return "why";
   if (has(n, ["delivery", "kahile", "कहिले", "कति समय", "kati bela", "kati time", "कति बेर", "कति मिनेट", "when will", "kati minute", "kati din"])) return "delivery";
   if (has(n, ["how to pay", "kasari pay", "payment kasari", "कसरी तिर्ने", "कसरी payment", "esewa", "khalti", "fonepay", "qr", "भुक्तानी कसरी", "payment garne", "kasari tirne"])) return "pay";
   if (has(n, ["price", "rate", "mulya", "मूल्य", "दाम", "कति पर्छ", "kati parcha", "kati paryo", "kati ho", "kati rupiya", "kati paisa", "कति रुपैयाँ", "कति रुपैया"])) return "price";
   if (has(n, ["list", "kun kun", "के के", "which ebook", "available", "catalog", "कुन कुन", "ebooks"])) return "list";
+  if (has(n, ["jankari", "janakari", "जानकारी", "information", "info ", "details", "bare ma", "बारे", "bare", "ebook chahiyo", "ebook chaiyeko", "चाहिएको", "chahiyeko", "chahiyo"])) return "info";
+  if (/^(hi|hello|hey|namaste|namaskar|नमस्ते|नमस्कार|hlo|hii+|हेलो|हेल्लो)\b/.test(n)) return "hi";
   return null;
 }
 function faqMatch(t, site, S) {
@@ -175,10 +179,33 @@ function faqMatch(t, site, S) {
   }
   return best && bs >= 0.5 ? (best.std ? best.a.replace(/\{delivery\}/g, (S && S.delivery) || "३–५ मिनेट").replace(/\{origin\}/g, (S && S.origin) || "") : fillSite(best.a, site)) : null;
 }
+
+/* ================= Product पहिचान (ID / नाम / विषय) ================= */
+const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+const STOP = new Set(["ebook", "ebooks", "nepali", "price", "order", "link", "kina", "kasari", "mero", "tapai", "chahiyo", "about", "bare", "hello", "namaste", "please", "dinus", "hajur", "the", "and", "for", "you", "mero", "lagi"]);
+function productHit(text, cat, byWords) {
+  const ps = cat.products.filter(p => p.status === "published");
+  const raw = esc(text).toUpperCase(); const toks = raw.match(/[A-Z]{2,4}\s?\d{1,4}\s?[A-Z]{0,3}/g) || [];
+  for (const t of toks) { const k = t.replace(/\s/g, ""); const ex = ps.find(p => String(p.id).toUpperCase() === k); if (ex) return [ex];
+    const sc = ps.filter(p => String(p.id).slice(0, 2).toUpperCase() === k.slice(0, 2)).map(p => [lev(String(p.id).toUpperCase(), k), p]).filter(x => x[0] <= 2).sort((a, b) => a[0] - b[0]); if (sc.length && (sc.length === 1 || sc[0][0] < sc[1][0])) return [sc[0][1]]; }
+  if (!byWords) return null;
+  const words = [...new Set(norm(text).split(" ").filter(w => w.length >= 3 && !STOP.has(w)))]; if (!words.length) return null;
+  const hit = ps.filter(p => { const hay = norm([p.title, p.short, p.summary, (p.tags || []).join(" ")].join(" ")); return words.some(w => hay.includes(w)); });
+  return hit.length && hit.length <= 3 ? hit : null;
+}
+function productReply(list, s, name, wantsOrder) {
+  const one = p => `📘 *${p.title}*\n🆔 ${p.id}\n💰 रु. ${priceOf(p)}${p.offerActive && p.regularPrice > priceOf(p) ? ` (Regular रु. ${p.regularPrice})` : ""}${p.pages ? `\n📄 ${p.pages} पेज` : ""}${p.summary || p.short ? `\n📝 ${esc(p.summary || p.short).slice(0, 220)}` : ""}`;
+  const head = list.length === 1 ? `${hi(name)}\n\n✨ राम्रो छनोट! यो Ebook बारे जानकारी:` : `${hi(name)}\n\n✨ तपाईंले खोजेको विषयसँग मिल्ने Ebook:`;
+  return `${head}\n\n${list.map(one).join("\n\n")}\n\n🛒 *Order गर्न*\n1️⃣ ${s.origin} मा Ebook छान्नुहोस्\n2️⃣ NSPAY बाट QR Scan गरी Payment गर्नुहोस्\n3️⃣ Screenshot यहीँ पठाउनुहोस् — ⏱️ ${s.delivery} भित्र Ebook यहीँ आइपुग्छ\n\n${wantsOrder ? "🚀 आजै सुरु गर्नुभयो भने तयारी एक कदम अगाडि हुन्छ!" : "🎯 कुनै प्रश्न छ? यहीँ लेख्नुहोस्, खुसीसाथ जवाफ दिन्छौं।"}`;
+}
+function menuReply(name, cat, s) {
+  const list = cat.products.filter(p => p.status === "published" && p.availability !== "soldout").map(p => `📘 [${p.id}] ${p.short || p.title}`).join("\n");
+  return `${hi(name)}\n\n😊 तपाईंको सन्देश पायौं। हामी सहयोग गर्न तयार छौं!\n\n💡 यी मध्ये जे चाहिन्छ लेख्नुहोस्:\n🛒 *order* — कसरी Order गर्ने\n💰 *price* — मूल्य\n💳 *payment* — Payment तरिका\n⏱️ *delivery* — कति समयमा आउँछ\n🤝 *support* — सम्पर्क\n\n🎯 वा आफ्नो लक्ष्य (जस्तै Job, Computer, Business) लेख्नुहोस्, सुहाउँदो Ebook सुझाउँछौं।\n\n📚 *हाम्रा Ebooks:*\n${list}\n🌐 ${s.origin}`;
+}
 function answerIntent(it, cat, s, name) {
   const ps = cat.products.filter(p => p.status === "published" && p.availability !== "soldout");
   const list = ps.map(p => `📘 [${p.id}] ${p.short || p.title}`).join("\n");
-  if (it === "hi") return `${hi(name)}\n\n🌟 StudyNotes मा स्वागत छ!\nतपाईंको सपना र लक्ष्यतर्फको पहिलो कदममा हामी साथ छौं।\n\n📚 *हाम्रा Ebooks:*\n${list}\n\n🎯 तपाईंको लक्ष्य के हो — जागिर, सीप, परीक्षा कि व्यवसाय? लेख्नुहोस्, सुहाउँदो Ebook सुझाउँछौं।\n🌐 ${s.origin}`;
+  if (it === "hi" || it === "info") return `${hi(name)}\n\n🌟 StudyNotes मा स्वागत छ!\nतपाईंको सपना र लक्ष्यतर्फको पहिलो कदममा हामी साथ छौं।\n\n📚 *हाम्रा Ebooks:*\n${list}\n\n🎯 तपाईंको लक्ष्य के हो — जागिर, सीप, परीक्षा कि व्यवसाय? लेख्नुहोस्, सुहाउँदो Ebook सुझाउँछौं।\n🌐 ${s.origin}`;
   if (it === "buy") return `🛒 *Order गर्ने तरिका*\n1️⃣ ${s.origin} मा Ebook छान्नुहोस्\n2️⃣ NSPAY बाट QR Scan गरी Payment गर्नुहोस्\n3️⃣ Payment *Screenshot* यहीँ पठाउनुहोस्\n\n📘 Verify पछि सामान्यतया ${s.delivery} भित्र Ebook यहीँ आइपुग्छ।\n\n📚 *उपलब्ध Ebooks:*\n${list}\n\n🎯 कुन Ebook सुहाउँछ भन्ने अन्योल भए तपाईंको लक्ष्य लेख्नुहोस्।`;
   if (it === "refund") return `📌 *Refund नीति*\nसबै Digital Ebook खरिद delivery भएपछि वा access गरेपछि अन्तिम हुन्छ र पैसा फिर्ता (refund) हुँदैन।\n\n💬 Payment वा delivery मा कुनै समस्या भए यहीँ लेख्नुहोस्, हामी सहयोग गर्छौं।`;
   if (it === "replace") return `🔁 *Replacement नीति*\nबिग्रेको (corrupted), अपूर्ण (incomplete), क्षतिग्रस्त (damaged) वा गलत Ebook पाउनुभयो भने, जाँच (verification) पछि हामी कुनै अतिरिक्त शुल्क बिना सही वा नयाँ copy पठाइदिन्छौं।\n\n📝 कृपया *Order No* र समस्या यहीँ लेख्नुहोस्।`;
@@ -261,7 +288,14 @@ async function onMessage(env, m, profileName) {
       }
       return save();
     }
-    const it = intent(text);
+    let it = intent(text);
+    if (!it && angry(text)) {                                          // रिसाएको → नम्र जवाफ + Owner लाई सूचना
+      await reply(MSG.angry()); await tgOwner(env, `😟 गुनासो/रिसाएको ग्राहक\n👤 ${who}\n💬 ${text.slice(0, 300)}\n\nReply: /reply ${phone} <message>`).catch(() => {}); return save();
+    }
+    if (!["refund", "replace", "problem", "support"].includes(it)) {
+      const ph = productHit(text, cat, false);
+      if (ph) { await reply(productReply(ph, S, ps.name, it === "buy")); if (mirror) await tgOwner(env, `💬 ${who}: ${text}`); return save(); }
+    }
     if (it === "problem") {                                          // --- Order देखि आफैं हल गर्ने प्रयास
       const od = ps.open ? await getJ(env, "o:" + ps.open) : null; let auto = "";
       if (od && od.status === "delivered") { const r = await resolveLinks(env, od); if (!r.missing.length) { await reply(MSG.resend(od, r.text)); auto = "Link फेरि पठाइयो"; } }
@@ -277,9 +311,10 @@ async function onMessage(env, m, profileName) {
       await reply(MSG.askShot()); await tgOwner(env, `💬 ${who}: ${text}`); return save();
     }
     const f = faqMatch(text, cat.site, S); if (f) { await reply(f); if (mirror) await tgOwner(env, `💬 ${who}: ${text}\n🤖 ${f.slice(0, 200)}`); return save(); }
+    const pw = productHit(text, cat, true); if (pw) { await reply(productReply(pw, S, ps.name, false)); if (mirror) await tgOwner(env, `💬 ${who}: ${text}`); return save(); }
     const ai = await aiAnswer(env, text, cat, S);
     if (ai) { await reply(ai); if (mirror) await tgOwner(env, `💬 ${who}: ${text}\n🤖 ${ai.slice(0, 200)}`); return save(); }
-    await reply(MSG.handoff()); await tgOwner(env, `🙋 बोटले जवाफ दिन सकेन — तपाईंले reply गर्नुपर्छ\n👤 ${who}\n💬 ${text}\n\nReply: /reply ${phone} <message>`); return save();
+    await reply(menuReply(ps.name, cat, S)); await tgOwner(env, `🤖 बोटले general menu पठायो (चाहिए मात्र reply गर्नुहोस्)\n👤 ${who}\n💬 ${text.slice(0, 300)}\n\nReply: /reply ${phone} <message>`).catch(() => {}); return save();
   }
 
   if (type === "image" || type === "document") {                      // --- Screenshot
