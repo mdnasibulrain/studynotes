@@ -7,20 +7,22 @@ const GRAPH = env => `https://graph.facebook.com/${env.GRAPH_VERSION || "v21.0"}
 const DAY = 86400000, WINDOW_MS = 23.5 * 3600000;
 
 /* ================= संदेशहरू (यहीँबाट सम्पादन गर्न सकिन्छ) ================= */
+const SIG = "\n\n— StudyNotes Team";
+const hi = n => `नमस्ते${n ? " " + n : ""},`;
 const MSG = {
-  paidAskShot: (o, s) => `नमस्ते ${o.name || ""} 🙏\n\nतपाईंको order (${o.ref}) प्राप्त भयो ✅\n${o.itemsText}\n💰 Total: रु. ${o.total ? fm(o.total) : "-"}\n\nPayment गरिसक्नुभएको भए कृपया *Payment को Screenshot* यहीँ पठाउनुहोस्। हामी verify गरेर ${s.delivery} भित्र Ebook पठाइदिन्छौं।`,
-  directPay: (o, s) => `नमस्ते ${o.name || ""} 🙏\n\nतपाईंको order (${o.ref}) प्राप्त भयो ✅\n${o.itemsText}\n💰 तिर्नुपर्ने रकम: *रु. ${o.total ? fm(o.total) : "-"}*\n\n👇 तलको QR Scan गरेर (eSewa, Khalti, Mobile Banking, Fonepay आदि) *ठ्याक्कै यही रकम* तिर्नुहोस्।\nPayment पछि *Screenshot* यहीँ पठाउनुहोस् — verify गरेर ${s.delivery} भित्र Ebook पठाइन्छ।`,
-  directPayNoQr: (o, s) => `नमस्ते 🙏 तपाईंको order (${o.ref}) प्राप्त भयो।\n💰 रु. ${o.total ? fm(o.total) : "-"}\nPayment गर्न ${s.origin} खोलेर NSPAY बाट QR Scan गर्नुहोस्, अनि Screenshot यहीँ पठाउनुहोस्।`,
-  gotShot: s => `Screenshot प्राप्त भयो ✅\nहामी अहिले verify गर्दैछौं — सामान्यतया ${s.delivery} भित्र Ebook यहीँ WhatsApp मा आइपुग्छ। 🙏`,
-  shotNoOrder: () => `Screenshot प्राप्त भयो ✅ तर कुन Ebook को Payment हो भन्ने थाहा भएन।\nकृपया Ebook को नाम/ID लेखिदिनुहोस् (जस्तै: SN001CS), हामी verify गर्छौं।`,
-  rejected: () => `माफ गर्नुहोला 🙏 Payment verify हुन सकेन।\nकृपया सही / स्पष्ट Payment Screenshot (रकम, मिति र Transaction ID देखिने) फेरि पठाइदिनुहोस्। केही समस्या भए यहीँ लेख्नुहोस्।`,
-  delivered: (o, links) => `✅ Payment verify भयो — धन्यवाद ${o.name || ""}! 🎉\n\nतपाईंको Ebook:\n${links}\n\nKunai problem भए यहीँ लेख्नुहोस्।`,
-  fu1: () => `नमस्ते 🙏 Ebook लिंक राम्ररी खुल्यो? Download/पढ्न केही समस्या भए यहीँ लेख्नुहोस्, हामी तुरुन्तै सहयोग गर्छौं।`,
-  fu2: s => `नमस्ते 🙏 Ebook कस्तो लाग्यो? १–२ लाइन Feedback लेखिदिनुभयो भने हामीलाई धेरै सहयोग हुन्छ।${s.review ? `\n⭐ Review: ${s.review}` : ""}`,
-  payReminder: o => `नमस्ते 🙏 तपाईंको order (${o.ref}) को Payment बाँकी देखिन्छ। Payment गरिसकेपछि *Screenshot* यहीँ पठाउनुहोस्, हामी तुरुन्तै Ebook पठाउँछौं। केही अलमल भए सोध्न सक्नुहुन्छ।`,
-  handoff: () => `तपाईंको प्रश्न हाम्रो team लाई पठाइयो 🙏 छिट्टै यहीँ reply आउँछ।`,
-  nonText: () => `तपाईंको message प्राप्त भयो 🙏 कृपया लेखेर सोध्नुहोस्, वा Payment Screenshot (फोटो) पठाउनुहोस्।`,
-  rateLimit: () => `तपाईंको message प्राप्त भयो 🙏 हाम्रो team ले छिट्टै reply गर्नेछ।`,
+  paidAskShot: (o, s) => `${hi(o.name)}\n\nतपाईंको Order प्राप्त भयो।\n\n*Order No:* ${o.ref}\n*Ebook:*\n${o.itemsText}\n*रकम:* रु. ${o.total ? fm(o.total) : "-"}\n\nPayment गरिसक्नुभएको भए कृपया *Payment Screenshot* यहीँ पठाउनुहोस्। Verify गरेपछि सामान्यतया ${s.delivery} भित्र Ebook पठाइन्छ।\n\nआजको सानो लगानी, भोलिको राम्रो तयारी। 🌱${SIG}`,
+  directPay: (o, s) => `${hi(o.name)}\n\nतपाईंको Order प्राप्त भयो।\n\n*Order No:* ${o.ref}\n*Ebook:*\n${o.itemsText}\n*तिर्नुपर्ने रकम:* रु. ${o.total ? fm(o.total) : "-"}\n\nतलको QR Scan गरेर (eSewa, Khalti, Mobile Banking, Fonepay) ठ्याक्कै यही रकम तिर्नुहोस्। Payment पछि *Screenshot* यहीँ पठाउनुहोस्। Verify गरेपछि सामान्यतया ${s.delivery} भित्र Ebook पठाइन्छ।\n\nआजको सानो लगानी, भोलिको राम्रो तयारी। 🌱${SIG}`,
+  directPayNoQr: (o, s) => `${hi(o.name)}\n\nतपाईंको Order प्राप्त भयो।\n\n*Order No:* ${o.ref}\n*रकम:* रु. ${o.total ? fm(o.total) : "-"}\n\nPayment गर्न ${s.origin} मा NSPAY बाट QR Scan गर्नुहोस्, अनि Screenshot यहीँ पठाउनुहोस्।${SIG}`,
+  gotShot: s => `Payment Screenshot प्राप्त भयो।\n\nहामी Verify गर्दैछौं। सामान्यतया ${s.delivery} भित्र Ebook यहीँ पठाइन्छ।${SIG}`,
+  shotNoOrder: () => `Screenshot प्राप्त भयो, तर कुन Ebook को Payment हो पहिचान भएन।\n\nकृपया Ebook को नाम वा ID (जस्तै SN001CS) लेखिदिनुहोस्।${SIG}`,
+  rejected: () => `नमस्ते,\n\nतपाईंको Payment Verify हुन सकेन।\n\nकृपया रकम, मिति र Transaction ID देखिने स्पष्ट Screenshot फेरि पठाउनुहोस्। सहयोग चाहिएमा यहीँ लेख्नुहोस्।${SIG}`,
+  delivered: (o, links) => `${hi(o.name)}\n\n✅ तपाईंको Payment Verify भयो। धन्यवाद।\n\n*तपाईंको Ebook:*\n${links}\n\nअब सुरु गर्ने बेला हो। दिनमा थोरै समय दिनुहोस्, निरन्तरताले नै नतिजा दिन्छ। तपाईंको अर्को सफलताको सुरुवात यहीँबाट हुन्छ।\n\nLink खुल्न वा Download हुन समस्या भए यहीँ लेख्नुहोस्।${SIG}`,
+  fu1: () => `नमस्ते,\n\nEbook को link ठीकसँग खुल्यो?\n\nआजै पहिलो अध्याय पढ्न सुरु गर्नुहोस्, सानो सुरुवातले ठूलो बाटो खोल्छ। कुनै समस्या भए यहीँ लेख्नुहोस्।${SIG}`,
+  fu2: s => `नमस्ते,\n\nEbook कस्तो लाग्यो? पढ्दै गर्दा केही काम लाग्यो भने १–२ लाइन Feedback दिनुहोस्, अरू विद्यार्थीलाई पनि सहयोग हुन्छ।${s.review ? `\n\nReview लेख्न: ${s.review}` : ""}${SIG}`,
+  payReminder: o => `नमस्ते,\n\nतपाईंको Order (${o.ref}) को Payment बाँकी देखिन्छ।\n\nतपाईंले छानेको Ebook तयार छ। आजै सुरु गर्नुभयो भने तयारी एक कदम अगाडि हुन्छ।\n\nPayment गरेपछि *Screenshot* यहीँ पठाउनुहोस्। केही सोध्नुपरे यहीँ लेख्नुहोस्।${SIG}`,
+  handoff: () => `तपाईंको प्रश्न हाम्रो टिमलाई पठाइयो। छिट्टै यहीँ जवाफ आउनेछ।${SIG}`,
+  nonText: () => `तपाईंको सन्देश प्राप्त भयो।\n\nकृपया लेखेर सोध्नुहोस्, वा Payment Screenshot (फोटो) पठाउनुहोस्।${SIG}`,
+  rateLimit: () => `तपाईंको सन्देश प्राप्त भयो। हाम्रो टिमले छिट्टै जवाफ दिनेछ।${SIG}`,
 };
 const FOLLOWUP_AFTER_MIN = { fu1: 30, fu2: 20 * 60 };   // delivery पछि (मिनेट)
 const REMIND_PAY_AFTER_MIN = 120;                         // Payment नगरेकालाई एकपटक reminder
@@ -108,6 +110,31 @@ function parseOrder(text) {
 }
 const itemsText = o => o.items.map((i, n) => `${n + 1}. [${i.id}] ${i.title}`).join("\n");
 
+/* ================= Business Knowledge (StudyNotes को तथ्यमा आधारित; AI ले नयाँ नीति बनाउँदैन) ================= */
+const KNOWLEDGE = [
+  { q: "Ebook कस्तो हुन्छ किताब पठाउनुहुन्छ Digital soft copy mobile computer", k: "digital soft copy pdf mobile desktop computer phone ebook hardcopy छापिएको कसरी पढ्ने", a: "सबै Ebook Digital (soft copy) हुन्। मोबाइल र कम्प्युटर दुवैमा पढ्न मिल्छ। छापिएको किताब पठाइँदैन।" },
+  { q: "Order कसरी गर्ने", k: "order kasari garne अर्डर किन्ने buy purchase website", a: "Order गर्न {origin} मा गएर Ebook छान्नुहोस्, अनि NSPAY बाट QR Scan गरी Payment गर्नुहोस्। Payment Screenshot यहीँ WhatsApp मा पठाउनुहोस्।" },
+  { q: "Payment पछि के हुन्छ", k: "payment pachi verify पछि screenshot पठाएपछि", a: "Payment Screenshot पाएपछि हामी Verify गर्छौं। सामान्यतया {delivery} भित्र Ebook को download link यहीँ WhatsApp मा पठाइन्छ।" },
+  { q: "Ebook कसरी download गर्ने link", k: "download kasari link kholne खोल्ने डाउनलोड", a: "Verify पछि पठाइएको link मा थिच्दा Download सुरु हुन्छ। Download भएपछि फाइल खोलेर मोबाइल वा कम्प्युटरमा पढ्न सकिन्छ।" },
+  { q: "Account बनाउनुपर्छ login", k: "account banaunu parcha banaunuparcha login signup register id password खाता", a: "Account वा Login बनाउनुपर्दैन। Order र Payment पछि Ebook यहीँ WhatsApp मा पठाइन्छ।" },
+  { q: "Ebook को भाषा कुन हो नेपाली English", k: "language bhasha भाषा nepali नेपाली english अंग्रेजी", a: "Ebook मुख्यतया नेपाली भाषामा छन्, कामसँग सम्बन्धित आवश्यक English शब्दहरू साथमा दिइएका छन्।" },
+  { q: "Bonus मिल्छ निःशुल्क Free Bonus Resources workbook", k: "bonus free workbook forms cv interview उपहार निःशुल्क", a: "हाम्रा Series Ebook मा Free Bonus Resources (जस्तै Practice Workbook, Forms Pack, CV/Interview Kit) समावेश हुन्छन्। कुन Ebook मा के-के छ भन्ने विवरण website मा हेर्नुहोस्: {origin}" },
+  { q: "यो Ebook पढेपछि job पक्का हुन्छ ग्यारेन्टी", k: "job guarantee ग्यारेन्टी जागिर काम पाइन्छ visa income आम्दानी paisa kamaune", a: "Ebook ले व्यावहारिक ज्ञान र तयारी दिन्छ। Job, Visa वा आम्दानीको ग्यारेन्टी भने दिइँदैन।" },
+  { q: "धेरै Ebook किन्दा छुट Combo discount", k: "combo discount chhut छुट bundle offer धेरै multiple", a: "३ वा बढी Ebook छान्दा Combo छुट पाइन्छ। छुट website को Cart मा देखिन्छ: {origin}" },
+  { q: "कुन Payment तरिका चल्छ eSewa Khalti", k: "esewa khalti fonepay banking mobile payment method तरिका", a: "eSewa, Khalti, Mobile Banking र Fonepay मार्फत QR Scan गरेर Payment गर्न मिल्छ।" },
+  { q: "Ebook किन किन्ने फाइदा के छ भविष्य career", k: "career future भविष्य करियर benefit value skill सीप सफल success", a: "सही ज्ञान र तयारीले अवसर पहिचान गर्न र त्यसमा टिक्न मद्दत गर्छ। यी Ebook ले कहाँबाट कसरी सुरु गर्ने भन्ने स्पष्ट बाटो देखाउँछन्, ताकि तपाईं आफ्नो समय र मेहनत सही दिशामा लगाउन सक्नुहुन्छ। परिणाम तपाईंको निरन्तरतामा निर्भर हुन्छ।" },
+  { q: "महँगो लाग्यो पछि लिउँला सोच्छु", k: "mahango महँगो pachi पछि sochchu सोच्छु later expensive costly", a: "एउटा सानो रकममा ज्ञान, समय र आत्मविश्वास तीनै कुरा बच्छ। ढिलो गर्दा अवसर पनि ढिलो पुग्छ। आजै सुरु गर्नुभयो भने अरूभन्दा एक कदम अगाडि हुनुहुन्छ।" },
+  { q: "Digital Ebook को फाइदा छापिएको किताबभन्दा", k: "digital benefit fayda फाइदा printed hardcopy किताब instant तुरुन्त search", a: "Digital Ebook तुरुन्त हात पर्छ, मोबाइलमै जहाँसुकै बोक्न र पढ्न मिल्छ, र छापिएको किताबभन्दा किफायती हुन्छ। भिडभाड वा पर्खाइ बिना, आफ्नै समयमा पढ्न सकिन्छ।" },
+  { q: "यो Ebook कसका लागि हो विद्यार्थी शुरुवाती", k: "kasko lagi कसका लागि student विद्यार्थी beginner शुरुवाती youth युवा who for suitable", a: "विद्यार्थी, युवा र नयाँ सुरु गर्दै गरेका सबैलाई ध्यानमा राखेर सरल नेपाली भाषामा, चरणबद्ध रूपमा लेखिएको हो। पहिले कहाँबाट सुरु गर्ने भन्ने स्पष्ट हुन्छ। तपाईंको लक्ष्य लेख्नुहोस्, सुहाउँदो Ebook सुझाउँछौं।" },
+  { q: "Ebook कसरी पढ्दा बढी फाइदा हुन्छ अध्ययन सुझाव", k: "kasari padhne पढ्ने tips सुझाव study routine नियमित daily दैनिक", a: "दिनमा थोरै भए पनि नियमित पढ्नुहोस्, पढेको कुरा तुरुन्त प्रयोग गर्नुहोस्, र Bonus Workbook/Forms अभ्यास गर्नुहोस्। निरन्तरताले नै परिणाम फरक पार्छ।" },
+  { q: "Payment पहिले गर्नुपर्छ Cash on delivery पछि तिर्ने", k: "cod cash delivery पछि तिर्ने advance पहिले tirne credit udharo उधारो", a: "Ebook Digital भएकाले Payment पहिले QR बाट गर्नुपर्छ। Screenshot Verify भएपछि मात्र download link पठाइन्छ।" },
+  { q: "गलत रकम तिरेँ बढी कम पैसा payment", k: "galat wrong amount रकम बढी कम extra less paid tireko", a: "कृपया Payment Screenshot र Order No यहीँ पठाउनुहोस्। हाम्रो टोलीले जाँचेर तपाईंलाई यहीँ जानकारी दिन्छ।" },
+  { q: "Order रद्द cancel गर्न मिल्छ", k: "cancel रद्द order batil बदर", a: "Payment गर्नुअघि Order रद्द गर्न मिल्छ, केही गर्नुपर्दैन। Payment र delivery पछि Digital Ebook फिर्ता हुँदैन (Refund नीति हेर्नुहोस्)। सहयोग चाहिए यहीँ लेख्नुहोस्।" },
+  { q: "फोनमा कुन App मा खोल्ने PDF reader", k: "app reader pdf kholne खोल्ने open phone mobile android iphone ios", a: "Ebook सामान्यतया PDF फाइल हो। मोबाइलमा Google Drive, Chrome वा कुनै पनि PDF Reader मा खोल्न सकिन्छ। नखुलेमा यहीँ लेख्नुहोस्, हामी सहयोग गर्छौं।" },
+  { q: "तपाईंहरू को हो StudyNotes के हो", k: "about studynotes हाम्रो बारे को हो who are you कम्पनी team", a: "StudyNotes नेपाली विद्यार्थी र युवाका लागि सरल नेपाली भाषामा तयार पारिएको Digital Ebook स्टोर हो। हाम्रो उद्देश्य तपाईंको समय र मेहनत सही दिशामा लगाउन मद्दत गर्नु हो।" },
+  { q: "कुन Ebook मेरो लागि सुहाउँछ छान्न सहयोग", k: "suhauchha सुहाउँछ choose chhanne छान्ने suggest सुझाव beginner शुरुवाती", a: "तपाईंको लक्ष्य के हो (जागिर, सीप, परीक्षा, व्यवसाय) र अहिले कुन चरणमा हुनुहुन्छ, यहीँ लेख्नुहोस्। हामी सुहाउँदो Ebook सुझाउँछौं। सबै विवरण: {origin}" },
+  { q: "भरोसा विश्वास साँचो हो नक्कली", k: "trust bharosa भरोसा विश्वास genuine real नक्कली sachho साँचो safe सुरक्षित", a: "हामी StudyNotes टोली हौं। Payment तपाईं आफैं QR बाट गर्नुहुन्छ, हामी Screenshot आफैं Verify गरेर मात्र Ebook पठाउँछौं। कुनै समस्या भए Support: studynotes.nasa@gmail.com वा यही WhatsApp।" },
+];
 /* ================= FAQ + Intent ================= */
 const norm = s => esc(s).toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 const has = (t, words) => words.some(w => t.includes(w));
@@ -120,14 +147,15 @@ function intent(t) {
   if (has(n, ["replacement", "replace", "badal", "बदल", "galat ebook", "wrong ebook", "corrupt", "damaged", "incomplete", "बिग्रे", "bigriyo", "bigreko", "गलत ebook", "गलत इबुक"])) return "replace";
   if (has(n, ["download vayena", "download bhayena", "download hudaina", "download भएन", "डाउनलोड भएन", "link kaam", "link khuldaina", "file khuldaina", "खुल्दैन", "kholna sakina", "ebook paina", "ebook ayena", "ebook aayena", "ayena", "aayena", "आएन", "आएको छैन", "पुगेन", "पाइनँ", "paina", "not received", "didnt receive", "did not receive", "not working", "kaam gardaina", "काम गर्दैन"])) return "problem";
   if (has(n, ["support", "contact", "sampark", "सम्पर्क", "email", "gmail", "helpline", "phone number", "number dinu", "नम्बर दिनु", "help"])) return "support";
+  if (has(n, ["kina kinnu", "kina kine", "किन किन्ने", "किन किन्नु", "किन लिने", "worth", "fayda", "फाइदा", "recommend", "kun ramro", "कुन राम्रो", "mero lagi", "मेरो लागि", "kina chahincha", "किन चाहिन्छ", "kina parcha", "किन पर्छ", "why buy", "why should"])) return "why";
   if (has(n, ["delivery", "kahile", "कहिले", "कति समय", "kati bela", "kati time", "कति बेर", "कति मिनेट", "when will", "kati minute", "kati din"])) return "delivery";
   if (has(n, ["how to pay", "kasari pay", "payment kasari", "कसरी तिर्ने", "कसरी payment", "esewa", "khalti", "fonepay", "qr", "भुक्तानी कसरी", "payment garne", "kasari tirne"])) return "pay";
   if (has(n, ["price", "rate", "mulya", "मूल्य", "दाम", "कति पर्छ", "kati parcha", "kati paryo", "kati ho", "kati rupiya", "kati paisa", "कति रुपैयाँ", "कति रुपैया"])) return "price";
   if (has(n, ["list", "kun kun", "के के", "which ebook", "available", "catalog", "कुन कुन", "ebooks"])) return "list";
   return null;
 }
-function faqMatch(t, site) {
-  const items = ((site.faq && site.faq.items) || []).filter(x => x.visible !== false && x.q && x.a);
+function faqMatch(t, site, S) {
+  const items = [...((site.faq && site.faq.items) || []).filter(x => x.visible !== false && x.q && x.a), ...KNOWLEDGE.map(x => ({ ...x, std: 1 }))];
   const qt = new Set(norm(t).split(" ").filter(w => w.length > 2)); if (!qt.size) return null;
   let best = null, bs = 0;
   for (const f of items) {
@@ -136,27 +164,28 @@ function faqMatch(t, site) {
     const sc = hit / Math.max(2, Math.min(qt.size, ft.size));
     if (hit >= 2 && sc > bs) { bs = sc; best = f; }
   }
-  return best && bs >= 0.5 ? fillSite(best.a, site) : null;
+  return best && bs >= 0.5 ? (best.std ? best.a.replace(/\{delivery\}/g, (S && S.delivery) || "३–५ मिनेट").replace(/\{origin\}/g, (S && S.origin) || "") : fillSite(best.a, site)) : null;
 }
 function answerIntent(it, cat, s) {
   const ps = cat.products.filter(p => p.status === "published" && p.availability !== "soldout");
   const list = ps.map(p => `• [${p.id}] ${p.short || p.title}`).join("\n");
-  if (it === "hi") return `नमस्ते! StudyNotes मा स्वागत छ 🙏\n\nहाम्रा Ebooks:\n${list}\n\nEbook को नाम/ID लेखेर मूल्य सोध्न सक्नुहुन्छ, वा ${s.origin} बाट सिधै order गर्नुहोस्।`;
-  if (it === "refund") return `Refund नीति 📄\nसबै Digital Ebook खरिद delivery भएपछि वा access गरेपछि अन्तिम हुन्छ र पैसा फिर्ता (refund) हुँदैन।\nPayment वा delivery मा कुनै समस्या भए यहीँ लेख्नुहोस् — हामी सहयोग गर्छौं। 🙏`;
-  if (it === "replace") return `Replacement नीति 📄\nयदि तपाईंले बिग्रेको (corrupted), अपूर्ण (incomplete), क्षतिग्रस्त (damaged) वा गलत Ebook पाउनुभयो भने, जाँच (verification) पछि हामी कुनै अतिरिक्त शुल्क बिना सही/नयाँ copy पठाइदिन्छौं। 🙏\nकृपया समस्या के हो र Order Ref यहीँ लेख्नुहोस्।`;
-  if (it === "problem") return `माफ गर्नुहोला 🙏 कृपया यी दुई कुरा यहीँ लेख्नुहोस्:\n1) Order Ref (जस्तै WA-2026…) वा नाम\n2) के समस्या आयो (link नखुलेको / Ebook नआएको / गलत वा बिग्रेको फाइल)\nहामी जाँच गरी तुरुन्तै सहयोग गर्छौं।`;
-  if (it === "support") return `Customer Support 📞\n🌐 ${s.origin}/\n✉️ studynotes.nasa@gmail.com\n💬 WhatsApp: +977 9707509818 (यही नम्बर)\n\nPayment, Order वा Ebook delivery सम्बन्धी जे समस्या भए पनि यहीँ लेख्नुहोस् — हामी सहयोग गर्न तयार छौं। 🙏`;
-  if (it === "thanks") return `धन्यवाद! 🙏 अरू केही चाहिएमा यहीँ लेख्नुहोस्।`;
-  if (it === "list") return `उपलब्ध Ebooks:\n${list}\n\nपूरा विवरण: ${s.origin}`;
-  if (it === "price") return `हाम्रा Ebooks को आजको मूल्य:\n${ps.map(p => `• [${p.id}] ${p.short || p.title} — रु. ${priceOf(p)}${p.offerActive && p.regularPrice > priceOf(p) ? ` (Regular रु. ${p.regularPrice})` : ""}`).join("\n")}\n\nOrder: ${s.origin}`;
-  if (it === "delivery") return `Payment verify भएपछि ${s.delivery} भित्र Ebook यहीँ WhatsApp मा पठाइन्छ। 📲`;
-  if (it === "pay") return `Payment गर्ने तरिका:\n1) ${s.origin} मा Ebook छानेर "NSPAY" थिच्नुहोस्\n2) QR Scan गरी (eSewa/Khalti/Mobile Banking/Fonepay) रकम तिर्नुहोस्\n3) Payment Screenshot यहीँ पठाउनुहोस्\nVerify पछि ${s.delivery} भित्र Ebook आइपुग्छ।`;
+  if (it === "hi") return `नमस्ते, StudyNotes मा स्वागत छ।\nतपाईंको सपना र लक्ष्यतर्फको पहिलो कदममा हामी साथ दिन्छौं।\n\n*हाम्रा Ebooks:*\n${list}\n\nतपाईंको लक्ष्य के हो (जागिर, सीप, परीक्षा, व्यवसाय)? लेख्नुहोस्, सुहाउँदो Ebook सुझाउँछौं। वा ${s.origin} बाट हेर्नुहोस्।`;
+  if (it === "refund") return `*Refund नीति*\nसबै Digital Ebook खरिद delivery भएपछि वा access गरेपछि अन्तिम हुन्छ र पैसा फिर्ता (refund) हुँदैन।\n\nPayment वा delivery मा कुनै समस्या भए यहीँ लेख्नुहोस्, हामी सहयोग गर्छौं।`;
+  if (it === "replace") return `*Replacement नीति*\nबिग्रेको (corrupted), अपूर्ण (incomplete), क्षतिग्रस्त (damaged) वा गलत Ebook पाउनुभयो भने, जाँच (verification) पछि हामी कुनै अतिरिक्त शुल्क बिना सही वा नयाँ copy पठाइदिन्छौं।\n\nकृपया Order No र समस्या यहीँ लेख्नुहोस्।`;
+  if (it === "problem") return `माफ गर्नुहोला, समस्या बुझियो।\n\nकृपया यी दुई कुरा यहीँ लेख्नुहोस्:\n1. Order No (जस्तै WA-2026…) वा नाम\n2. समस्या के हो (link नखुलेको / Ebook नआएको / गलत वा बिग्रेको फाइल)\n\nहामी जाँच गरेर सहयोग गर्छौं।`;
+  if (it === "support") return `*Customer Support*\nWebsite: ${s.origin}/\nEmail: studynotes.nasa@gmail.com\nWhatsApp: +977 9707509818 (यही नम्बर)\n\nPayment, Order वा Ebook delivery सम्बन्धी समस्या यहीँ लेख्नुहोस्।`;
+  if (it === "why") return `*किन StudyNotes?*\nजागिर, सीप, परीक्षा वा व्यवसाय, हरेक सपनाको पछाडि सही तयारी चाहिन्छ। हाम्रा Ebook नेपालका विद्यार्थी र युवालाई ध्यानमा राखेर सरल नेपाली भाषामा, चरणबद्ध रूपमा लेखिएका छन्।\n\n• कहाँबाट सुरु गर्ने भन्ने स्पष्ट हुन्छ\n• समय र खर्च दुवै बच्छ\n• मोबाइलमै, जहाँ पनि पढ्न मिल्छ\n\nपरिणाम तपाईंको मेहनतमा निर्भर हुन्छ, तर सही मार्गदर्शनले बाटो सजिलो बनाउँछ। तपाईंको लक्ष्य के हो? लेख्नुहोस्, सुहाउँदो Ebook सुझाउँछौं।`;
+  if (it === "thanks") return `धन्यवाद। तपाईंको लक्ष्यतर्फको यात्रामा शुभकामना। अरू केही चाहिएमा यहीँ लेख्नुहोस्।`;
+  if (it === "list") return `*उपलब्ध Ebooks:*\n${list}\n\nपूरा विवरण: ${s.origin}`;
+  if (it === "price") return `*आजको मूल्य:*\n${ps.map(p => `• [${p.id}] ${p.short || p.title} — रु. ${priceOf(p)}${p.offerActive && p.regularPrice > priceOf(p) ? ` (Regular रु. ${p.regularPrice})` : ""}`).join("\n")}\n\nएउटा किताबको मूल्यमा तपाईंले भविष्यका लागि ज्ञान र आत्मविश्वास पाउनुहुन्छ। Order गर्न: ${s.origin}`;
+  if (it === "delivery") return `Payment Verify भएपछि सामान्यतया ${s.delivery} भित्र Ebook यहीँ WhatsApp मा पठाइन्छ।`;
+  if (it === "pay") return `*Payment गर्ने तरिका:*\n1. ${s.origin} मा Ebook छानेर NSPAY थिच्नुहोस्।\n2. QR Scan गरेर (eSewa, Khalti, Mobile Banking, Fonepay) रकम तिर्नुहोस्।\n3. Payment Screenshot यहीँ पठाउनुहोस्।\n\nVerify पछि सामान्यतया ${s.delivery} भित्र Ebook आइपुग्छ।`;
 }
 async function aiAnswer(env, text, cat, s) {
   if (!env.AI) return null;
   const facts = cat.products.filter(p => p.status === "published").map(p => `[${p.id}] ${p.title} | रु.${priceOf(p)} (regular ${p.regularPrice}) | ${p.pages || "?"} pages | ${p.summary || p.short || ""}`.slice(0, 260)).join("\n");
-  const faqs = ((cat.site.faq && cat.site.faq.items) || []).filter(x => x.visible !== false).map(x => `Q: ${x.q}\nA: ${fillSite(x.a, cat.site)}`).join("\n").slice(0, 3500);
-  const sys = `You are the WhatsApp assistant of ${env.STORE_NAME || "StudyNotes"}, a Nepali ebook store. Answer ONLY from the facts below. Reply in the customer's language/script (Nepali Devanagari, romanized Nepali, or English), max 2 short lines, friendly. Never invent prices, discounts, links or policies. STORE POLICY (exact): Refund — all digital ebook purchases are final and non-refundable once delivered or accessed; for payment or delivery issues the customer should contact support. Replacement — if a customer receives a damaged, corrupted, incomplete or incorrect ebook, StudyNotes provides a corrected or replacement copy at no extra cost after verification. Support — website ${s.origin}/ , email studynotes.nasa@gmail.com , WhatsApp +977 9707509818 (this number). Delivery after payment verification: ${s.delivery}. Payment = scan QR on ${s.origin}, then send screenshot here; owner verifies manually. If the answer is not in the facts, or the customer is angry/complaining/asks for refund or custom deal, reply with exactly: HANDOFF\n\nPRODUCTS:\n${facts}\n\nFAQ:\n${faqs}`;
+  const faqs = ((cat.site.faq && cat.site.faq.items) || []).filter(x => x.visible !== false).map(x => `Q: ${x.q}\nA: ${fillSite(x.a, cat.site)}`).concat(KNOWLEDGE.map(x => `Q: ${x.q}\nA: ${x.a.replace(/\{delivery\}/g, s.delivery).replace(/\{origin\}/g, s.origin)}`)).join("\n").slice(0, 5000);
+  const sys = `You are the WhatsApp assistant of ${env.STORE_NAME || "StudyNotes"}, a Nepali ebook store. Answer ONLY from the facts below. Reply in the customer's language/script (Nepali Devanagari, romanized Nepali, or English), max 4 short lines, simple standard format, written like a real friendly human team member (natural spoken Nepali, no robotic or textbook phrases, never mention being an AI or bot), warm, respectful and motivating (explain the value of the ebook, how it helps preparation and confidence, inspire the customer to start today, picture their future and career, and end with a gentle question or next step) but never pushy, never exaggerated, and NEVER promise a job, visa, income or result. Always answer the customer's actual question first, then add one motivating line; never make the customer feel they are being sold to. Never invent prices, discounts, links or policies. STORE POLICY (exact): Refund — all digital ebook purchases are final and non-refundable once delivered or accessed; for payment or delivery issues the customer should contact support. Replacement — if a customer receives a damaged, corrupted, incomplete or incorrect ebook, StudyNotes provides a corrected or replacement copy at no extra cost after verification. Support — website ${s.origin}/ , email studynotes.nasa@gmail.com , WhatsApp +977 9707509818 (this number). Delivery after payment verification: ${s.delivery}. Payment = scan QR on ${s.origin}, then send screenshot here; owner verifies manually. If the answer is not in the facts, or the customer is angry/complaining/asks for refund or custom deal, reply with exactly: HANDOFF\n\nPRODUCTS:\n${facts}\n\nFAQ:\n${faqs}`;
   try {
     const r = await env.AI.run(env.AI_MODEL || "@cf/meta/llama-3.1-8b-instruct", { messages: [{ role: "system", content: sys }, { role: "user", content: text.slice(0, 500) }], max_tokens: 160 });
     const out = esc(r && (r.response || r.result || "")).trim();
@@ -171,7 +200,7 @@ function normLink(l) {
   return m ? `https://drive.usercontent.google.com/download?id=${m[1]}&export=download&confirm=t` : String(l);
 }
 async function resolveLinks(env, order) {
-  const lines = [], missing = [], seen = new Set(), add = (label, l) => { if (!seen.has(l)) { seen.add(l); lines.push(`📘 ${label}\n${l}`); } };
+  const lines = [], missing = [], seen = new Set(), add = (label, l) => { if (!seen.has(l)) { seen.add(l); lines.push(`*${label}*\n${l}`); } };
   for (const it of order.items) {
     const own = await env.BOT.get("link:" + it.id);
     if (own) { add(it.title, own); continue; }
@@ -202,7 +231,7 @@ async function onMessage(env, m, profileName) {
   const cat = await catalog(env), S = siteBits(env, cat);
   const type = m.type; const text = type === "text" ? (m.text && m.text.body) || "" : (m[type] && m[type].caption) || "";
   const paused = ps.paused_until && ps.paused_until > now();
-  const reply = async t => { if (paused) return; if (ps.n >= MAX_BOT_REPLIES_PER_DAY) { if (ps.n === MAX_BOT_REPLIES_PER_DAY) { ps.n++; await waText(env, phone, MSG.rateLimit()); } return; } ps.n++; await waText(env, phone, t); };
+  const reply = async t => { if (paused) return; if (ps.n >= MAX_BOT_REPLIES_PER_DAY) { if (ps.n === MAX_BOT_REPLIES_PER_DAY) { ps.n++; await waText(env, phone, MSG.rateLimit()); } return; } ps.n++; await waText(env, phone, /StudyNotes Team/.test(t) ? t : t + SIG); };
   const mirror = (env.TG_MIRROR || "handoff") === "all";
   const who = `${ps.name || "Customer"} (${disp(phone)})`;
   const save = () => putJ(env, "p:" + phone, ps);
@@ -217,7 +246,7 @@ async function onMessage(env, m, profileName) {
       if (order.kind === "paid") await reply(MSG.paidAskShot(order, S));
       else {
         let sent = false;
-        try { const payload = await getQr(env); if (payload) { await reply(MSG.directPay(order, S)); if (!paused) await waImage(env, phone, "https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=20&data=" + encodeURIComponent(payload), `रु. ${fm(order.total)} • ${order.ref}`); sent = true; } } catch (err) { await tgOwner(env, `⚠️ QR load नभयो: ${String(err).slice(0, 220)}`).catch(() => {}); }
+        try { const payload = await getQr(env); if (payload) { await reply(MSG.directPay(order, S)); if (!paused) await waImage(env, phone, "https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=20&data=" + encodeURIComponent(payload), `Order No: ${order.ref} | रकम: रु. ${fm(order.total)}`); sent = true; } } catch (err) { await tgOwner(env, `⚠️ QR load नभयो: ${String(err).slice(0, 220)}`).catch(() => {}); }
         if (!sent) await reply(MSG.directPayNoQr(order, S));
       }
       return save();
@@ -226,9 +255,9 @@ async function onMessage(env, m, profileName) {
     if (it) { await reply(answerIntent(it, cat, S)); if (["refund", "replace", "problem"].includes(it)) await tgOwner(env, `⚠️ Customer समस्या/माग (${it})\n👤 ${who}\n💬 ${text.slice(0, 300)}\n\nReply: /reply ${phone} <message>`).catch(() => {}); if (mirror) await tgOwner(env, `💬 ${who}: ${text}`); return save(); }
     const open = ps.open ? await getJ(env, "o:" + ps.open) : null;
     if (open && ["awaiting_shot", "awaiting_payment"].includes(open.status) && /(payment|paid|gare|gariyo|garyo|done|pathaye|भुक्तानी|गरें|गरेँ|गरेको)/i.test(text)) {
-      await reply(`धन्यवाद 🙏 कृपया Payment को *Screenshot* यहीँ पठाइदिनुहोस् — त्यसपछि हामी तुरुन्तै verify गर्छौं।`); await tgOwner(env, `💬 ${who}: ${text}`); return save();
+      await reply(`धन्यवाद।\n\nकृपया Payment को *Screenshot* यहीँ पठाउनुहोस्। त्यसपछि हामी Verify गर्छौं।`); await tgOwner(env, `💬 ${who}: ${text}`); return save();
     }
-    const f = faqMatch(text, cat.site); if (f) { await reply(f); if (mirror) await tgOwner(env, `💬 ${who}: ${text}\n🤖 ${f.slice(0, 200)}`); return save(); }
+    const f = faqMatch(text, cat.site, S); if (f) { await reply(f); if (mirror) await tgOwner(env, `💬 ${who}: ${text}\n🤖 ${f.slice(0, 200)}`); return save(); }
     const ai = await aiAnswer(env, text, cat, S);
     if (ai) { await reply(ai); if (mirror) await tgOwner(env, `💬 ${who}: ${text}\n🤖 ${ai.slice(0, 200)}`); return save(); }
     await reply(MSG.handoff()); await tgOwner(env, `🙋 बोटले जवाफ दिन सकेन — तपाईंले reply गर्नुपर्छ\n👤 ${who}\n💬 ${text}\n\nReply: /reply ${phone} <message>`); return save();
