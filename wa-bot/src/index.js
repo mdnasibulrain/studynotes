@@ -8,29 +8,31 @@ const DAY = 86400000, WINDOW_MS = 23.5 * 3600000;
 
 /* ================= संदेशहरू (यहीँबाट सम्पादन गर्न सकिन्छ) ================= */
 const SIG = "\n\n— StudyNotes Team 📚";
-const hi = n => `नमस्ते${n ? " " + n + " जी" : ""} 🙏`;
+const hi = n => `नमस्ते${n ? " " + n + " जी" : ""} 💖`;
 const pick = a => a[Math.floor(Math.random() * a.length)];
-const nudge = () => pick(["🌱 आजको सानो लगानी, भोलिको ठूलो तयारी!", "🚀 राम्रो सुरुवात भयो, अब बाटो सजिलो हुन्छ।", "✨ आफ्नै भविष्यका लागि राम्रो निर्णय लिनुभयो।", "🎯 लक्ष्यतिर अर्को कदम चालियो, शुभकामना!"]);
+const nudge = () => pick(["📦 आजको सानो लगानी, भोलिको राम्रो तयारी। 🌱", "🚀 राम्रो सुरुवात भयो, अब बाटो सजिलो हुन्छ। ✨", "🎯 लक्ष्यतिर अर्को कदम चालियो, हार्दिक शुभकामना! 🌟", "📘 आफ्नै भविष्यका लागि राम्रो निर्णय लिनुभयो। 💪"]);
+const amt = o => (o.total ? fm(o.total) : "-");
 const MSG = {
-  paidAskShot: (o, s) => `${hi(o.name)}\n\nतपाईंको order आइपुग्यो 🎉\n\n🧾 *Order No:* ${o.ref}\n📘 *Ebook:*\n${o.itemsText}\n💰 *रकम:* रु. ${o.total ? fm(o.total) : "-"}\n\n📸 Payment गरिसक्नुभयो भने त्यसको *Screenshot* यहीँ पठाइदिनुस् है।\n⏱️ हामीले हेरेपछि सामान्यतया ${s.delivery} मै Ebook यहीँ आइपुग्छ।\n\n${nudge()}${SIG}`,
-  directPay: (o, s) => `${hi(o.name)}\n\nतपाईंको order आइपुग्यो 🎉\n\n🧾 *Order No:* ${o.ref}\n📘 *Ebook:*\n${o.itemsText}\n💰 *तिर्नुपर्ने रकम:* रु. ${o.total ? fm(o.total) : "-"}\n\n👇 तलको QR स्क्यान गरेर (eSewa, Khalti, Mobile Banking, Fonepay) यही रकम तिरिदिनुस्।\n📸 तिरेपछि *Screenshot* यहीँ पठाइदिनुस् है।\n⏱️ हामीले हेरेपछि सामान्यतया ${s.delivery} मै Ebook यहीँ आइपुग्छ।\n\n${nudge()}${SIG}`,
-  directPayNoQr: (o, s) => `${hi(o.name)}\n\nतपाईंको order आइपुग्यो 🎉\n\n🧾 *Order No:* ${o.ref}\n💰 *रकम:* रु. ${o.total ? fm(o.total) : "-"}\n\n💳 Payment गर्न ${s.origin} मा गएर NSPAY बाट QR स्क्यान गर्नुस्।\n📸 तिरेपछि *Screenshot* यहीँ पठाइदिनुस् है।${SIG}`,
-  gotShot: s => `📸 Screenshot आइपुग्यो, धन्यवाद! 🙏\n\n🔍 हामी अहिले हेर्दै छौं।\n⏱️ सामान्यतया ${s.delivery} मै तपाईंको Ebook यहीँ आइपुग्छ।\n\n📘 अलिकति पर्खिनुस् है, छिट्टै आउँछ!${SIG}`,
-  shotNoOrder: () => `📸 Screenshot आइपुग्यो, तर कुन Ebook को Payment हो भन्ने चिन्न सकेनौं।\n\n✍️ Ebook को नाम वा ID (जस्तै SN001CS) यहीँ लेखिदिनुस् न, हामी तुरुन्तै मिलाइदिन्छौं।${SIG}`,
-  rejected: () => `🙏 नमस्ते,\n\nतपाईंको Payment हामीले अहिले मिलाउन सकेनौं।\n\n📸 *रकम, मिति र Transaction ID* राम्ररी देखिने Screenshot फेरि पठाइदिनुस् न।\n💬 केही समस्या भए यहीँ लेख्नुस्, हामी मद्दत गर्छौं।${SIG}`,
-  delivered: (o, links) => `${hi(o.name)}\n\n🎉 बधाई छ! तपाईंको Payment मिल्यो ✅ Ebook तयार छ 👇\n\n${links}\n\n📖 Link थिचेर Download गर्नुस् र मोबाइल वा कम्प्युटरमा खोल्नुस्। दिनमा थोरै समय निकालेर नियमित पढ्नुस् है।\n\n🌟 आजको सानो कदम, भोलिको ठूलो फरक। तपाईंको यात्रा आजैबाट सुरु!\n\n💬 Link नखुले यहीँ लेख्नुस्, तुरुन्तै मद्दत गर्छौं।${SIG}`,
-  resend: (o, links) => `${hi(o.name)}\n\n🔁 ल, Ebook को Link फेरि पठाइदिएँ:\n\n📘 *तपाईंको Ebook:*\n${links}\n\n📥 Link थिच्नासाथ Download सुरु हुन्छ।\n💬 अझै नखुले यहीँ लेख्नुस् (फोन वा Browser को नाम सहित), हामी हेरिदिन्छौं।${SIG}`,
-  stillVerifying: s => `🔍 तपाईंको Screenshot हामीले पाइसकेका छौं, अहिले हेर्दै छौं।\n\n⏱️ सामान्यतया ${s.delivery} मै Ebook यहीँ आइपुग्छ। अलि ढिलो भए पनि पक्कै पठाउँछौं, चिन्ता नलिनुस् 🙏${SIG}`,
-  needPay: o => `📌 तपाईंको order (${o.ref}) को Payment Screenshot अझै आइपुगेको छैन।\n\n📸 तिरिसक्नुभयो भने *Screenshot* यहीँ पठाइदिनुस्, हामी तुरुन्तै हेर्छौं।\n💬 तिर्दा केही समस्या भयो भने यहीँ लेख्नुस्।${SIG}`,
-  fu1: () => `📘 नमस्ते,\n\nEbook को link ठीकसँग खुल्यो नि?\n\n🌅 आजै पहिलो अध्याय पढ्न सुरु गर्नुस्, सानो सुरुवातले नै ठूलो बाटो खोल्छ।\n💬 केही समस्या भए यहीँ लेख्नुस्।${SIG}`,
-  fu2: s => `⭐ नमस्ते,\n\nEbook कस्तो लाग्यो? काम लाग्यो भने १–२ लाइन Feedback दिनुस् न, तपाईंको शब्दले अरू विद्यार्थीलाई पनि बाटो देखाउँछ 🙏${s.review ? `\n\n📝 Review लेख्न: ${s.review}` : ""}${SIG}`,
-  payReminder: o => `⏳ नमस्ते,\n\nतपाईंको order (${o.ref}) को Payment अझै बाँकी जस्तो छ।\n\n📘 तपाईंले छानेको Ebook तयार छ। आजै सुरु गर्नुभयो भने तयारी एक कदम अगाडि हुन्छ 🚀\n\n📸 तिरेपछि *Screenshot* यहीँ पठाइदिनुस्।\n💬 केही सोध्नु छ भने यहीँ लेख्नुस्।${SIG}`,
-  handoff: () => `🙏 तपाईंको प्रश्न हाम्रो टिमलाई पठाइयो।\n\n⏱️ छिट्टै यहीँ जवाफ आउँछ। यसबीच थप कुरा भए यहीँ लेख्न सक्नुहुन्छ।${SIG}`,
-  angry: () => `🙏 तपाईंलाई असुविधा भएकोमा माफी चाहन्छौं।\n\n💬 तपाईंको कुरा हाम्रो टिमले आफैं हेर्छ र यहीँ छिट्टै सम्पर्क गर्छ।\n📝 *Order No* र के समस्या भयो, यहीँ लेखिदिनुस् न।${SIG}`,
-  nonText: () => `📎 तपाईंको सन्देश आइपुग्यो।\n\n✍️ केही सोध्नुपर्‍यो भने लेखेर पठाइदिनुस्, वा 📸 Payment को Screenshot (फोटो) पठाउनुस्।${SIG}`,
-  rateLimit: () => `🙏 तपाईंको सन्देश आइपुग्यो। हाम्रो टिमले छिट्टै यहीँ जवाफ दिन्छ।${SIG}`,
-  askShot: () => `🙏 धन्यवाद!\n\n📸 Payment को *Screenshot* यहीँ पठाइदिनुस् है। त्यसपछि हामी तुरुन्तै हेर्छौं।${SIG}`,
+  paidAskShot: (o, s) => `${hi(o.name)}\n\nतपाईंको order (${o.ref}) प्राप्त भयो ✅\n${o.itemsText}\n💰 रकम: *रु. ${amt(o)}*\n\n📸 Payment गरिसक्नुभएको भए *Screenshot* यहीँ पठाउनुहोस् — verify गरेर ${s.delivery} भित्र Ebook पठाइन्छ।\n\n${nudge()}${SIG}`,
+  directPay: (o, s) => `${hi(o.name)}\n\nतपाईंको order (${o.ref}) प्राप्त भयो ✅\n${o.itemsText}\n💰 तिर्नुपर्ने रकम: *रु. ${amt(o)}*\n\n👇 तलको QR Scan गरेर (eSewa, Khalti, Mobile Banking, Fonepay आदि) *ठ्याक्कै यही रकम* तिर्नुहोस्।\nPayment पछि *Screenshot* यहीँ पठाउनुहोस् — verify गरेर ${s.delivery} भित्र Ebook पठाइन्छ।\n\n${nudge()}`,
+  directPayNoQr: (o, s) => `${hi(o.name)}\n\nतपाईंको order (${o.ref}) प्राप्त भयो ✅\n${o.itemsText}\n💰 तिर्नुपर्ने रकम: *रु. ${amt(o)}*\n\n💳 ${s.origin} मा गएर NSPAY बाट QR Scan गरी Payment गर्नुहोस्।\n📸 Payment पछि *Screenshot* यहीँ पठाउनुहोस् — verify गरेर ${s.delivery} भित्र Ebook पठाइन्छ।\n\n${nudge()}${SIG}`,
+  gotShot: s => `📸 Screenshot प्राप्त भयो ✅\nहामी अहिले verify गर्दैछौं — सामान्यतया ${s.delivery} भित्र Ebook यहीँ WhatsApp मा पठाइन्छ।\n\n🌟 आजको सानो कदम, भोलिको ठूलो फरक। तपाईंको सफलताको यात्रा आजैबाट सुरु हुन्छ!${SIG}`,
+  shotNoOrder: () => `📸 Screenshot प्राप्त भयो, तर कुन Ebook को Payment हो पहिचान गर्न सकिएन।\n\n✍️ कृपया Ebook को नाम वा ID (जस्तै SN001CS) यहीँ लेख्नुहोस्, हामी तुरुन्तै मिलाइदिन्छौं। 🙏${SIG}`,
+  rejected: () => `🙏 नमस्ते,\n\nतपाईंको Payment अहिले verify हुन सकेन।\n\n📸 *रकम, मिति र Transaction ID* स्पष्ट देखिने Screenshot फेरि पठाइदिनुहोस्।\n💬 केही अप्ठ्यारो भए यहीँ लेख्नुहोस्, हामी सहयोग गर्छौं।${SIG}`,
+  delivered: (o, links) => `${hi(o.name)}\n\n🎉 बधाई छ! तपाईंको Payment Verify भयो ✅\n\n📘 *तपाईंको Ebook:*\n${links}\n\n📖 *सुरु गर्ने तरिका*\n1️⃣ माथिको Link थिचेर Download गर्नुहोस्\n2️⃣ मोबाइल वा कम्प्युटरमा खोल्नुहोस्\n3️⃣ दिनमा थोरै समय दिएर नियमित पढ्नुहोस्\n\n🌅 आजै पहिलो अध्याय पढ्न सुरु गर्नुहोस् — 🎯 सही सीप र तयारीले आगामी अवसरहरूका लागि आत्मविश्वास बढाउन ठूलो मद्दत गर्छ।\n\n💬 Link नखुले यहीँ लेख्नुहोस्, तुरुन्तै सहयोग गर्छौं।${SIG}`,
+  resend: (o, links) => `${hi(o.name)}\n\n🔁 तपाईंको Ebook को Link फेरि पठाउँदैछौं:\n\n📘 *तपाईंको Ebook:*\n${links}\n\n📥 Link थिच्नासाथ Download सुरु हुन्छ।\n💬 अझै नखुले यहीँ लेख्नुहोस् (फोन वा Browser को नाम सहित), हामी तुरुन्तै सहयोग गर्छौं।${SIG}`,
+  stillVerifying: s => `🔍 तपाईंको Screenshot प्राप्त भइसकेको छ — अहिले verify हुँदैछ।\n\n⏱️ सामान्यतया ${s.delivery} भित्र Ebook यहीँ आइपुग्छ। अलि ढिलो भए पनि अवश्य पठाइन्छ, चिन्ता नलिनुहोस् 🙏${SIG}`,
+  needPay: o => `📌 तपाईंको order (${o.ref}) को Payment Screenshot अझै प्राप्त भएको छैन।\n\n📸 Payment गरिसक्नुभएको भए *Screenshot* यहीँ पठाउनुहोस्, हामी तुरुन्तै verify गर्छौं।\n💬 Payment गर्दा केही समस्या भए यहीँ लेख्नुहोस्।${SIG}`,
+  fu1: () => `नमस्ते, 📘 Ebook लिंक राम्ररी खुल्यो? Download/पढ्न केही समस्या भए यहीँ लेख्नुहोस्, हामी तुरुन्तै सहयोग गर्छौं।\n\n🌟 आजको सानो कदम, भोलिको ठूलो फरक — सानो सुरुवातले नै ठूलो बाटो खोल्छ। 🎯${SIG}`,
+  fu2: s => `⭐ नमस्ते,\n\nEbook कस्तो लाग्यो? काम लाग्यो भने १–२ लाइन Feedback दिनुहोस् — तपाईंको शब्दले अरू विद्यार्थीलाई पनि बाटो देखाउँछ। 🙏${s.review ? `\n\n📝 Review लेख्न: ${s.review}` : ""}${SIG}`,
+  payReminder: o => `⏳ नमस्ते,\n\nतपाईंको order (${o.ref}) को Payment बाँकी देखिन्छ।\n\n📘 तपाईंले छानेको Ebook तयार छ। आजै सुरु गर्नुभयो भने तयारी एक कदम अगाडि हुन्छ 🚀\n\n📸 Payment गरेपछि *Screenshot* यहीँ पठाउनुहोस्।\n💬 केही सोध्नुपरे यहीँ लेख्नुहोस्।${SIG}`,
+  handoff: () => `🙏 तपाईंको प्रश्न हाम्रो टिमलाई पठाइयो।\n\n⏱️ छिट्टै यहीँ जवाफ आउनेछ। यसबीच थप जानकारी भए यहीँ लेख्न सक्नुहुन्छ।${SIG}`,
+  angry: () => `🙏 तपाईंलाई असुविधा भएकोमा हामी क्षमा चाहन्छौं।\n\n💬 तपाईंको कुरा हाम्रो टिमले ध्यानपूर्वक हेरेर यहीँ छिट्टै सम्पर्क गर्नेछ।\n📝 कृपया *Order No* र समस्या यहीँ लेख्नुहोस्।${SIG}`,
+  nonText: () => `📎 तपाईंको सन्देश प्राप्त भयो।\n\n✍️ केही सोध्नुपरे लेखेर पठाउनुहोस्, वा 📸 Payment Screenshot (फोटो) पठाउनुहोस्।${SIG}`,
+  rateLimit: () => `🙏 तपाईंको सन्देश प्राप्त भयो। हाम्रो टिमले छिट्टै यहीँ जवाफ दिनेछ।${SIG}`,
+  askShot: () => `🙏 धन्यवाद!\n\n📸 Payment को *Screenshot* यहीँ पठाउनुहोस्। त्यसपछि हामी तुरुन्तै verify गर्छौं।${SIG}`,
 };
+const QR_CAP = "💳 Payment QR\neSewa • Khalti • Mobile Banking • Fonepay\n📸 तिरेपछि Screenshot यहीँ पठाइदिनुस्।";
 const FOLLOWUP_AFTER_MIN = { fu1: 30, fu2: 12 * 60 };   // delivery पछि (मिनेट)
 const REMIND_PAY_AFTER_MIN = 120;                         // Payment नगरेकालाई एकपटक reminder
 const MAX_BOT_REPLIES_PER_DAY = 25;                       // प्रति ग्राहक (loop/abuse रोक्न)
@@ -415,7 +417,7 @@ async function onMessage(env, m, profileName) {
   let type = m.type; let text = type === "text" ? (m.text && m.text.body) || "" : (m[type] && m[type].caption) || "";
   if (env.WA_PHONE_ID && m.id) await waRead(env, m.id);
   const paused = ps.paused_until && ps.paused_until > now();
-  const reply = async t => { if (paused) return; if (ps.n >= MAX_BOT_REPLIES_PER_DAY) { if (ps.n === MAX_BOT_REPLIES_PER_DAY) { ps.n++; await waText(env, phone, MSG.rateLimit()); } return; } ps.n++; ps.hist.push({ r: "b", t: String(t).slice(0, 260) }); ps.hist = ps.hist.slice(-8); await waText(env, phone, /StudyNotes Team/.test(t) ? t : t + SIG); };
+  const reply = async (t, noSig) => { if (paused) return; if (ps.n >= MAX_BOT_REPLIES_PER_DAY) { if (ps.n === MAX_BOT_REPLIES_PER_DAY) { ps.n++; await waText(env, phone, MSG.rateLimit()); } return; } ps.n++; ps.hist.push({ r: "b", t: String(t).slice(0, 260) }); ps.hist = ps.hist.slice(-8); await waText(env, phone, noSig || /StudyNotes Team/.test(t) ? t : t + SIG); };
   const mirror = (env.TG_MIRROR || "handoff") === "all";
   if (type === "audio" && env.GEMINI_API_KEY && m.audio && m.audio.id) { const tr = await transcribeVoice(env, m.audio.id).catch(() => null); if (tr) { text = tr; type = "text"; } }
   const who = `${ps.name || "Customer"} (${disp(phone)})`;
@@ -429,7 +431,7 @@ async function onMessage(env, m, profileName) {
     if (ps.qr_at && now() - ps.qr_at < 600000 && !explicit) return;
     try {
       const payload = await getQr(env); if (!payload) return;
-      await waImage(env, phone, "https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=20&data=" + encodeURIComponent(payload), unpaid ? `🧾 Order No: ${od.ref} | 💰 रकम: रु. ${fm(od.total)}\n📸 तिरेपछि Screenshot यहीँ पठाइदिनुस्।` : `💳 Payment QR\neSewa • Khalti • Mobile Banking • Fonepay\n📸 तिरेपछि Screenshot यहीँ पठाइदिनुस्।`);
+      await waImage(env, phone, "https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=20&data=" + encodeURIComponent(payload), unpaid ? `🧾 Order: ${od.ref} • 💰 रु. ${fm(od.total)}\n${QR_CAP}${SIG}` : QR_CAP + SIG);
       ps.qr_at = now();
     } catch (err) { await tgOwner(env, `⚠️ QR load नभयो: ${String(err).slice(0, 200)}`).catch(() => {}); }
   };
@@ -445,7 +447,7 @@ async function onMessage(env, m, profileName) {
       if (order.kind === "paid") await reply(MSG.paidAskShot(order, S));
       else {
         let sent = false;
-        try { const payload = await getQr(env); if (payload) { await reply(MSG.directPay(order, S)); if (!paused) await waImage(env, phone, "https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=20&data=" + encodeURIComponent(payload), `🧾 Order No: ${order.ref} | 💰 रकम: रु. ${fm(order.total)}`); sent = true; } } catch (err) { await tgOwner(env, `⚠️ QR load नभयो: ${String(err).slice(0, 220)}`).catch(() => {}); }
+        try { const payload = await getQr(env); if (payload) { await reply(MSG.directPay(order, S), true); if (!paused) await waImage(env, phone, "https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=20&data=" + encodeURIComponent(payload), QR_CAP + SIG); sent = true; } } catch (err) { await tgOwner(env, `⚠️ QR load नभयो: ${String(err).slice(0, 220)}`).catch(() => {}); }
         if (!sent) await reply(MSG.directPayNoQr(order, S));
       }
       return save();
