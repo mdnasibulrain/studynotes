@@ -353,7 +353,11 @@ async function gemMedia(env, sys, blob, mime, maxTok = 600) {
 async function transcribeVoice(env, id) {
   const { blob, mime } = await getMedia(env, id);
   const o = await gemMedia(env, 'TRANSCRIBE. This is a WhatsApp voice note from a customer of a Nepali ebook store. Transcribe exactly what is said (Nepali, Hindi, English or mixed). Write Nepali in Devanagari. Return ONLY JSON: {"text": "<transcript>"} and use "" if it is silent or unintelligible.', blob, mime.startsWith("audio/") ? mime : "audio/ogg");
-  const t = esc(o && o.text).trim(); return t || null;
+  let t = esc(o && o.text).trim();
+  if (!t && env.AI && blob.size < 4e6) {   // Gemini नभए/नचले Cloudflare AI (Whisper) ले सुन्ने
+    try { const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: await b64(blob), language: "ne" }); t = esc(r && r.text).trim(); } catch { try { const r = await env.AI.run("@cf/openai/whisper", { audio: [...new Uint8Array(await blob.arrayBuffer())] }); t = esc(r && r.text).trim(); } catch {} }
+  }
+  return t || null;
 }
 async function checkShot(env, blob, mime, order) {   // Owner लाई सहयोग मात्र — Approve/Reject सधैं owner ले नै गर्छ
   if (!order || !/^image\//.test(mime)) return "";
@@ -419,7 +423,7 @@ async function onMessage(env, m, profileName) {
   const paused = ps.paused_until && ps.paused_until > now();
   const reply = async (t, noSig) => { if (paused) return; if (ps.n >= MAX_BOT_REPLIES_PER_DAY) { if (ps.n === MAX_BOT_REPLIES_PER_DAY) { ps.n++; await waText(env, phone, MSG.rateLimit()); } return; } ps.n++; ps.hist.push({ r: "b", t: String(t).slice(0, 260) }); ps.hist = ps.hist.slice(-8); await waText(env, phone, noSig || /StudyNotes Team/.test(t) ? t : t + SIG); };
   const mirror = (env.TG_MIRROR || "handoff") === "all";
-  if (type === "audio" && env.GEMINI_API_KEY && m.audio && m.audio.id) { const tr = await transcribeVoice(env, m.audio.id).catch(() => null); if (tr) { text = tr; type = "text"; } }
+  if (type === "audio" && (env.GEMINI_API_KEY || env.AI) && m.audio && m.audio.id) { const tr = await transcribeVoice(env, m.audio.id).catch(() => null); if (tr) { text = tr; type = "text"; } }
   const who = `${ps.name || "Customer"} (${disp(phone)})`;
   let qrCtx = null;
   const maybeQr = async () => {     // Payment/Order सम्बन्धी कुनै पनि सन्देशमा QR पनि पठाउने
