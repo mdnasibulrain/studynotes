@@ -299,37 +299,30 @@ function modelScore(name) {
   const v = parseFloat((n.match(/^gemini-(\d+(?:\.\d+)?)/) || [])[1] || 0); const lite = /flash-lite/.test(n), flash = /flash/.test(n), prev = /preview/.test(n);
   if (!flash) return -1; return v * 10 + (lite ? 5 : 0) + (prev ? -3 : 0) + (/latest/.test(n) ? -1 : 0);
 }
-async function gemModels(env, force) {   // काम गर्ने उत्कृष्ट model हरू (क्रमबद्ध); पहिलो असफल भए अर्कोमा जाने
-  if (env.GEMINI_MODEL) return [env.GEMINI_MODEL, "gemini-flash-lite-latest"];
-  if (!force) { const c = await env.BOT.get("gem_models").catch(() => null); if (c) { try { const a = JSON.parse(c); if (a.length) return a; } catch {} } }
-  let list = [];
+async function gemModel(env, force) {
+  if (env.GEMINI_MODEL) return env.GEMINI_MODEL;
+  if (!force) { const c = await env.BOT.get("gem_model").catch(() => null); if (c) return c; }
   try {
-    const r = await fetch(`${GEM}/models?pageSize=200`, { headers: { "x-goog-api-key": env.GEMINI_API_KEY } });
-    if (r.ok) { const j = await r.json(); list = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => [modelScore(m.name), m.name.replace(/^models\//, "")]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]).map(x => x[1]).slice(0, 3); }
-  } catch {}
-  if (!list.includes("gemini-flash-lite-latest")) list.push("gemini-flash-lite-latest");
-  await env.BOT.put("gem_models", JSON.stringify(list), { expirationTtl: 86400 }).catch(() => {}); await env.BOT.put("gem_model", list[0], { expirationTtl: 86400 }).catch(() => {});
-  return list;
+    const r = await fetch(`${GEM}/models?pageSize=200`, { headers: { "x-goog-api-key": env.GEMINI_API_KEY } }); if (!r.ok) return "gemini-flash-lite-latest";
+    const j = await r.json(); const ok = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => [modelScore(m.name), m.name.replace(/^models\//, "")]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]);
+    const best = ok.length ? ok[0][1] : "gemini-flash-lite-latest"; await env.BOT.put("gem_model", best, { expirationTtl: 86400 }).catch(() => {}); return best;
+  } catch { return "gemini-flash-lite-latest"; }
 }
-const thinkCfgs = m => /^gemini-2\.5/.test(m) ? [{ thinkingBudget: 0 }, null] : /^gemini-3/.test(m) ? [{ thinkingLevel: "minimal" }, { thinkingBudget: 0 }, null] : [null];
-async function gemCall(env, payload, ms = 25000) {
+async function gemCall(env, payload, ms = 15000) {
   if (!env.GEMINI_API_KEY) return null;
-  let models = await gemModels(env, false), lastErr = "", refreshed = false, tries = 0;
-  for (let mi = 0; mi < models.length && tries < 5; mi++) {
-    const model = models[mi]; const cfgs = thinkCfgs(model);
-    for (let ci = 0; ci < cfgs.length && tries < 5; ci++) {
-      tries++; const gc = { ...payload.generationConfig }; if (cfgs[ci]) gc.thinkingConfig = cfgs[ci];
-      try {
-        const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), mi === 0 ? ms : Math.min(ms, 15000));
-        const r = await fetch(`${GEM}/models/${model}:generateContent`, { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify({ ...payload, generationConfig: gc }) });
-        clearTimeout(tm);
-        if (r.ok) { const j = await r.json(); const raw = ((((j.candidates || [])[0] || {}).content || {}).parts || []).filter(x => !x.thought).map(x => x.text || "").join("").trim(); try { return JSON.parse(raw.replace(/^```json\s*|```$/g, "")); } catch { lastErr = `bad JSON ${model}`; break; } }
-        lastErr = `${r.status} ${model} ${(await r.text().catch(() => "")).slice(0, 140)}`;
-        if (r.status === 404 && !env.GEMINI_MODEL && !refreshed) { refreshed = true; models = await gemModels(env, true); mi = -1; break; }   // model हट्यो → नयाँ सूची
-        if (r.status === 400) continue;                       // अर्को thinking config
-        break;                                                // 429/5xx → अर्को model
-      } catch (e) { lastErr = `network ${model} ${String(e).slice(0, 60)}`; break; }   // timeout/network → अर्को model
-    }
+  let model = await gemModel(env, false), lastErr = "";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const gc = { ...payload.generationConfig }; if (attempt === 0 && /^gemini-2\.5/.test(model)) gc.thinkingConfig = { thinkingBudget: 0 }; if (attempt === 0 && /^gemini-3/.test(model)) gc.thinkingConfig = { thinkingLevel: "minimal" };
+    try {
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), ms);
+      const r = await fetch(`${GEM}/models/${model}:generateContent`, { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify({ ...payload, generationConfig: gc }) });
+      clearTimeout(tm);
+      if (r.ok) { const j = await r.json(); const raw = ((((j.candidates || [])[0] || {}).content || {}).parts || []).filter(x => !x.thought).map(x => x.text || "").join("").trim(); try { return JSON.parse(raw.replace(/^```json\s*|```$/g, "")); } catch { return null; } }
+      lastErr = `${r.status} ${model} ${(await r.text().catch(() => "")).slice(0, 160)}`;
+      if (r.status === 404 && !env.GEMINI_MODEL) { model = await gemModel(env, true); continue; }   // model हट्यो → नयाँ खोज
+      if (r.status === 400 && attempt === 0) continue;                                              // thinking config नमिले बिना पठाउने
+      break;
+    } catch (e) { lastErr = "network " + String(e).slice(0, 80); break; }
   }
   if (!(await env.BOT.get("gem_err").catch(() => null))) { await env.BOT.put("gem_err", "1", { expirationTtl: 21600 }).catch(() => {}); await tgOwner(env, `⚠️ Gemini AI काम गरेन — ${lastErr}\nबोटले अहिलेका लागि सामान्य नियमले जवाफ दिन्छ।`).catch(() => {}); }
   return null;
@@ -386,7 +379,7 @@ async function getMedia(env, id) {
 }
 async function gemMedia(env, sys, blob, mime, maxTok = 600) {
   if (!env.GEMINI_API_KEY || !blob || blob.size > 6e6) return null;
-  return gemCall(env, { systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ inlineData: { mimeType: mime, data: await b64(blob) } }, { text: "Process this file as instructed." }] }], generationConfig: { temperature: 0, maxOutputTokens: maxTok, responseMimeType: "application/json" } }, 30000);
+  return gemCall(env, { systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ inlineData: { mimeType: mime, data: await b64(blob) } }, { text: "Process this file as instructed." }] }], generationConfig: { temperature: 0, maxOutputTokens: maxTok, responseMimeType: "application/json" } }, 20000);
 }
 async function transcribeVoice(env, id) {
   const { blob, mime } = await getMedia(env, id);
