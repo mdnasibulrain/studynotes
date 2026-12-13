@@ -26,7 +26,7 @@ ROTATE_DAYS = "10"      # हरेक कति दिनमा अर्को
 AUTO_ROTATE = "1"       # 0 = आफैं अर्को Ebook प्रस्ताव नगर्ने
 USD_NPR = "135"         # रुपैयाँ अनुमान देखाउन मात्र
 
-# [[kv_namespaces]]
-# binding = "ADS"
-# id = "<KV id>"
+[[kv_namespaces]]
+binding = "ADS"
+id = "6b910119804c4cd7833a1888fedf4e0c"
 
