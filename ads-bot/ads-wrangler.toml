@@ -1,0 +1,32 @@
+name = "studynotes-ads-bot"
+main = "src/index.js"
+compatibility_date = "2026-10-22"
+workers_dev = true
+
+# हरेक दिन बिहान ९:०० (नेपाल समय) मा Report + सुरक्षा जाँच
+[triggers]
+crons = ["15 3 * * *"]
+
+[vars]
+SITE_ORIGIN = "https://srain.com.np"
+GRAPH_VERSION = "v24.0"
+WA_NUMBER = "9779707509818"
+AD_ACCOUNT_ID = "1810503703511190"   # StudyNotes Ads
+PAGE_ID = "1453243664536758"             # StudyNotes Facebook Page
+CURRENCY_OFFSET = "100"     # NPR/USD दुवैको लागि 100
+DAILY_BUDGET = "3.5"        # दैनिक बजेट USD मा — $3.5 ≈ रु. 480
+MAX_DAILY_BUDGET = "4"      # कुनै हालतमा यो भन्दा माथि जाँदैन ($4 ≈ रु. 550)
+WASTE_LIMIT_DAYS = "3"      # यति दिनको बजेट खर्च भएर पनि एउटा Message नआए आफैं Pause
+MIN_SET_BUDGET = "1"       # Meta को न्यूनतम दैनिक बजेट (~$1) भन्दा कम हुँदैन
+SPLIT_NP = "0.8"            # 80% नेपाल / 20% विदेशमा बस्ने नेपाली
+AGE_MIN = "18"
+AGE_MAX = "45"
+COUNTRY = "NP"
+ROTATE_DAYS = "10"      # हरेक कति दिनमा अर्को Ebook (Telegram ⚙️ Settings बाट बदल्न मिल्छ)
+AUTO_ROTATE = "1"       # 0 = आफैं अर्को Ebook प्रस्ताव नगर्ने
+USD_NPR = "135"         # रुपैयाँ अनुमान देखाउन मात्र
+
+# [[kv_namespaces]]
+# binding = "ADS"
+# id = "<KV id>"
+
