@@ -30,3 +30,7 @@ USD_NPR = "135"         # रुपैयाँ अनुमान देखा�
 binding = "ADS"
 id = "6b910119804c4cd7833a1888fedf4e0c"
 
+[[workflows]]
+name = "studynotes-ad-builder"
+binding = "ADFLOW"
+class_name = "AdWorkflow"
