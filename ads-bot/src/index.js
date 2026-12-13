@@ -377,15 +377,15 @@ async function runPipeline(env0, forced, opts, step) {
   const p = pk.p, name = p.short || p.title;
   await tell(`🔎 १/६ ${name}: Ebook, पाठक र बजारको गहिरो विश्लेषण गर्दैछु…`);
   const brief = await S("research", () => researchBrief(env, p, pk.cat));
-  const prof = await S("audience", () => analyzeAudience(env, p, pk.cat, brief));
-  await tell(`✍️ २/६ लेखन: ६ वटा फरक कोणका Ad Copy लेख्दैछु…`);
-  const drafts = await S("draft", () => draftCopies(env, p, brief));
+  await tell(`✍️ २/६ लेखन: ६ वटा फरक कोणका Ad Copy लेख्दैछु र साथसाथै सबैभन्दा उपयुक्त Audience छान्दैछु…`);
+  const wr = await S("write", async () => { const [prof, drafts] = await Promise.all([analyzeAudience(env, p, pk.cat, brief), draftCopies(env, p, brief)]); return { prof, drafts }; });
+  const prof = wr.prof, drafts = wr.drafts;
   await tell(`🧐 ३/६ Editor ले ${drafts.length} Copy जाँच्दैछ (हुक, स्पष्टता, Meta नीति, शुद्ध नेपाली) र उत्कृष्ट ३ छान्दैछ…`);
   const rv = await S("review", () => reviewCopies(env, p, drafts));
   await tell(`🎯 ४/६ Audience खोज्दैछु र Meta मा आकार जाँच्दैछु…`);
   const aud = await S("targets", async () => { const tg = await resolveTargets(env, prof); const kinds = prof.diaspora && tg.expat ? ["NP", "DIASPORA"] : ["NP"]; const ch = await chooseTiers(env, prof, tg, kinds); return { tg, ...ch }; });
   await tell(`🏗 ५/६ Meta मा Campaign, Creative, Audience र Ad बनाउँदैछु…`);
-  const rec = await S("create", async () => { const r = await buildAd(env, p, null, null, { copies: rv.copies, prof, tg: aud.tg, start: aud.start, sizes: aud.sizes }); r.mode = (opts && opts.mode) || "r"; r.days = (opts && opts.days) ?? Number(env.ROTATE_DAYS || 10); r.editorNote = rv.notes; await putJ(env, "c:" + r.id, r); return r; }, { retries: { limit: 0 }, timeout: "4 minutes" });
+  const rec = await S("create", async () => { const r = await buildAd(env, p, null, null, { copies: rv.copies, prof, tg: aud.tg, start: aud.start, sizes: aud.sizes }); r.mode = (opts && opts.mode) || "r"; r.days = (opts && opts.days) ?? Number(env.ROTATE_DAYS || 10); r.editorNote = rv.notes; await putJ(env, "c:" + r.id, r); return r; }, { retries: { limit: 1, delay: "5 seconds" }, timeout: "4 minutes" });
   await tell(`🔍 ६/६ बनेको सबै कुरा Meta बाट फेरि पढेर जाँच्दैछु…`);
   const vf = await S("verify", () => verifyBuild(env, rec));
   await S("preview", async () => {
@@ -393,7 +393,7 @@ async function runPipeline(env0, forced, opts, step) {
     const sz = rec.audience && rec.audience.sizes ? Object.entries(rec.audience.sizes).map(([k, v]) => `${k === "NP" ? "🇳🇵" : "🌍"} ~${fmtN(v)}`).join(" • ") : "";
     await say(env, `🔍 जाँचको नतिजा\n${vf.ok.map(x => "✅ " + x).join("\n")}${vf.bad.length ? "\n" + vf.bad.map(x => "⚠️ " + x).join("\n") : ""}${sz ? `\n👥 अनुमानित पहुँच (मासिक): ${sz}` : ""}${rv.notes ? `\n📝 Editor: ${rv.notes}` : ""}\n\n${vf.bad.length ? "⚠️ माथिको चेतावनी हेरेर मात्र Approve गर्नुहोस्।" : "सबै ठीक देखियो। Approve गर्न सकिन्छ।"} (Card थपिएको हुनुपर्छ)`);
     return true;
-  }, { retries: { limit: 0 }, timeout: "2 minutes" });
+  }, { retries: { limit: 1, delay: "3 seconds" }, timeout: "2 minutes" });
 }
 export class AdWorkflow extends WorkflowEntrypoint {
   async run(event, step) {
