@@ -1,3 +1,4 @@
+import { WorkflowEntrypoint } from "cloudflare:workers";
 /* StudyNotes Ads Bot — Meta (Facebook/Instagram) Click-to-WhatsApp Ads को स्वचालित सहायक
  * Telegram बाट: ✅ Approve / ❌ Reject / ⏸ Pause / ▶️ Resume / ⛔ Stop / 💰 Budget / 📊 Report
  * सुरक्षा: Ad सधैं PAUSED बन्छ → तपाईंले Approve नथिचेसम्म एक रुपैयाँ पनि खर्च हुँदैन।
@@ -25,7 +26,8 @@ async function meta(env, method, path, params = {}) {
   const url = `${GRAPH(env)}/${path}`;
   const init = method === "GET" ? undefined : { method, headers: { "content-type": "application/json" }, body: JSON.stringify({ ...params, access_token: env.META_TOKEN }) };
   const qs = method === "GET" ? "?" + new URLSearchParams({ ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, typeof v === "object" ? JSON.stringify(v) : String(v)])), access_token: env.META_TOKEN }) : "";
-  const r = await fetch(url + qs, init); const j = await r.json().catch(() => ({}));
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000); let r; try { r = await fetch(url + qs, { ...(init || {}), signal: ctl.signal }); } catch (e) { throw new Error(e && e.name === "AbortError" ? "Meta ले ढिलो जवाफ दियो (timeout)" : String(e.message || e)); } finally { clearTimeout(tm); }
+  const j = await r.json().catch(() => ({}));
   if (!r.ok || j.error) { const e = j.error || {}; throw new Error(`Meta ${r.status}: ${e.error_user_msg || e.message || JSON.stringify(j).slice(0, 200)}${e.code ? " (code " + e.code + (e.error_subcode ? "/" + e.error_subcode : "") + ")" : ""}`); }
   return j;
 }
@@ -49,23 +51,24 @@ async function pickProduct(env, cat, forced) {
 }
 
 /* ---------- Gemini (विज्ञापन लेख्ने) ---------- */
-async function gemModels(env) {
-  const c = await env.ADS.get("gem_models").catch(() => null); if (c) { try { return JSON.parse(c); } catch {} }
+async function gemModels(env, deep = false) {
+  const key = deep ? "gem_models_deep" : "gem_models"; const c = await env.ADS.get(key).catch(() => null); if (c) { try { return JSON.parse(c); } catch {} }
   let list = [];
   try {
     const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": env.GEMINI_API_KEY } });
-    if (r.ok) { const j = await r.json(); list = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => m.name.replace(/^models\//, "")).filter(n => /^gemini-[\d.]+-flash/.test(n) && !/(tts|image|live|embed|audio|robot|computer|exp|thinking|vision)/.test(n)).sort((a, b) => parseFloat(b.split("-")[1]) - parseFloat(a.split("-")[1]) || (/lite/.test(b) ? 1 : 0) - (/lite/.test(a) ? 1 : 0)).slice(0, 3); }
+    if (r.ok) { const j = await r.json(); list = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => m.name.replace(/^models\//, "")).filter(n => (deep ? /^gemini-[\d.]+-(flash|pro)/ : /^gemini-[\d.]+-flash/).test(n) && !/(tts|image|live|embed|audio|robot|computer|exp|thinking|vision)/.test(n)).sort((a, b) => parseFloat(b.split("-")[1]) - parseFloat(a.split("-")[1]) || (/lite/.test(b) ? 1 : 0) - (/lite/.test(a) ? 1 : 0) || (deep ? (/pro/.test(b) ? 1 : 0) - (/pro/.test(a) ? 1 : 0) : 0)).slice(0, deep ? 4 : 3); }
   } catch {}
   if (!list.includes("gemini-flash-lite-latest")) list.push("gemini-flash-lite-latest");
-  await env.ADS.put("gem_models", JSON.stringify(list), { expirationTtl: 86400 }).catch(() => {}); return list;
+  await env.ADS.put(key, JSON.stringify(list), { expirationTtl: 86400 }).catch(() => {}); return list;
 }
-async function gemJson(env, sys, user) {
-  if (!env.GEMINI_API_KEY) return null;
-  for (const model of await gemModels(env)) {
-    for (const think of /^gemini-3/.test(model) ? [{ thinkingLevel: "minimal" }, null] : /^gemini-2\.5/.test(model) ? [{ thinkingBudget: 0 }, null] : [null]) {
+async function gemJson(env, sys, user, deep = false) {
+  if (!env.GEMINI_API_KEY) return null; const T0 = Date.now();
+  for (const model of await gemModels(env, deep)) {
+    if (deep && Date.now() - T0 > 150000) return null;
+    for (const think of deep ? (/^gemini-3/.test(model) ? [{ thinkingLevel: "high" }, null] : /^gemini-2\.5/.test(model) ? [{ thinkingBudget: 4096 }, null] : [null]) : /^gemini-3/.test(model) ? [{ thinkingLevel: "minimal" }, null] : /^gemini-2\.5/.test(model) ? [{ thinkingBudget: 0 }, null] : [null]) {
       try {
-        const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 20000);
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: user }] }], generationConfig: { temperature: 0.8, maxOutputTokens: 1500, responseMimeType: "application/json", ...(think ? { thinkingConfig: think } : {}) } }) });
+        const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), deep ? 70000 : 12000);
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: user }] }], generationConfig: { temperature: 0.8, maxOutputTokens: deep ? 8000 : 1500, responseMimeType: "application/json", ...(think ? { thinkingConfig: think } : {}) } }) });
         clearTimeout(tm);
         if (r.ok) { const j = await r.json(); const raw = ((((j.candidates || [])[0] || {}).content || {}).parts || []).filter(x => !x.thought).map(x => x.text || "").join("").trim(); try { return JSON.parse(raw.replace(/^```json\s*|```$/g, "")); } catch { break; } }
         if (r.status !== 400) break;
@@ -85,20 +88,41 @@ function fallbackCopy(p, env) {
     { angle: "offer", headline: clean(`रु. ${price} मा Ebook`, 40), primary: clean(`💡 सही तयारीको पहिलो कदम।\n📘 ${p.short || p.title}\n💰 रु. ${price}\n📲 Order गर्न WhatsApp मा सन्देश पठाउनुहोस्।`, 500), desc: "Order WhatsApp मा", autofill: `${p.id} Order गर्न चाहन्छु` },
   ];
 }
+const COPY_POLICY = `STRICT POLICY: use only the facts given; never promise a job, visa, income or any result; no fake ratings, sold counts, countdowns or scarcity; do not address personal attributes (do not ask "are you unemployed / in debt / how old are you"); no exaggeration, no clickbait, no misleading claims; no casual buddy-style words (never use words like सोध्नुस्, आइपुग्छ, लेख्नुस्, जानुहोस्-style casual phrasing; always formal, polite and professional).`;
+const COPY_SCHEMA = `{"angle":"short label","headline":"<=36 chars","primary":"<=380 chars, 4-6 short lines with emojis 📘✅💡🎯📱","desc":"<=28 chars","autofill":"WhatsApp first message, mentions the ebook ID"}`;
+const factsOf = p => `ID: ${p.id}\nTitle: ${p.title}\nShort: ${p.short || ""}\nSummary: ${esc(p.summary).slice(0, 400)}\nWho for: ${[].concat(p.forWho || []).slice(0, 4).join(" | ")}\nOutcomes: ${[].concat(p.learningOutcomes || []).slice(0, 5).join(" | ")}\nPages: ${p.pages}, Chapters: ${p.chapters}\nPrice: Rs ${priceOf(p)}${p.offerActive ? ` (regular Rs ${p.regularPrice})` : ""}\nBonus: ${(p.bonus && p.bonus.enabled) ? "Yes (workbook, forms, CV/interview kit...)" : "No"}`;
+const normV = (arr, p) => (Array.isArray(arr) ? arr : []).map(x => ({ angle: clean(x.angle, 12), headline: clean(x.headline, 40), primary: esc(x.primary).trim().slice(0, 600), desc: clean(x.desc, 30), autofill: clean(x.autofill || `${p.id} बारे जानकारी चाहियो`, 120) })).filter(x => x.headline && x.primary && !BAN.test(x.headline + " " + x.primary + " " + x.desc));
 async function makeCopy(env, p) {
-  const price = priceOf(p); const facts = `ID: ${p.id}\nTitle: ${p.title}\nShort: ${p.short || ""}\nSummary: ${esc(p.summary).slice(0, 400)}\nWho for: ${[].concat(p.forWho || []).slice(0, 4).join(" | ")}\nOutcomes: ${[].concat(p.learningOutcomes || []).slice(0, 5).join(" | ")}\nPages: ${p.pages}, Chapters: ${p.chapters}\nPrice: Rs ${price}${p.offerActive ? ` (regular Rs ${p.regularPrice})` : ""}\nBonus: ${(p.bonus && p.bonus.enabled) ? "Yes (workbook, forms, CV/interview kit...)" : "No"}`;
-  const sys = `You write Facebook/Instagram ads (Click-to-WhatsApp) for StudyNotes, a Nepali digital-ebook store. Output ONLY JSON: {"variants":[{"angle":"career|practical|offer","headline":"<=36 chars","primary":"<=380 chars, 4-6 short lines with emojis 📘✅💡🎯📱","desc":"<=28 chars","autofill":"WhatsApp first message, mentions the ebook ID"}]} — exactly 3 variants with different angles (career/future benefit, practical learning, price+bonus offer). Language: formal, polite, professional Nepali in Devanagari (English terms allowed). Strong, motivating and clear value; end with a call to message us on WhatsApp.
-STRICT POLICY: use only the facts given; never promise a job, visa, income or any result; no fake ratings, sold counts, countdowns or scarcity; do not address personal attributes (do not ask "are you unemployed / in debt / how old are you"); no exaggeration, no clickbait, no misleading claims; no casual buddy-style words.`;
-  const o = await gemJson(env, sys, facts);
-  let v = (o && Array.isArray(o.variants) ? o.variants : []).map(x => ({ angle: clean(x.angle, 12), headline: clean(x.headline, 40), primary: esc(x.primary).trim().slice(0, 600), desc: clean(x.desc, 30), autofill: clean(x.autofill || `${p.id} बारे जानकारी चाहियो`, 120) })).filter(x => x.headline && x.primary && !BAN.test(x.headline + " " + x.primary + " " + x.desc));
+  const sys = `You write Facebook/Instagram ads (Click-to-WhatsApp) for StudyNotes, a Nepali digital-ebook store. Output ONLY JSON: {"variants":[${COPY_SCHEMA}]} — exactly 3 variants with different angles (career/future benefit, practical learning, price+bonus offer). Language: formal, polite, professional Nepali in Devanagari (English terms allowed). Strong, motivating and clear value; end with a call to message us on WhatsApp.\n${COPY_POLICY}`;
+  const o = await gemJson(env, sys, factsOf(p));
+  let v = normV(o && o.variants, p);
   if (v.length < 3) v = fallbackCopy(p, env);
   return v.slice(0, 3);
+}
+/* ---- गहिरो प्रक्रिया: Research → ६ Draft → Editor ले जाँचेर उत्कृष्ट ३ ---- */
+async function researchBrief(env, p, cat) {
+  const sys = `You are a senior direct-response strategist for Click-to-WhatsApp ads that sell Nepali digital job-skill ebooks (StudyNotes). Study the product and output ONLY JSON: {"persona":"who exactly buys this and why (1 sentence)","pains":["3-5 honest, non-sensitive learner worries, e.g. not knowing where to start"],"desires":["3 positive outcomes the learner wants"],"objections":["3 likely doubts, each with an honest answer taken ONLY from the facts"],"hooks":[{"angle":"label","line":"Nepali hook <=60 chars"}] (5 hooks, strongest first),"proof":["facts only from the product data: pages, chapters, bonus resources, formats"],"offer":"how to present the price/bonus honestly"}. Never invent numbers, ratings, testimonials or promises. Never use sensitive attributes.`;
+  const demand = (cat || []).map(x => `${x.id}: ${x.short || x.title} | ${x.category}`).join("\n");
+  return (await gemJson(env, sys, `${factsOf(p)}\nCategory: ${p.category}\nTags: ${[].concat(p.tags || []).join(", ")}\nCareer relevance: ${[].concat(p.careerRelevance || []).slice(0, 5).join(" | ")}\n\nSTORE CATALOG\n${demand}`, true)) || {};
+}
+async function draftCopies(env, p, brief) {
+  const sys = `You write Facebook/Instagram ads (Click-to-WhatsApp) for StudyNotes, a Nepali digital-ebook store. Using the strategy brief, output ONLY JSON: {"variants":[${COPY_SCHEMA}]} — exactly 6 variants with clearly different angles (career/future benefit, practical learning, price+bonus offer, problem→solution, curiosity question, step-by-step first step). Language: formal, polite, professional Nepali in Devanagari (English terms allowed). Open with a strong hook line, show concrete value from the facts, end with a polite call to message us on WhatsApp.\n${COPY_POLICY}`;
+  const o = await gemJson(env, sys, `${factsOf(p)}\n\nSTRATEGY BRIEF\n${JSON.stringify(brief).slice(0, 3000)}`, true);
+  return normV(o && o.variants, p).slice(0, 6);
+}
+async function reviewCopies(env, p, drafts) {
+  const sys = `You are a strict senior Meta Ads copy editor and policy reviewer for Nepali. You receive draft ad variants. Score each 1-10 on: hook strength, clarity of the benefit, specificity (facts only), WhatsApp call-to-action, Meta policy safety (no guarantees, no personal-attribute targeting language, no clickbait), and correct formal, polite, professional Nepali. Improve weak lines while keeping every fact true. Output ONLY JSON: {"final":[${COPY_SCHEMA}] (the 3 best, with mutually different angles, edited),"notes":"one short Nepali sentence on what you improved"}.\n${COPY_POLICY}`;
+  const o = await gemJson(env, sys, `${factsOf(p)}\n\nDRAFTS\n${JSON.stringify(drafts).slice(0, 6000)}`, true);
+  let v = normV(o && o.final, p); const seen = new Set(v.map(x => x.angle));
+  for (const d of drafts) { if (v.length >= 3) break; if (!seen.has(d.angle)) { v.push(d); seen.add(d.angle); } }
+  if (v.length < 3) v = [...v, ...fallbackCopy(p, env)];
+  return { copies: v.slice(0, 3), notes: clean(o && o.notes, 200) };
 }
 
 
 /* ---------- Audience Intelligence: Website/Product डाटा विश्लेषण → Meta Targeting ---------- */
 const EDU = { "high_school": [1, 4, 13], "undergrad": [2, 5, 6], "alumni": [3], "grad": [7, 8, 9, 10, 11] };
-async function analyzeAudience(env, p, cat) {
+async function analyzeAudience(env, p, cat, brief) {
   const learned = await getJ(env, "aud", {});                                  // पहिलेका Ad बाट सिकेको नतिजा
   const demand = cat.map(x => `${x.id}: ${x.short || x.title} | ${x.category} | sold:${x.soldCopies || "?"}`).join("\n");
   const sys = `You are a Meta Ads audience strategist for StudyNotes (Nepali digital ebooks teaching job skills). Analyse the product and the store data and output ONLY JSON:
@@ -109,8 +133,8 @@ async function analyzeAudience(env, p, cat) {
  "diaspora":true|false (are Nepali people working/living abroad likely buyers of this ebook?),
  "reason":"1-2 short Nepali sentences explaining why this audience will buy"}
 Base choices on the product's category, who it is for, outcomes and career relevance, and on what has performed. Never use sensitive attributes (health, religion, politics, finances/debt, race, sexuality). Keep it broad enough for a small daily budget.`;
-  const user = `PRODUCT\nID: ${p.id}\nTitle: ${p.title}\nCategory: ${p.category}\nTags: ${[].concat(p.tags || []).join(", ")}\nWho for: ${[].concat(p.forWho || []).slice(0, 5).join(" | ")}\nCareer relevance: ${[].concat(p.careerRelevance || []).slice(0, 5).join(" | ")}\nOutcomes: ${[].concat(p.learningOutcomes || []).slice(0, 5).join(" | ")}\nPrice: ${priceOf(p)}\n\nSTORE CATALOG (demand signals)\n${demand}\n\nLEARNED RESULTS (audience -> spend, conversations)\n${JSON.stringify(learned).slice(0, 600)}`;
-  const o = await gemJson(env, sys, user) || {};
+  const user = `PRODUCT\nID: ${p.id}\nTitle: ${p.title}\nCategory: ${p.category}\nTags: ${[].concat(p.tags || []).join(", ")}\nWho for: ${[].concat(p.forWho || []).slice(0, 5).join(" | ")}\nCareer relevance: ${[].concat(p.careerRelevance || []).slice(0, 5).join(" | ")}\nOutcomes: ${[].concat(p.learningOutcomes || []).slice(0, 5).join(" | ")}\nPrice: ${priceOf(p)}\n\nSTORE CATALOG (demand signals)\n${demand}\n\nLEARNED RESULTS (audience -> spend, conversations)\n${JSON.stringify(learned).slice(0, 600)}${brief ? `\n\nSTRATEGY BRIEF\n${JSON.stringify(brief).slice(0, 1800)}` : ""}`;
+  const o = await gemJson(env, sys, user, !!brief) || {};
   const arr = (x, n) => (Array.isArray(x) ? x : []).map(v => clean(v, 40)).filter(Boolean).slice(0, n);
   const edu = [...new Set(arr(o.education, 4).flatMap(k => EDU[k] || []))];
   return { interests: arr(o.interests, 8).length ? arr(o.interests, 8) : [p.category, ...[].concat(p.tags || []).slice(0, 4)].map(v => clean(v, 40)).filter(Boolean), majors: arr(o.majors, 3), edu: edu.length ? edu : [2, 3, 5, 6, 4], ageMin: Math.max(18, Math.min(24, Number(o.age_min) || Number(env.AGE_MIN || 18))), ageMax: Math.max(30, Math.min(55, Number(o.age_max) || Number(env.AGE_MAX || 45))), diaspora: o.diaspora !== false, reason: clean(o.reason, 220) || "Ebook को विषय र पाठकको शिक्षा/रुचि अनुसार छानिएको।" };
@@ -119,11 +143,14 @@ async function searchIds(env, type, q, extra = {}) {
   try { const j = await meta(env, "GET", "search", { type, q, limit: 3, ...extra }); return (j.data || []).slice(0, 1).map(x => ({ id: x.id, name: x.name })); } catch { return []; }
 }
 async function resolveTargets(env, prof) {
-  const interests = []; for (const q of prof.interests) { const r = await searchIds(env, "adinterest", q); if (r[0] && !interests.find(i => i.id === r[0].id)) interests.push(r[0]); }
-  const majors = []; for (const q of prof.majors) { const r = await searchIds(env, "adeducationmajor", q); if (r[0]) majors.push(r[0]); }
-  let expat = await env.ADS.get("expat_nepal").catch(() => null); expat = expat ? JSON.parse(expat) : null;
-  if (!expat) { try { const j = await meta(env, "GET", "search", { type: "adTargetingCategory", class: "behaviors", limit: 1000 }); const e = (j.data || []).find(x => /expat/i.test(x.name) && /nepal/i.test(x.name)); if (e) { expat = { id: e.id, name: e.name }; await env.ADS.put("expat_nepal", JSON.stringify(expat), { expirationTtl: 604800 }); } } catch {} }
-  return { interests, majors, expat };
+  const one = async (type, q) => (await searchIds(env, type, q))[0];
+  const [ir, mr, expat] = await Promise.all([
+    Promise.all(prof.interests.map(q => one("adinterest", q))), Promise.all(prof.majors.map(q => one("adeducationmajor", q))),
+    (async () => { let e = await env.ADS.get("expat_nepal").catch(() => null); e = e ? JSON.parse(e) : null;
+      if (!e) { try { const j = await meta(env, "GET", "search", { type: "adTargetingCategory", class: "behaviors", limit: 1000 }); const f = (j.data || []).find(x => /expat/i.test(x.name) && /nepal/i.test(x.name)); if (f) { e = { id: f.id, name: f.name }; await env.ADS.put("expat_nepal", JSON.stringify(e), { expirationTtl: 604800 }); } } catch {} }
+      return e; })()]);
+  const interests = []; for (const r of ir) if (r && !interests.find(i => i.id === r.id)) interests.push(r);
+  return { interests, majors: mr.filter(Boolean), expat };
 }
 const DIASPORA = env => String(env.DIASPORA_COUNTRIES || "AE,QA,SA,KW,BH,OM,MY,KR,JP,AU,GB,US,CA,CY,IL,MT,PT,DE,FR,IT").split(",").map(x => x.trim()).filter(Boolean);
 /* एकदमै संकुचित भएर Meta ले अस्वीकार गरे: क्रमशः शिक्षा → रुचि हटाउँदै फेरि प्रयास */
@@ -141,10 +168,17 @@ function targetingTiers(env, kind, prof, tg) {
 }
 
 /* ---------- Ad बनाउने (सधैं PAUSED) ---------- */
-async function buildAd(env, p, forcedCopy, cat) {
+async function buildAd(env, p, forcedCopy, cat, pre) {
+  const campP = meta(env, "POST", `${acct(env)}/campaigns`, { name: `SN | ${p.id} | ${new Date().toISOString().slice(0, 10)}`, objective: "OUTCOME_ENGAGEMENT", status: "PAUSED", special_ad_categories: [], buying_type: "AUCTION" }); campP.catch(() => {});
+  try { return await buildAdInner(env, p, forcedCopy, cat, campP, pre); }
+  catch (e) { try { const c = await campP; await meta(env, "POST", c.id, { status: "DELETED" }); } catch {} throw e; }   // अधुरो बनेको Campaign सफा गर्ने
+}
+async function buildAdInner(env, p, forcedCopy, cat, campP, pre) {
   const total = Math.min(Number(env.DAILY_BUDGET || 5), Number(env.MAX_DAILY_BUDGET || 8));
-  const copies = forcedCopy || await makeCopy(env, p);
-  cat = cat || await catalog(env); const prof = await analyzeAudience(env, p, cat); const tg = await resolveTargets(env, prof);
+  cat = cat || await catalog(env);
+  const imgs = [p.cover, ...(((p.preview || {}).pages) || [])].filter(Boolean).slice(0, 3); while (imgs.length < 3) imgs.push(p.cover);
+  const upP = Promise.all([...new Set(imgs)].map(u => uploadImage(env, abs(env, u)))); upP.catch(() => {});      // फोटो अपलोड, कपी र Audience एकैसाथ
+  const [copies, prof] = pre ? [pre.copies, pre.prof] : await Promise.all([forcedCopy || makeCopy(env, p), analyzeAudience(env, p, cat)]); const tg = pre ? pre.tg : await resolveTargets(env, prof);
   const kinds = prof.diaspora && tg.expat ? ["NP", "DIASPORA"] : ["NP"];
   const learned = await getJ(env, "aud", {}); const lc = k => (learned[k] && learned[k].conv > 0) ? learned[k].spend / learned[k].conv : null;
   const base = Number(env.SPLIT_NP || 0.8); let split = kinds.length === 1 ? { NP: 1 } : { NP: base, DIASPORA: 1 - base };
@@ -152,25 +186,24 @@ async function buildAd(env, p, forcedCopy, cat) {
   const MINB = Number(env.MIN_SET_BUDGET || 1), dl = {};       // Meta को न्यूनतम बजेट (~$1) भन्दा कम नहुने
   for (const k of kinds) dl[k] = Math.round(total * split[k] * 100) / 100;
   if (kinds.length === 2) { const lo = kinds.find(k => dl[k] < MINB), hi = kinds.find(k => k !== lo); if (lo) { dl[hi] = Math.round((dl[hi] - (MINB - dl[lo])) * 100) / 100; dl[lo] = MINB; } }
-  const imgs = [p.cover, ...(((p.preview || {}).pages) || [])].filter(Boolean).slice(0, 3); while (imgs.length < 3) imgs.push(p.cover);
-  const hashes = []; for (const u of [...new Set(imgs)]) hashes.push(await uploadImage(env, abs(env, u))); while (hashes.length < 3) hashes.push(hashes[0]);
-  const camp = await meta(env, "POST", `${acct(env)}/campaigns`, { name: `SN | ${p.id} | ${new Date().toISOString().slice(0, 10)}`, objective: "OUTCOME_ENGAGEMENT", status: "PAUSED", special_ad_categories: [], buying_type: "AUCTION" });
-  const crs = [];
-  for (let i = 0; i < 3; i++) { const c = copies[i];
+  const hashes = await upP; while (hashes.length < 3) hashes.push(hashes[0]);
+  const camp = await campP;
+  const crs = await Promise.all([0, 1, 2].map(async i => { const c = copies[i];
     const cr = await meta(env, "POST", `${acct(env)}/adcreatives`, { name: `${p.id} creative ${i + 1}`, object_story_spec: { page_id: env.PAGE_ID, link_data: { name: c.headline, message: c.primary, description: c.desc, image_hash: hashes[i], link: "https://api.whatsapp.com/send", call_to_action: { type: "WHATSAPP_MESSAGE", value: { app_destination: "WHATSAPP" } }, page_welcome_message: { type: "VISUAL_EDITOR", version: 2, landing_screen_type: "welcome_message", media_type: "text", text_format: { customer_action_type: "autofill_message", message: { text: "नमस्ते! StudyNotes मा स्वागत छ 🙏 तलको सन्देश पठाउनुहोस्, हामी शीघ्र जानकारी दिनेछौं।", autofill_message: { content: c.autofill } } } } } } });
-    crs.push(cr.id); }
-  const sets = [], adIds = [], notes = [];
-  for (const kind of kinds) {
+    return cr.id; }));
+  const notes = [];
+  const built = await Promise.all(kinds.map(async kind => {
     const daily = dl[kind]; let made = null, used = "";
-    for (const tier of targetingTiers(env, kind, prof, tg)) {
+    for (const tier of targetingTiers(env, kind, prof, tg).slice((pre && pre.start && pre.start[kind]) || 0)) {
       try { made = await meta(env, "POST", `${acct(env)}/adsets`, { name: `${p.id} | ${kind === "NP" ? "Nepal" : "Nepali abroad"} | ${tier.label}`, campaign_id: camp.id, destination_type: "WHATSAPP", billing_event: "IMPRESSIONS", optimization_goal: "CONVERSATIONS", bid_strategy: "LOWEST_COST_WITHOUT_CAP", daily_budget: String(Math.round(daily * OFFSET(env))), promoted_object: { page_id: env.PAGE_ID, whatsapp_phone_number: env.WA_NUMBER }, targeting: tier.t, status: "PAUSED" }); used = tier.label; break; }
       catch (e) { if (!/target|audience|flexible|education|interest|behavior|geo|age/i.test(String(e.message))) throw e; notes.push(`${kind}: "${tier.label}" Meta ले मानेन`); }
     }
     if (!made) throw new Error(`${kind} Audience बनाउन सकिएन`);
-    sets.push({ id: made.id, kind, daily, tier: used });
-    for (let i = 0; i < 3; i++) { const ad = await meta(env, "POST", `${acct(env)}/ads`, { name: `${p.id} ${kind} ad ${i + 1} (${copies[i].angle})`, adset_id: made.id, creative: { creative_id: crs[i] }, status: "PAUSED" }); adIds.push(ad.id); }
-  }
-  const audience = { reason: prof.reason, interests: tg.interests.map(x => x.name), majors: tg.majors.map(x => x.name), expat: tg.expat && tg.expat.name, edu: prof.edu, age: `${prof.ageMin}-${prof.ageMax}`, notes };
+    const ids = await Promise.all([0, 1, 2].map(async i => (await meta(env, "POST", `${acct(env)}/ads`, { name: `${p.id} ${kind} ad ${i + 1} (${copies[i].angle})`, adset_id: made.id, creative: { creative_id: crs[i] }, status: "PAUSED" })).id));
+    return { set: { id: made.id, kind, daily, tier: used }, ids };
+  }));
+  const sets = built.map(x => x.set), adIds = built.flatMap(x => x.ids);
+  const audience = { sizes: pre && pre.sizes, reason: prof.reason, interests: tg.interests.map(x => x.name), majors: tg.majors.map(x => x.name), expat: tg.expat && tg.expat.name, edu: prof.edu, age: `${prof.ageMin}-${prof.ageMax}`, notes };
   const rec = { id: camp.id, adsetId: sets[0].id, adsets: sets, adIds, productId: p.id, title: p.short || p.title, status: "pending", created: now(), daily: sets.reduce((a, x) => a + x.daily, 0), copies, audience };
   await putJ(env, "c:" + camp.id, rec); const list = await getJ(env, "list", []); list.push(camp.id); await putJ(env, "list", list.slice(-30));
   const hist = await getJ(env, "hist", {}); hist[p.id] = (hist[p.id] || 0) + 1; await putJ(env, "hist", hist);
@@ -188,6 +221,10 @@ async function setStatus(env, rec, status) {   // campaign + adset + ads सब�
   for (const a of rec.adIds) { if (status === "ACTIVE" && (rec.pausedAds || []).includes(a)) continue; await meta(env, "POST", a, { status }); }
 }
 async function newAd(env, forced, opts = {}) {
+  if (env.ADFLOW) { await say(env, `⏳ Ad तयार गर्दैछु। गहिरो विश्लेषण, Copy जाँच र Meta मा पुनः-जाँचसहित २–३ मिनेट लाग्छ। हरेक चरणको जानकारी यहीँ आउँछ। 🙏`); await env.ADFLOW.create({ params: { forced: forced || "auto", opts } }); return; }
+  return newAdInline(env, forced, opts);
+}
+async function newAdInline(env, forced, opts = {}) {
   const cat = await catalog(env); if (!cat.length) return say(env, "⚠️ Website बाट Ebook सूची पाइएन।");
   const p = await pickProduct(env, cat, forced === "auto" ? undefined : forced); await say(env, `⏳ ${p.short || p.title} को लागि Ad तयार गर्दैछु…`);
   const rec = await buildAd(opts.budget ? { ...env, DAILY_BUDGET: String(opts.budget) } : env, p, null, cat); rec.mode = opts.mode || "r"; rec.days = opts.days ?? Number(env.ROTATE_DAYS || 10); await putJ(env, "c:" + rec.id, rec); await previewCard(env, rec, p);
@@ -229,7 +266,7 @@ async function onCallback(env, cb) {
       await setStatus(env, rec, "ACTIVE"); rec.status = "active"; rec.started = now(); await putJ(env, "c:" + id, rec); const run = (await activeRecs(env)).reduce((a, r) => a + r.daily, 0);
       return say(env, `✅ Ad सुरु भयो — Meta को Review (सामान्यतया केही घण्टा) पछि देखिन थाल्छ।\n📘 ${rec.title}\n💰 यसको दैनिक ${money(env, rec.daily)}\n⏳ अवधि: ${endText(rec)}${note}\n📈 अहिले चलिरहेका सबै Ad को कुल दैनिक: ${money(env, Math.round(run * 100) / 100)}`, controls(rec)); }
     if (act === "rj") { await meta(env, "POST", rec.id, { status: "DELETED" }).catch(() => {}); rec.status = "rejected"; await putJ(env, "c:" + id, rec); return say(env, "❌ Reject गरियो — कुनै खर्च भएन।", kb([[{ text: "➕ अर्को Ad", callback_data: "na:0" }]])); }
-    if (act === "rg") { const cat = await catalog(env); const p = cat.find(x => x.id === rec.productId); if (!p) return say(env, "❓ Ebook भेटिएन।"); await meta(env, "POST", rec.id, { status: "DELETED" }).catch(() => {}); rec.status = "rejected"; await putJ(env, "c:" + id, rec); const nr = await buildAd(env, p, null, cat); return previewCard(env, nr, p); }
+    if (act === "rg") { const cat = await catalog(env); const p = cat.find(x => x.id === rec.productId); if (!p) return say(env, "❓ Ebook भेटिएन।"); await meta(env, "POST", rec.id, { status: "DELETED" }).catch(() => {}); rec.status = "rejected"; await putJ(env, "c:" + id, rec); if (env.ADFLOW) return newAd(env, rec.productId, { mode: rec.mode, days: rec.days }); const nr = await buildAd(env, p, null, cat); return previewCard(env, nr, p); }
     if (act === "pa") { await setStatus(env, rec, "PAUSED"); rec.status = "paused"; await putJ(env, "c:" + id, rec); return say(env, `⏸ Pause गरियो: ${rec.title}`, controls(rec)); }
     if (act === "rs") { if ((rec.mode || "r") === "r") await exclusive(env, rec); await setStatus(env, rec, "ACTIVE"); rec.status = "active"; await putJ(env, "c:" + id, rec); return say(env, `▶️ फेरि सुरु: ${rec.title}`, controls(rec)); }
     if (act === "st") { await setStatus(env, rec, "ARCHIVED").catch(async () => setStatus(env, rec, "PAUSED")); rec.status = "stopped"; await putJ(env, "c:" + id, rec); return say(env, `⛔ पूर्ण रूपमा रोकियो: ${rec.title}`, kb([[{ text: "➕ नयाँ Ad", callback_data: "na:0" }]])); }
@@ -299,6 +336,73 @@ async function optimize(env, rec) {
 const DUR = [3, 5, 7, 10, 14, 30, 0];
 const durRows = rec => [DUR.slice(0, 4), DUR.slice(4)].map(r => r.map(d => ({ text: (rec.days === d ? "✅ " : "") + (d ? d + " दिन" : "♾ सधैं"), callback_data: `du:${rec.id}:${d}` })));
 const endText = rec => { const d = rec.days; if (!d) return "सीमा नहुने (तपाईंले रोकेसम्म)"; if (!rec.started) return `${d} दिन (Approve गरेको दिनदेखि)`; const e = new Date(rec.started + d * 864e5 + 20700000).toISOString().slice(0, 10); return `${d} दिन (अन्त्य ${e})`; };
+/* ---------- Audience को आकार जाँच (Meta delivery_estimate) ---------- */
+async function sizeOf(env, t) {
+  try { const j = await meta(env, "GET", `${acct(env)}/delivery_estimate`, { targeting_spec: t, optimization_goal: "CONVERSATIONS" }); const d = (j.data || [])[0] || {};
+    return Number(d.estimate_mau_lower_bound || d.estimate_mau || d.estimate_mau_upper_bound || 0) || null; } catch { return null; }
+}
+async function chooseTiers(env, prof, tg, kinds) {
+  const start = {}, sizes = {};
+  await Promise.all(kinds.map(async kind => {
+    const tiers = targetingTiers(env, kind, prof, tg), min = Number(kind === "NP" ? env.MIN_AUD_NP || 200000 : env.MIN_AUD_DIA || 50000); let pick = -1, best = null;
+    for (let i = 0; i < tiers.length; i++) { const sz = await sizeOf(env, tiers[i].t); if (sz === null) continue; if (sz >= min) { pick = i; sizes[kind] = sz; break; } if (!best || sz > best.sz) best = { i, sz }; }
+    if (pick < 0 && best) { pick = best.i; sizes[kind] = best.sz; }
+    start[kind] = Math.max(0, pick);
+  }));
+  return { start, sizes };
+}
+/* ---------- बनेपछि Meta बाट फेरि पढेर जाँच ---------- */
+async function verifyBuild(env, rec) {
+  const ok = [], bad = [];
+  try {
+    const sets = ((await meta(env, "GET", `${rec.id}/adsets`, { fields: "id,daily_budget,destination_type,optimization_goal,promoted_object,issues_info", limit: 20 })).data) || [];
+    const ads = ((await meta(env, "GET", `${rec.id}/ads`, { fields: "id,effective_status,issues_info,creative{id}", limit: 50 })).data) || [];
+    sets.length === rec.adsets.length ? ok.push(`${sets.length} Audience Ad Set`) : bad.push(`Ad Set ${sets.length}/${rec.adsets.length} मात्र भेटियो`);
+    ads.length === rec.adIds.length ? ok.push(`${ads.length} Ad`) : bad.push(`Ad ${ads.length}/${rec.adIds.length} मात्र भेटियो`);
+    const wa = sets.every(x => x.destination_type === "WHATSAPP" && x.optimization_goal === "CONVERSATIONS"); wa ? ok.push("WhatsApp Conversations लक्ष्य") : bad.push("WhatsApp/Conversations लक्ष्य मिलेन");
+    const phone = sets.every(x => String(((x.promoted_object || {}).whatsapp_phone_number) || "").replace(/\D/g, "").endsWith(String(env.WA_NUMBER).replace(/\D/g, "").slice(-9))); phone ? ok.push("WhatsApp नम्बर जोडिएको") : bad.push("WhatsApp नम्बर पुष्टि भएन");
+    const tot = sets.reduce((a, x) => a + Number(x.daily_budget || 0), 0) / OFFSET(env); Math.abs(tot - rec.daily) < 0.05 ? ok.push(`कुल बजेट $${rec.daily}`) : bad.push(`बजेट $${tot} (अपेक्षित $${rec.daily})`);
+    ads.every(a => a.creative && a.creative.id) ? ok.push("सबै Ad मा Creative जोडिएको") : bad.push("केही Ad मा Creative छैन");
+    const iss = [...sets, ...ads].filter(x => (x.issues_info || []).length); iss.length ? bad.push(`Meta ले ${iss.length} ठाउँमा समस्या देखायो: ${String((iss[0].issues_info[0] || {}).error_summary || "").slice(0, 120)}`) : ok.push("Meta ले कुनै समस्या देखाएन");
+    try { const pv = await meta(env, "GET", `${rec.adIds[0]}/previews`, { ad_format: "MOBILE_FEED_STANDARD" }); (pv.data || [])[0] ? ok.push("Ad Preview बन्छ") : bad.push("Ad Preview पाइएन"); } catch (e) { bad.push("Preview त्रुटि: " + String(e.message).slice(0, 100)); }
+  } catch (e) { bad.push("जाँच गर्न सकिएन: " + String(e.message).slice(0, 120)); }
+  return { ok, bad };
+}
+const fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n);
+/* ---------- २–३ मिनेटको सावधान प्रक्रिया (Cloudflare Workflow) ---------- */
+async function runPipeline(env0, forced, opts, step) {
+  const env = opts && opts.budget ? { ...env0, DAILY_BUDGET: String(opts.budget) } : env0, tell = t => say(env, t).catch(() => {});
+  const S = (name, fn, cfg) => step.do(name, cfg || { retries: { limit: 1, delay: "4 seconds" }, timeout: "4 minutes" }, fn);
+  const pk = await S("pick", async () => { const cat = await catalog(env); if (!cat.length) throw new Error("Website बाट Ebook सूची पाइएन।"); const p = await pickProduct(env, cat, forced && forced !== "auto" ? forced : undefined); return { p, cat: cat.map(x => ({ id: x.id, short: x.short, title: x.title, category: x.category, soldCopies: x.soldCopies })) }; });
+  const p = pk.p, name = p.short || p.title;
+  await tell(`🔎 १/६ ${name}: Ebook, पाठक र बजारको गहिरो विश्लेषण गर्दैछु…`);
+  const brief = await S("research", () => researchBrief(env, p, pk.cat));
+  const prof = await S("audience", () => analyzeAudience(env, p, pk.cat, brief));
+  await tell(`✍️ २/६ लेखन: ६ वटा फरक कोणका Ad Copy लेख्दैछु…`);
+  const drafts = await S("draft", () => draftCopies(env, p, brief));
+  await tell(`🧐 ३/६ Editor ले ${drafts.length} Copy जाँच्दैछ (हुक, स्पष्टता, Meta नीति, शुद्ध नेपाली) र उत्कृष्ट ३ छान्दैछ…`);
+  const rv = await S("review", () => reviewCopies(env, p, drafts));
+  await tell(`🎯 ४/६ Audience खोज्दैछु र Meta मा आकार जाँच्दैछु…`);
+  const aud = await S("targets", async () => { const tg = await resolveTargets(env, prof); const kinds = prof.diaspora && tg.expat ? ["NP", "DIASPORA"] : ["NP"]; const ch = await chooseTiers(env, prof, tg, kinds); return { tg, ...ch }; });
+  await tell(`🏗 ५/६ Meta मा Campaign, Creative, Audience र Ad बनाउँदैछु…`);
+  const rec = await S("create", async () => { const r = await buildAd(env, p, null, null, { copies: rv.copies, prof, tg: aud.tg, start: aud.start, sizes: aud.sizes }); r.mode = (opts && opts.mode) || "r"; r.days = (opts && opts.days) ?? Number(env.ROTATE_DAYS || 10); r.editorNote = rv.notes; await putJ(env, "c:" + r.id, r); return r; }, { retries: { limit: 0 }, timeout: "4 minutes" });
+  await tell(`🔍 ६/६ बनेको सबै कुरा Meta बाट फेरि पढेर जाँच्दैछु…`);
+  const vf = await S("verify", () => verifyBuild(env, rec));
+  await S("preview", async () => {
+    await previewCard(env, rec, p);
+    const sz = rec.audience && rec.audience.sizes ? Object.entries(rec.audience.sizes).map(([k, v]) => `${k === "NP" ? "🇳🇵" : "🌍"} ~${fmtN(v)}`).join(" • ") : "";
+    await say(env, `🔍 जाँचको नतिजा\n${vf.ok.map(x => "✅ " + x).join("\n")}${vf.bad.length ? "\n" + vf.bad.map(x => "⚠️ " + x).join("\n") : ""}${sz ? `\n👥 अनुमानित पहुँच (मासिक): ${sz}` : ""}${rv.notes ? `\n📝 Editor: ${rv.notes}` : ""}\n\n${vf.bad.length ? "⚠️ माथिको चेतावनी हेरेर मात्र Approve गर्नुहोस्।" : "सबै ठीक देखियो। Approve गर्न सकिन्छ।"} (Card थपिएको हुनुपर्छ)`);
+    return true;
+  }, { retries: { limit: 0 }, timeout: "2 minutes" });
+}
+export class AdWorkflow extends WorkflowEntrypoint {
+  async run(event, step) {
+    const env = await withCfg(this.env); const pr = (event && event.payload) || {};
+    try { await runPipeline(env, pr.forced, pr.opts || {}, step); }
+    catch (e) { await say(env, "❗ Ad बनाउँदा समस्या: " + String((e && e.message) || e).slice(0, 500) + "\n(अधुरो बनेको Campaign आफैं मेटिएको छ। फेरि प्रयास गर्नुहोस्।)").catch(() => {}); }
+  }
+}
+const withDeadline = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error("समय सकियो (Cloudflare को ३० सेकेन्ड सीमा) — फेरि प्रयास गर्नुहोस्।")), ms))]);
 /* ---------- Settings (Telegram बाटै बदल्न मिल्ने) ---------- */
 const USD = env => Number(env.USD_NPR || 135), money = (env, v) => `$${v} (≈ रु. ${Math.round(v * USD(env))})`;
 async function withCfg(env) {
@@ -388,7 +492,7 @@ export default {
       const u = await req.json().catch(() => null); if (!u) return new Response("ok");
       const from = String(((u.message || {}).chat || {}).id || ((u.callback_query || {}).message || {}).chat?.id || "");
       if (from !== String(env.TG_OWNER_CHAT_ID)) return new Response("ok");                 // मालिक मात्र
-      ctx.waitUntil((async () => { try { env = await withCfg(env); if (u.callback_query) { const d = String(u.callback_query.data); if (d.startsWith("ls:")) { await tg(env, "answerCallbackQuery", { callback_query_id: u.callback_query.id }); await listCampaigns(env); } else await onCallback(env, u.callback_query); } else if (u.message && u.message.text) await onMessage(env, u.message); } catch (e) { await say(env, "❗ " + String(e.message || e).slice(0, 500)).catch(() => {}); } })());
+      ctx.waitUntil((async () => { try { env = await withCfg(env); await withDeadline((async () => { if (u.callback_query) { const d = String(u.callback_query.data); if (d.startsWith("ls:")) { await tg(env, "answerCallbackQuery", { callback_query_id: u.callback_query.id }); await listCampaigns(env); } else await onCallback(env, u.callback_query); } else if (u.message && u.message.text) await onMessage(env, u.message); })(), 27000); } catch (e) { await say(env, "❗ " + String(e.message || e).slice(0, 500)).catch(() => {}); } })());
       return new Response("ok");
     }
     return new Response("StudyNotes Ads Bot");
