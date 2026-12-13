@@ -152,24 +152,25 @@ async function resolveTargets(env, prof) {
   const interests = []; for (const r of ir) if (r && !interests.find(i => i.id === r.id)) interests.push(r);
   return { interests, majors: mr.filter(Boolean), expat };
 }
-const DIASPORA = env => String(env.DIASPORA_COUNTRIES || "AE,QA,SA,KW,BH,OM,MY,KR,JP,AU,GB,US,CA,CY,IL,MT,PT,DE,FR,IT").split(",").map(x => x.trim()).filter(Boolean);
+const DIASPORA = env => String(env.DIASPORA_COUNTRIES || "AE,QA,SA,KW,BH,OM,MY,KR,JP,AU,GB,US,CA,IL").split(",").map(x => x.trim()).filter(Boolean);
 /* एकदमै संकुचित भएर Meta ले अस्वीकार गरे: क्रमशः शिक्षा → रुचि हटाउँदै फेरि प्रयास */
 function targetingTiers(env, kind, prof, tg) {
   const base = { age_min: prof.ageMin, age_max: prof.ageMax };
   const flex = (withEdu, withInt) => { const g = {}; if (withInt && tg.interests.length) g.interests = tg.interests; if (withEdu && tg.majors.length) g.education_majors = tg.majors; return Object.keys(g).length ? [g] : undefined; };
-  const build = (withEdu, withInt) => {
-    const t = { ...base, geo_locations: { countries: kind === "NP" ? [env.COUNTRY || "NP"] : DIASPORA(env) }, targeting_automation: { advantage_audience: kind === "NP" && (env.ADVANTAGE_AUDIENCE || "1") === "1" ? 1 : 0 } };
+  const build = (withEdu, withInt, off) => {
+    const t = { ...base, geo_locations: { countries: kind === "NP" ? [env.COUNTRY || "NP"] : DIASPORA(env) }, targeting_automation: { advantage_audience: !off && kind === "NP" && (env.ADVANTAGE_AUDIENCE || "1") === "1" ? 1 : 0 } };
     if (withEdu) t.education_statuses = prof.edu;
     const f = flex(withEdu, withInt); const bh = kind === "DIASPORA" && tg.expat ? [{ id: tg.expat.id, name: tg.expat.name }] : null;
     if (f || bh) { t.flexible_spec = []; if (f) t.flexible_spec.push(f[0]); if (bh) t.flexible_spec.push({ behaviors: bh }); }
     return t;
   };
-  return [{ t: build(true, true), label: "शिक्षा + रुचि" }, { t: build(false, true), label: "रुचि मात्र" }, { t: build(true, false), label: "शिक्षा मात्र" }, { t: build(false, false), label: "सामान्य" }];
+  const adv = kind === "NP" && (env.ADVANTAGE_AUDIENCE || "1") === "1", mk = (e, i2, label) => ({ t: build(e, i2), alt: adv ? build(e, i2, true) : undefined, label });
+  return [mk(true, true, "शिक्षा + रुचि"), mk(false, true, "रुचि मात्र"), mk(true, false, "शिक्षा मात्र"), mk(false, false, "सामान्य")];
 }
 
 /* ---------- Ad बनाउने (सधैं PAUSED) ---------- */
 async function buildAd(env, p, forcedCopy, cat, pre) {
-  const campP = meta(env, "POST", `${acct(env)}/campaigns`, { name: `SN | ${p.id} | ${new Date().toISOString().slice(0, 10)}`, objective: "OUTCOME_ENGAGEMENT", status: "PAUSED", special_ad_categories: [], buying_type: "AUCTION" }); campP.catch(() => {});
+  const campP = meta(env, "POST", `${acct(env)}/campaigns`, { name: `SN | ${p.id} | ${new Date().toISOString().slice(0, 10)}`, objective: "OUTCOME_ENGAGEMENT", status: "PAUSED", special_ad_categories: [], buying_type: "AUCTION", is_adset_budget_sharing_enabled: false }); campP.catch(() => {});
   try { return await buildAdInner(env, p, forcedCopy, cat, campP, pre); }
   catch (e) { try { const c = await campP; await meta(env, "POST", c.id, { status: "DELETED" }); } catch {} throw e; }   // अधुरो बनेको Campaign सफा गर्ने
 }
@@ -193,16 +194,27 @@ async function buildAdInner(env, p, forcedCopy, cat, campP, pre) {
     return cr.id; }));
   const notes = [];
   const built = await Promise.all(kinds.map(async kind => {
-    const daily = dl[kind]; let made = null, used = "";
-    for (const tier of targetingTiers(env, kind, prof, tg).slice((pre && pre.start && pre.start[kind]) || 0)) {
-      try { made = await meta(env, "POST", `${acct(env)}/adsets`, { name: `${p.id} | ${kind === "NP" ? "Nepal" : "Nepali abroad"} | ${tier.label}`, campaign_id: camp.id, destination_type: "WHATSAPP", billing_event: "IMPRESSIONS", optimization_goal: "CONVERSATIONS", bid_strategy: "LOWEST_COST_WITHOUT_CAP", daily_budget: String(Math.round(daily * OFFSET(env))), promoted_object: { page_id: env.PAGE_ID, whatsapp_phone_number: env.WA_NUMBER }, targeting: tier.t, status: "PAUSED" }); used = tier.label; break; }
-      catch (e) { if (!/target|audience|flexible|education|interest|behavior|geo|age/i.test(String(e.message))) throw e; notes.push(`${kind}: "${tier.label}" Meta ले मानेन`); }
+    const daily = dl[kind]; let made = null, used = "", skipped = false;
+    outer: for (const tier of targetingTiers(env, kind, prof, tg).slice((pre && pre.start && pre.start[kind]) || 0)) {
+      for (const tt of [tier.t, ...(tier.alt ? [tier.alt] : [])]) {
+        const altTag = tt !== tier.t ? " (Advantage+ बिना)" : "";
+        try { made = await meta(env, "POST", `${acct(env)}/adsets`, { name: `${p.id} | ${kind === "NP" ? "Nepal" : "Nepali abroad"} | ${tier.label}${altTag}`, campaign_id: camp.id, destination_type: "WHATSAPP", billing_event: "IMPRESSIONS", optimization_goal: "CONVERSATIONS", bid_strategy: "LOWEST_COST_WITHOUT_CAP", daily_budget: String(Math.round(daily * OFFSET(env))), promoted_object: { page_id: env.PAGE_ID, whatsapp_phone_number: env.WA_NUMBER }, targeting: tt, status: "PAUSED" }); used = tier.label + altTag; break outer; }
+        catch (e) {
+          const m = String(e.message);
+          if (kind === "DIASPORA" && /budget/i.test(m)) { skipped = true; notes.push(`DIASPORA: Meta को न्यूनतम बजेट नमिलेकोले विदेश सेट छोडियो (${m.slice(0, 120)})`); break outer; }
+          if (!/target|audience|flexible|education|interest|behavior|geo|age|advantage/i.test(m)) throw e;
+          notes.push(`${kind}: "${tier.label}${altTag}" Meta ले मानेन — ${m.slice(0, 140)}`);
+        }
+      }
     }
+    if (!made && skipped) return null;
     if (!made) throw new Error(`${kind} Audience बनाउन सकिएन`);
     const ids = await Promise.all([0, 1, 2].map(async i => (await meta(env, "POST", `${acct(env)}/ads`, { name: `${p.id} ${kind} ad ${i + 1} (${copies[i].angle})`, adset_id: made.id, creative: { creative_id: crs[i] }, status: "PAUSED" })).id));
     return { set: { id: made.id, kind, daily, tier: used }, ids };
   }));
-  const sets = built.map(x => x.set), adIds = built.flatMap(x => x.ids);
+  const okb = built.filter(Boolean);
+  if (okb.length < built.length && okb.length === 1) { const tot = Object.values(dl).reduce((x, y) => x + y, 0); okb[0].set.daily = tot; await meta(env, "POST", okb[0].set.id, { daily_budget: String(Math.round(tot * OFFSET(env))) }); }
+  const sets = okb.map(x => x.set), adIds = okb.flatMap(x => x.ids);
   const audience = { sizes: pre && pre.sizes, reason: prof.reason, interests: tg.interests.map(x => x.name), majors: tg.majors.map(x => x.name), expat: tg.expat && tg.expat.name, edu: prof.edu, age: `${prof.ageMin}-${prof.ageMax}`, notes };
   const rec = { id: camp.id, adsetId: sets[0].id, adsets: sets, adIds, productId: p.id, title: p.short || p.title, status: "pending", created: now(), daily: sets.reduce((a, x) => a + x.daily, 0), copies, audience };
   await putJ(env, "c:" + camp.id, rec); const list = await getJ(env, "list", []); list.push(camp.id); await putJ(env, "list", list.slice(-30));
