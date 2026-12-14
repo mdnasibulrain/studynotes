@@ -8,34 +8,52 @@ const DAY = 86400000, WINDOW_MS = 23.5 * 3600000;
 
 /* ================= संदेशहरू (यहीँबाट सम्पादन गर्न सकिन्छ) ================= */
 const SIG = "\n\n— StudyNotes Team 📚";
-const hi = n => `नमस्ते${n ? " " + n + " जी" : ""} 💖`;
+const hi = n => `नमस्कार${n ? " " + n + " जी" : ""}! 🙏`;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const nudge = () => pick(["📦 आजको सानो लगानी, भोलिको राम्रो तयारी। 🌱", "🚀 राम्रो सुरुवात भयो, अब बाटो सजिलो हुन्छ। ✨", "🎯 लक्ष्यतिर अर्को कदम चालियो, हार्दिक शुभकामना! 🌟", "📘 आफ्नै भविष्यका लागि राम्रो निर्णय लिनुभयो। 💪"]);
 const amt = o => (o.total ? fm(o.total) : "-");
 const MSG = {
-  paidAskShot: (o, s) => `${hi(o.name)}\n\nतपाईंको order (${o.ref}) प्राप्त भयो ✅\n${o.itemsText}\n💰 रकम: *रु. ${amt(o)}*\n\n📸 Payment गरिसक्नुभएको भए *Screenshot* यसै च्याटमा पठाउनुहोला — verify गरेर ${s.delivery} भित्र Ebook पठाइन्छ।\n\n${nudge()}${SIG}`,
-  directPay: (o, s) => `${hi(o.name)}\n\nतपाईंको order (${o.ref}) प्राप्त भयो ✅\n${o.itemsText}\n💰 तिर्नुपर्ने रकम: *रु. ${amt(o)}*\n\n👇 तलको QR Scan गरेर (eSewa, Khalti, Mobile Banking, Fonepay आदि) *ठ्याक्कै यही रकम* तिर्नुहोला।\nPayment पछि *Screenshot* यसै च्याटमा पठाउनुहोला — verify गरेर ${s.delivery} भित्र Ebook पठाइन्छ।\n\n${nudge()}`,
-  directPayNoQr: (o, s) => `${hi(o.name)}\n\nतपाईंको order (${o.ref}) प्राप्त भयो ✅\n${o.itemsText}\n💰 तिर्नुपर्ने रकम: *रु. ${amt(o)}*\n\n💳 ${s.origin} मा गएर NSPAY बाट QR Scan गरी Payment गर्नुहोला।\n📸 Payment पछि *Screenshot* यसै च्याटमा पठाउनुहोला — verify गरेर ${s.delivery} भित्र Ebook पठाइन्छ।\n\n${nudge()}${SIG}`,
-  gotShot: s => `📸 Screenshot प्राप्त भयो ✅\nहामी अहिले verify गर्दैछौं — सामान्यतया ${s.delivery} भित्र Ebook यसै च्याटमा पठाइन्छ।\n\n🌟 आजको सानो कदम, भोलिको ठूलो फरक। तपाईंको सफलताको यात्रा आजैबाट सुरु हुन्छ!${SIG}`,
-  shotNoOrder: () => `📸 Screenshot प्राप्त भयो, तर कुन Ebook को Payment हो पहिचान गर्न सकिएन।\n\n✍️ कृपया Ebook को नाम वा ID (जस्तै SN001CS) यसै च्याटमा लेखी पठाउनुहोला, हामी शीघ्र मिलान गर्नेछौं। 🙏${SIG}`,
-  rejected: () => `🙏 नमस्ते,\n\nतपाईंको Payment अहिले verify हुन सकेन।\n\n📸 *रकम, मिति र Transaction ID* स्पष्ट देखिने Screenshot फेरि पठाउनुहोला।\n💬 केही अप्ठ्यारो भए यसै च्याटमा लेखी पठाउनुहोला, हामी सहयोग गर्नेछौं।${SIG}`,
-  delivered: (o, links) => `${hi(o.name)}\n\n🎉 बधाई छ! तपाईंको Payment Verify भयो ✅\n\n📘 *तपाईंको Ebook:*\n${links}\n\n📖 *सुरु गर्ने तरिका*\n1️⃣ माथिको Link थिचेर Download गर्नुहोला\n2️⃣ मोबाइल वा कम्प्युटरमा खोल्नुहोला\n3️⃣ दिनमा थोरै समय दिएर नियमित पढ्नुहोला\n\n🌅 आजै पहिलो अध्याय पढ्न सुरु गर्नुहोला — 🎯 सही सीप र तयारीले आगामी अवसरहरूका लागि आत्मविश्वास बढाउन ठूलो मद्दत गर्छ।\n\n💬 Link नखुले यसै च्याटमा लेखी पठाउनुहोला, शीघ्र सहयोग गर्नेछौं।${SIG}`,
-  resend: (o, links) => `${hi(o.name)}\n\n🔁 तपाईंको Ebook को Link फेरि पठाउँदैछौं:\n\n📘 *तपाईंको Ebook:*\n${links}\n\n📥 Link थिच्नासाथ Download सुरु हुन्छ।\n💬 अझै नखुले यसै च्याटमा लेखी पठाउनुहोला (फोन वा Browser को नाम सहित), हामी शीघ्र सहयोग गर्नेछौं।${SIG}`,
-  stillVerifying: s => `🔍 तपाईंको Screenshot प्राप्त भइसकेको छ — अहिले verify हुँदैछ।\n\n⏱️ सामान्यतया ${s.delivery} भित्र Ebook यसै च्याटमा प्राप्त हुनेछ। केही ढिलाइ भए पनि अवश्य पठाइन्छ, चिन्ता नलिनुहोला 🙏${SIG}`,
-  needPay: o => `📌 तपाईंको order (${o.ref}) को Payment Screenshot अझै प्राप्त भएको छैन।\n\n📸 Payment गरिसक्नुभएको भए *Screenshot* यसै च्याटमा पठाउनुहोला, हामी शीघ्र verify गर्नेछौं।\n💬 Payment गर्दा केही समस्या भए यसै च्याटमा लेखी पठाउनुहोला।${SIG}`,
-  fu1: () => `नमस्ते, 📘 Ebook लिंक राम्ररी खुल्यो? Download/पढ्न केही समस्या भए यसै च्याटमा लेखी पठाउनुहोला, हामी शीघ्र सहयोग गर्नेछौं।\n\n🌟 आजको सानो कदम, भोलिको ठूलो फरक — सानो सुरुवातले नै ठूलो बाटो खोल्छ। 🎯${SIG}`,
-  fu2: s => `⭐ नमस्ते,\n\nEbook कस्तो लाग्यो? काम लाग्यो भने १–२ लाइन Feedback दिनुहोला — तपाईंको शब्दले अरू विद्यार्थीलाई पनि बाटो देखाउँछ। 🙏${s.review ? `\n\n📝 Review लेख्न: ${s.review}` : ""}${SIG}`,
-  payReminder: o => `⏳ नमस्ते,\n\nतपाईंको order (${o.ref}) को Payment बाँकी देखिन्छ।\n\n📘 तपाईंले छानेको Ebook तयार छ। आजै सुरु गर्नुभयो भने तयारी एक कदम अगाडि हुन्छ 🚀\n\n📸 Payment गरेपछि *Screenshot* यसै च्याटमा पठाउनुहोला।\n💬 थप जिज्ञासा भए यसै च्याटमा लेखी पठाउनुहोला।${SIG}`,
-  handoff: () => `🙏 तपाईंको प्रश्न हाम्रो टिमलाई पठाइयो।\n\n⏱️ शीघ्र यसै च्याटमा जवाफ उपलब्ध गराइनेछ। यसबीच थप जानकारी भए यसै च्याटमा लेखी पठाउन सक्नुहुनेछ।${SIG}`,
-  angry: () => `🙏 तपाईंलाई असुविधा भएकोमा हामी क्षमा चाहन्छौं।\n\n💬 तपाईंको कुरा हाम्रो टिमले ध्यानपूर्वक जाँचेर यसै च्याटमा शीघ्र सम्पर्क गर्नेछ।\n📝 कृपया *Order No* र समस्या यसै च्याटमा लेखी पठाउनुहोला।${SIG}`,
-  nonText: () => `📎 तपाईंको सन्देश प्राप्त भयो।\n\n✍️ थप जिज्ञासा भए लेखेर पठाउनुहोला, वा 📸 Payment Screenshot (फोटो) पठाउनुहोला।${SIG}`,
-  rateLimit: () => `🙏 तपाईंको सन्देश प्राप्त भयो। हाम्रो टिमले शीघ्र यसै च्याटमा जवाफ दिनेछ।${SIG}`,
-  chooseOne: (list, s) => `🙏 Order तयार गर्नुअघि कृपया Ebook निश्चित गर्नुहोला:\n\n${list.map(p => `📘 [${p.id}] ${p.short || p.title} — रु. ${priceOf(p)}`).join("\n")}\n\n✍️ चाहनुभएको Ebook को ID (जस्तै ${list[0].id}) यसै च्याटमा लेखी पठाउनुहोला। ID प्राप्त हुनासाथ Order तयार गरी Payment QR पठाइनेछ।${SIG}`,
-  askShot: () => `🙏 धन्यवाद!\n\n📸 Payment को *Screenshot* यसै च्याटमा पठाउनुहोला। त्यसपछि हामी शीघ्र verify गर्नेछौं।${SIG}`,
+  paidAskShot: (o, s) => `${hi(o.name)}\n\nStudyNotes मा तपाईंको Order प्राप्त भएको छ। ✅\n\n🧾 *ORDER SUMMARY*\n🔖 Order ID: ${o.ref}\n📘 Ebook:\n${o.itemsText}\n💳 Total: *रु. ${amt(o)}*\n\n📸 Payment गरिसक्नुभएको भए *Transaction विवरण स्पष्ट देखिने Screenshot* यसै WhatsApp Chat मा पठाउनुहोला।\n🔍 वास्तविक Transaction जाँचेपछि सामान्यतया ${s.delivery} भित्र Ebook Download Link पठाइनेछ।\n\n🙏 तपाईंको विश्वासका लागि धन्यवाद!${SIG}`,
+  directPay: (o, s) => `${hi(o.name)}\n\nStudyNotes मा तपाईंको Order प्राप्त भएको छ। ✅\n\n🧾 *ORDER SUMMARY*\n🔖 Order ID: ${o.ref}\n📘 Ebook:\n${o.itemsText}\n💰 Total Payable: *रु. ${amt(o)}*\n📌 Order Status: Awaiting Payment\n\n💳 *Payment गर्ने तरिका*\n1️⃣ तलको NSPAY QR Scan गर्नुहोला (eSewa, Khalti, Mobile Banking, Fonepay)\n2️⃣ Order मा उल्लेख भएको *ठ्याक्कै रकम* भुक्तानी गर्नुहोला\n3️⃣ Transaction सफल भएपछि *Screenshot* यसै Chat मा पठाउनुहोला\n\n🔍 हाम्रो टिमले वास्तविक Transaction जाँचेपछि ${s.delivery} भित्र Ebook पठाउनेछ।\n\n🙏 तपाईंको विश्वासका लागि धन्यवाद!`,
+  directPayNoQr: (o, s) => `${hi(o.name)}\n\nStudyNotes मा तपाईंको Order प्राप्त भएको छ। ✅\n\n🧾 *ORDER SUMMARY*\n🔖 Order ID: ${o.ref}\n📘 Ebook:\n${o.itemsText}\n💰 Total Payable: *रु. ${amt(o)}*\n📌 Order Status: Awaiting Payment\n\n💳 ${s.origin} मा गएर NSPAY बाट QR Scan गरी Payment गर्नुहोला।\n📸 Payment पछि *Screenshot* यसै Chat मा पठाउनुहोला — verify गरेर ${s.delivery} भित्र Ebook पठाइनेछ।\n\n🙏 तपाईंको विश्वासका लागि धन्यवाद!${SIG}`,
+  gotShot: s => `📸 तपाईंको Payment Screenshot सफलतापूर्वक प्राप्त भएको छ। ✅\n\n🔍 हाल Verification प्रक्रियामा छ — सामान्यतया ${s.delivery} भित्र Ebook यसै Chat मा पठाइनेछ।\n\n📌 कृपया ध्यान दिनुहोला: Screenshot प्राप्त हुनु Payment Confirm भएको अर्थ होइन। वास्तविक Transaction जाँच पूरा भएपछि मात्र Confirmation र Ebook Delivery गरिनेछ।\n\n🙏 धैर्य र विश्वासका लागि धन्यवाद!${SIG}`,
+  shotNoOrder: () => `📸 तपाईंको Payment Screenshot प्राप्त भएको छ।\n\nतर कुन Order वा Ebook सँग सम्बन्धित हो भन्ने विवरण पहिचान गर्न सकिएन।\n\n📌 कृपया निम्न विवरण पठाउनुहोला:\n🧾 Order ID\n📘 Ebook Name / Product ID (जस्तै SN001CS)\n🔖 Transaction ID\n\nहाम्रो टिमले विवरण मिलान गरी आवश्यक प्रक्रिया अघि बढाउनेछ। 🙏${SIG}`,
+  rejected: () => `🙏 नमस्कार!\n\nतपाईंले पठाउनुभएको Payment Screenshot बाट हाल Transaction सफल भएको पुष्टि गर्न सकिएन।\n\n📌 कृपया निम्न विवरण पुनः जाँच गर्नुहोला:\n1️⃣ Payment Amount सही छ कि छैन\n2️⃣ Transaction Status Successful छ कि छैन\n3️⃣ Transaction ID स्पष्ट देखिएको छ कि छैन\n4️⃣ सही Order का लागि Payment गरिएको हो कि होइन\n\n📸 आवश्यक परे *रकम, मिति र Transaction ID* स्पष्ट देखिने Screenshot पुनः पठाउनुहोला।\n💬 रकम कटिसकेको तर Payment पुष्टि भएको छैन भने Transaction ID सहित यसै Chat मा जानकारी गराउनुहोला।\n\nहाम्रो टिमले पुनः जाँच गरी आवश्यक सहयोग गर्नेछ।${SIG}`,
+  delivered: (o, links) => `${hi(o.name)}\n\n🎉 तपाईंको Payment सफलतापूर्वक Verify भएको छ। ✅\n\n🧾 *PAYMENT CONFIRMATION*\n🔖 Order ID: ${o.ref}\n💰 Verified Amount: रु. ${amt(o)}\n📌 Payment Status: VERIFIED & CONFIRMED ✅\n\n📘 *तपाईंको Ebook*\n${links}\n\n📖 *Ebook कसरी प्रयोग गर्ने?*\n1️⃣ माथिको Download Link खोल्नुहोला\n2️⃣ Ebook मोबाइल वा कम्प्युटरमा Download गर्नुहोला\n3️⃣ PDF Reader, Google Drive वा Chrome प्रयोग गरी खोल्नुहोला\n4️⃣ नियमित अध्ययन गर्दै सिकेका कुराहरू अभ्यासमा प्रयोग गर्नुहोला\n\n🎯 हाम्रो उद्देश्य तपाईंलाई केवल Ebook उपलब्ध गराउनु मात्र होइन, उपयोगी ज्ञान र व्यावहारिक सीप विकास गर्न सहयोग गर्नु हो।\n\n💬 Download Link नखुलेमा वा फाइलमा समस्या आएमा यसै Chat मा जानकारी गराउनुहोला।\n🙏 तपाईंको सिकाइ यात्राका लागि हार्दिक शुभकामना!${SIG}`,
+  resend: (o, links) => `${hi(o.name)}\n\n🔁 तपाईंको अनुरोधअनुसार Ebook Download Link पुनः पठाइएको छ।\n\n🧾 Order ID: ${o.ref}\n📘 *तपाईंको Ebook*\n${links}\n\n📥 Link खोलेर फाइल Download गर्नुहोला।\n💬 अझै खुलेन भने प्रयोग गरिरहनुभएको मोबाइल वा Browser को नाम सहित यसै Chat मा जानकारी गराउनुहोला, हामी आवश्यक सहयोग गर्नेछौं।${SIG}`,
+  stillVerifying: s => `🔍 तपाईंको Payment Verification प्रक्रिया अझै जारी छ।\n\nहाम्रो टिमले Transaction Amount, Transaction ID तथा Payment Status जाँच गरिरहेको छ। सामान्यतया ${s.delivery} भित्र Ebook प्राप्त हुनेछ — कहिलेकाहीँ अपेक्षाभन्दा केही बढी समय लाग्न सक्छ।\n\n📌 कृपया दोहोर्‍याएर Payment नगर्नुहोला। Verification पूरा भएपछि यसै Chat मा जानकारी गराइनेछ।\n\n🙏 धैर्यका लागि धन्यवाद!${SIG}`,
+  needPay: o => `📌 तपाईंको Order (${o.ref}) को Payment Screenshot अझै प्राप्त भएको छैन।\n\n📸 Payment गरिसक्नुभएको भए Transaction विवरण स्पष्ट देखिने *Screenshot* यसै Chat मा पठाउनुहोला।\n💬 Payment गर्दा कुनै समस्या भए यसै Chat मा लेखी पठाउनुहोला, हामी सहयोग गर्नेछौं।${SIG}`,
+  handoff: () => `🙏 तपाईंको जिज्ञासा वा समस्या हाम्रो टिमसमक्ष पठाइएको छ।\n\n📌 सम्बन्धित विवरण जाँच गरी आवश्यक जानकारी यसै WhatsApp Chat मार्फत उपलब्ध गराइनेछ।\n💬 थप विवरण वा Screenshot भए यसै Chat मा पठाउन सक्नुहुनेछ।${SIG}`,
+  angry: () => `🙏 तपाईंले भोग्नुभएको असुविधाप्रति हामी क्षमाप्रार्थी छौं।\n\nतपाईंको गुनासोलाई हामी गम्भीरतापूर्वक लिएका छौं।\n\n📌 कृपया निम्न विवरण यसै Chat मा पठाउनुहोला:\n🧾 Order ID\n📝 समस्याको विवरण\n📸 आवश्यक Screenshot वा अन्य प्रमाण\n\nहाम्रो टिमले जाँच गरी उचित समाधानका लागि सम्पर्क गर्नेछ।${SIG}`,
+  nonText: () => `📎 तपाईंको सन्देश प्राप्त भएको छ।\n\nपठाइएको सामग्री हामीले स्पष्ट रूपमा पहिचान गर्न नसकेको हुन सक्छ। कृपया आवश्यक जानकारी Text वा स्पष्ट Image (Payment Screenshot) को रूपमा पुनः पठाउनुहोला।\n\n🙏 हामी सहयोग गर्न तयार छौं।${SIG}`,
+  rateLimit: () => `🔔 तपाईंको सन्देश प्राप्त भएको छ।\n\nहाल ग्राहकका सन्देशहरू व्यवस्थापन भइरहेका छन्। हाम्रो टिमले जाँच गरी यसै Chat मा जवाफ उपलब्ध गराउनेछ।\n\n🙏 धैर्य र सहयोगका लागि धन्यवाद!${SIG}`,
+  chooseOne: (list, s) => `🙏 तपाईंले रुचि देखाउनुभएका Ebooks निम्नानुसार उपलब्ध छन्:\n\n${list.map(p => `📘 [${p.id}] ${p.short || p.title} — रु. ${priceOf(p)}`).join("\n")}\n\n📌 कृपया आफूले खरिद गर्न चाहनुभएको Ebook को Product ID (जस्तै ${list[0].id}) यसै Chat मा पठाउनुहोला।\nID प्राप्त हुनासाथ Order तयार गरी Payment QR पठाइनेछ।${SIG}`,
+  askShot: () => `🙏 धन्यवाद!\n\n📸 कृपया Payment सम्पन्न भएको *Screenshot* यसै Chat मा पठाउनुहोला।\n\n📌 Screenshot मा निम्न विवरण स्पष्ट देखिनुपर्छ:\n✅ Transaction Amount\n✅ Transaction Date & Time\n✅ Transaction ID\n✅ Payment Status (Success)\n\n🔍 यी विवरणका आधारमा वास्तविक Transaction Verification गरिनेछ।${SIG}`,
+  thanksOk: () => `🎉 धन्यवाद! Ebook सजिलै खुलेको जानकारी पाउँदा खुसी लाग्यो।\n\n📖 दिनमा थोरै समय दिएर नियमित अध्ययन गर्दै सिकेका कुराहरू अभ्यासमा प्रयोग गर्नुहोला। 🌟${SIG}`,
+  badAsk: () => `🙏 असुविधाका लागि क्षमा चाहन्छौं।\n\n📌 हामीले Download Link फेरि पठाउँदैछौं। अझै समस्या भए प्रयोग गरिरहनुभएको मोबाइल वा Browser को नाम र Error Screenshot यसै Chat मा पठाउनुहोला।${SIG}`,
+  rate5: () => `🙏 हार्दिक धन्यवाद! तपाईंको उच्च मूल्याङ्कनले हामीलाई थप राम्रो सेवा दिन प्रेरणा दिन्छ। ⭐${SIG}`,
+  rate3: () => `🙏 तपाईंको Rating का लागि धन्यवाद!\n\n💬 कृपया कुन पक्षमा सुधार गर्नुपर्छ भन्ने १–२ वाक्यमा यसै Chat मा लेखी पठाउनुहोला — तपाईंको सुझावले हाम्रो सेवा सुधार गर्न सहयोग गर्नेछ।${SIG}`,
+  rate1: () => `🙏 तपाईंले भोग्नुभएको असुविधाप्रति हामी क्षमाप्रार्थी छौं।\n\n💬 कृपया के समस्या भयो भन्ने यसै Chat मा लेखी पठाउनुहोला। हाम्रो टिमले प्राथमिकताका साथ जाँच गरी सम्पर्क गर्नेछ।${SIG}`,
+  askReview: () => `📝 तपाईंको वास्तविक अनुभव अरू विद्यार्थी तथा Job Seekers का लागि उपयोगी हुन सक्छ।\n\nकृपया १–२ वाक्यमा आफ्नो अनुभव यसै Chat मा लेखी पठाउनुहोला।\n\n📌 तपाईंको अनुमति बिना नाम वा व्यक्तिगत जानकारी सार्वजनिक गरिने छैन।${SIG}`,
+  askFeedback: () => `💬 हाम्रो सेवा अझ राम्रो बनाउन तपाईंको सुझाव आवश्यक छ।\n\n📌 Order प्रक्रिया, Payment, Ebook Delivery वा Customer Support मध्ये जुनसुकै विषयमा आफ्नो Feedback यसै Chat मा लेखी पठाउनुहोला। सकारात्मक तथा सुधारात्मक दुवै सुझाव सम्मानपूर्वक ग्रहण गरिनेछ।${SIG}`,
+  gotReview: () => `🙏 तपाईंको Review/Feedback का लागि हार्दिक धन्यवाद!\n\n📌 तपाईंको प्रतिक्रिया हाम्रो सेवा र आगामी सुधारका लागि महत्त्वपूर्ण हुनेछ। अनुमति बिना यो सार्वजनिक गरिने छैन।${SIG}`,
+  later: () => `🙏 ठिक छ, कुनै समस्या छैन। जुनसुकै बेला यसै Chat मा आफ्नो अनुभव लेखी पठाउन सक्नुहुन्छ।${SIG}`,
+  qrAgain: () => `💳 Payment QR फेरि पठाउँदैछौं।`,
+};
+// क्लिक गर्न मिल्ने सन्देश (WhatsApp Buttons / List / Link बटन) — ग्राहकले टाइप नगरी थिच्न मिल्छ
+const nm = o => (o && o.name ? " " + o.name + " जी" : "");
+const IA = {
+  fu1: o => ({ text: `नमस्कार${nm(o)}! 🙏\n\n📘 तपाईंले प्राप्त गर्नुभएको Ebook Download गर्न सफल हुनुभयो?\n\nहामी तपाईंको अध्ययन अनुभव सहज बनाउन चाहन्छौं। तल थिचेर जानकारी दिनुहोला।${SIG}`, buttons: [{ id: "dl_ok", title: "✅ खुल्यो" }, { id: "dl_bad", title: "❌ समस्या छ" }, { id: "dl_resend", title: "🔁 Link फेरि" }] }),
+  rate: o => ({ text: `नमस्कार${nm(o)}! 🙏\n\n⭐ StudyNotes बाट Ebook प्राप्त गर्नुभएकोमा धन्यवाद!\n\nतपाईंको अनुभव हाम्रो लागि महत्त्वपूर्ण छ। कृपया हाम्रो सेवा र Ebook Delivery अनुभवलाई तल थिचेर १ देखि ५ सम्म Rating दिनुहोला।${SIG}`, list: { button: "⭐ Rating दिनुहोस्", title: "तपाईंको Rating", rows: [{ id: "rate_5", title: "⭐⭐⭐⭐⭐ (५)", description: "अत्यन्त सन्तुष्ट" }, { id: "rate_4", title: "⭐⭐⭐⭐ (४)", description: "सन्तुष्ट" }, { id: "rate_3", title: "⭐⭐⭐ (३)", description: "सामान्य" }, { id: "rate_2", title: "⭐⭐ (२)", description: "असन्तुष्ट" }, { id: "rate_1", title: "⭐ (१)", description: "धेरै असन्तुष्ट" }] } }),
+  review: (o, s) => s.review ? ({ text: `📝 तपाईंको वास्तविक अनुभव अरू विद्यार्थी तथा Job Seekers का लागि उपयोगी हुन सक्छ।\n\nतलको बटन थिचेर Review लेख्न सक्नुहुन्छ, वा यसै Chat मा १–२ वाक्य लेखी पठाउन सक्नुहुन्छ।\n\n📌 तपाईंको अनुमति बिना व्यक्तिगत जानकारी सार्वजनिक गरिने छैन।${SIG}`, url: { text: "📝 Review लेख्नुहोस्", link: s.review }, buttons: null }) : ({ text: `📝 तपाईंको वास्तविक अनुभव अरू विद्यार्थी तथा Job Seekers का लागि उपयोगी हुन सक्छ।\n\nकृपया तल थिचेर आफ्नो Review वा Feedback दिनुहोला।\n\n📌 तपाईंको अनुमति बिना व्यक्तिगत जानकारी सार्वजनिक गरिने छैन।${SIG}`, buttons: [{ id: "rv_write", title: "📝 Review लेख्ने" }, { id: "fb_write", title: "💡 सुझाव दिने" }, { id: "rv_later", title: "⏳ पछि गर्छु" }] }),
+  reviewAfterRate: (o, s) => IA.review(o, s),
+  pay1: o => ({ text: `⏳ नमस्कार${nm(o)}!\n\nतपाईंको Order (${o.ref}) को Payment अझै बाँकी रहेको देखिन्छ।\n\n📘 तपाईंले छानेको Ebook तयार छ। 💰 रकम: *रु. ${amt(o)}*\n📌 Payment गरेपछि Screenshot यसै Chat मा पठाउनुहोला।\n\nतल थिचेर सहयोग लिन सक्नुहुन्छ 👇${SIG}`, buttons: [{ id: "pay_shot", title: "📸 Screenshot" }, { id: "pay_qr", title: "💳 QR फेरि चाहियो" }, { id: "pay_help", title: "🙋 सहयोग चाहियो" }] }),
+  pay2: o => ({ text: `🔔 नमस्कार${nm(o)}!\n\nयो Order (${o.ref}) को Payment सम्बन्धी अन्तिम सम्झना हो।\n\n💰 रकम: *रु. ${amt(o)}*\n📌 Payment गरिसक्नुभएको भए Screenshot पठाउनुहोला। गर्न बाँकी भए QR फेरि पठाउन सक्छौं। कुनै समस्या भए हामी सहयोग गर्न तयार छौं।${SIG}`, buttons: [{ id: "pay_shot", title: "📸 Screenshot" }, { id: "pay_qr", title: "💳 QR फेरि चाहियो" }, { id: "pay_help", title: "🙋 सहयोग चाहियो" }] }),
 };
 const QR_CAP = "💳 Payment QR\neSewa • Khalti • Mobile Banking • Fonepay\n📸 तिरेपछि Screenshot यसै च्याटमा पठाउनुहोला।";
-const FOLLOWUP_AFTER_MIN = { fu1: 30, fu2: 12 * 60 };   // delivery पछि (मिनेट)
-const REMIND_PAY_AFTER_MIN = 120;                         // Payment नगरेकालाई एकपटक reminder
+const FOLLOWUP_AFTER_MIN = { fu1: 30, fu2: 180, fu3: 17 * 60 };   // delivery पछि (मिनेट): Link जाँच → Rating → Review/Feedback
+const REMIND_PAY_AFTER_MIN = 120;                         // Payment नगरेकालाई पहिलो reminder
+const REMIND2_AFTER_MIN = 20 * 60;                        // अन्तिम reminder (24 घण्टे window भित्रै)
 const MAX_BOT_REPLIES_PER_DAY = 25;                       // प्रति ग्राहक (loop/abuse रोक्न)
 
 /* ================= सानो सहायक कार्यहरू ================= */
@@ -72,6 +90,19 @@ async function waSend(env, to, payload) {
 }
 const waText = (env, to, body, raw) => waSend(env, to, { type: "text", text: { body: (raw ? String(body) : formalize(body)).slice(0, 4000), preview_url: true } });
 const waImage = (env, to, link, caption) => waSend(env, to, { type: "image", image: { link, caption: formalize(caption || "").slice(0, 900) } });
+
+/* ---- क्लिक गर्न मिल्ने सन्देश (Buttons / List / Link) — नचलेमा साधारण Text मा आफैं बदलिन्छ ---- */
+async function sendIA(env, to, spec) {
+  const body = { text: formalize(spec.text).slice(0, 1024) }; let i;
+  if (spec.list) i = { type: "list", body, action: { button: spec.list.button.slice(0, 20), sections: [{ title: spec.list.title.slice(0, 24), rows: spec.list.rows.map(r => ({ id: r.id, title: r.title.slice(0, 24), description: (r.description || "").slice(0, 72) })) }] } };
+  else if (spec.url) i = { type: "cta_url", body, action: { name: "cta_url", parameters: { display_text: spec.url.text.slice(0, 20), url: spec.url.link } } };
+  else i = { type: "button", body, action: { buttons: spec.buttons.slice(0, 3).map(b => ({ type: "reply", reply: { id: b.id, title: b.title.slice(0, 20) } })) } };
+  try { return await waSend(env, to, { type: "interactive", interactive: i }); }
+  catch (err) {
+    const opts = spec.list ? spec.list.rows.map(r => `${r.title} — ${r.description}`) : spec.url ? [spec.url.text + ": " + spec.url.link] : (spec.buttons || []).map(b => b.title);
+    return waText(env, to, spec.text + "\n\n" + opts.join("\n") + (spec.url ? "" : "\n\n✍️ माथिको विकल्प यसै Chat मा लेखी पठाउनुहोला।"));
+  }
+}
 
 async function tg(env, method, body, isForm) {
   const r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/${method}`, { method: "POST", headers: isForm ? undefined : { "content-type": "application/json" }, body: isForm ? body : JSON.stringify(body) });
@@ -271,7 +302,7 @@ function productReply(list, s, name, wantsOrder) {
 }
 function menuReply(name, cat, s) {
   const list = cat.products.filter(p => p.status === "published" && p.availability !== "soldout").map(p => `📘 [${p.id}] ${p.short || p.title}`).join("\n");
-  return `${hi(name)}\nतपाईंको सन्देश प्राप्त भयो, सहयोग गर्न सदैव तत्पर छौं 😊\n\n🎯 तपाईंको लक्ष्य के हो (जागिर, सीप, परीक्षा, व्यवसाय)? लेखी पठाउनुहोला, सुहाउँदो Ebook सिफारिस गर्नेछौं।\n💡 वा *order*, *price*, *payment*, *delivery*, *support* मध्ये जे चाहिन्छ लेखी पठाउनुहोला।\n\n${list}\n🌐 ${s.origin}`;
+  return `${hi(name)}\n\n📚 StudyNotes मा तपाईंलाई हार्दिक स्वागत छ।\n\nहामी विद्यार्थी, Job Seekers तथा आफ्नो सीप र व्यावसायिक क्षमता विकास गर्न चाहने व्यक्तिहरूका लागि उपयोगी Digital Ebooks उपलब्ध गराउँछौं।\n\n🎯 कृपया आफ्नो लक्ष्य (जागिर, सीप, परीक्षा, व्यवसाय) लेखी पठाउनुहोला — हामी उपयुक्त Ebook सिफारिस गर्नेछौं।\n💡 वा *order*, *price*, *payment*, *delivery*, *support* मध्ये जे चाहिन्छ लेखी पठाउनुहोला।\n\n${list}\n\n🌐 Website: ${s.origin}`;
 }
 function answerIntent(it, cat, s, name) {
   const ps = cat.products.filter(p => p.status === "published" && p.availability !== "soldout");
@@ -443,6 +474,38 @@ async function handleWa(env, body) {
       try { await onMessage(env, m, names[m.from] || ""); } catch (err) { await tgOwner(env, `⚠️ Bot error: ${String(err).slice(0, 300)}`).catch(() => {}); } }
   }
 }
+
+/* ================= क्लिक/बटन जवाफ (Rating, Review, Feedback, Payment सहयोग) ================= */
+async function pushRating(env, rec) { const rl = await getJ(env, "ratings", []); rl.push({ ...rec, at: now() }); await putJ(env, "ratings", rl.slice(-300)); }
+async function onChoice(env, ps, phone, id, who, S, reply, send) {
+  const od = ps.open ? await getJ(env, "o:" + ps.open) : null; const ref = od ? od.ref : "-";
+  if (id === "dl_ok") { if (od) { od.dlOk = 1; await putJ(env, "o:" + od.ref, od); } await reply(MSG.thanksOk()); return true; }
+  if (id === "dl_bad" || id === "dl_resend") {
+    let done = false;
+    if (od && od.status === "delivered") { const r = await resolveLinks(env, od); if (!r.missing.length) { if (id === "dl_bad") await reply(MSG.badAsk()); await reply(MSG.resend(od, r.text)); done = true; } }
+    if (!done) await reply(MSG.handoff());
+    if (id === "dl_bad") await tgOwner(env, `⚠️ Download समस्या (बटनबाट)\n👤 ${who}\n🧾 ${ref}\n\nReply: /reply ${phone} <message>`).catch(() => {});
+    return true;
+  }
+  if (/^rate_[1-5]$/.test(id)) {
+    const n = Number(id.slice(5)); if (od) { od.rating = n; if (n >= 4) od.reviewAsked = 1; await putJ(env, "o:" + od.ref, od); }
+    await pushRating(env, { t: "rating", n, ref, name: ps.name || "", phone });
+    await tgOwner(env, `${n >= 4 ? "⭐" : n === 3 ? "😐" : "🚨"} Rating ${n}/5\n👤 ${who}\n🧾 ${ref}${n <= 3 ? `\n\nReply: /reply ${phone} <message>` : ""}`).catch(() => {});
+    if (n >= 4) { await reply(MSG.rate5()); await send(IA.review(od || {}, S)); }
+    else { await reply(n === 3 ? MSG.rate3() : MSG.rate1()); ps.await = { kind: "feedback", at: now(), ref, n }; }
+    return true;
+  }
+  if (id === "rv_write") { ps.await = { kind: "review", at: now(), ref }; await reply(MSG.askReview()); return true; }
+  if (id === "fb_write") { ps.await = { kind: "feedback", at: now(), ref }; await reply(MSG.askFeedback()); return true; }
+  if (id === "rv_later") { await reply(MSG.later()); return true; }
+  if (id === "pay_shot") { await reply(MSG.askShot()); return true; }
+  if (id === "pay_help") { await reply(MSG.handoff()); await tgOwner(env, `🙋 Payment सहयोग चाहियो (बटनबाट)\n👤 ${who}\n🧾 ${ref}\n\nReply: /reply ${phone} <message>`).catch(() => {}); return true; }
+  if (id === "pay_qr") {
+    try { const payload = await getQr(env); if (payload) { await reply(MSG.qrAgain(), true); await waImage(env, phone, "https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=20&data=" + encodeURIComponent(payload), (od && ["awaiting_payment", "awaiting_shot", "rejected"].includes(od.status) ? `🧾 Order No: ${od.ref} • 💰 रु. ${fm(od.total)}\n` : "") + QR_CAP + SIG); ps.qr_at = now(); return true; } } catch (err) { await tgOwner(env, `⚠️ QR load नभयो: ${String(err).slice(0, 200)}`).catch(() => {}); }
+    await reply(MSG.handoff()); return true;
+  }
+  return false;
+}
 async function onMessage(env, m, profileName) {
   const phone = m.from; const ps = (await getJ(env, "p:" + phone)) || { ids: [], n: 0, day: "" };
   if ((ps.ids || []).includes(m.id)) return;                       // duplicate webhook
@@ -488,7 +551,19 @@ async function onMessage(env, m, profileName) {
   };
   const save = async () => { await maybeQr().catch(() => {}); return putJ(env, "p:" + phone, ps); };
 
+  if (type === "interactive") {        // ग्राहकले बटन/List थिच्यो
+    const ir = m.interactive || {}, sel = ir.button_reply || ir.list_reply || {};
+    const send = async spec => { if (paused || ps.n >= MAX_BOT_REPLIES_PER_DAY) return; ps.n++; try { await sendIA(env, phone, spec); } catch (err) { await tgOwner(env, `⚠️ बटन सन्देश पठाउन सकिएन: ${String(err).slice(0, 160)}`).catch(() => {}); } };
+    if (await onChoice(env, ps, phone, String(sel.id || ""), who, S, reply, send)) return save();
+  }
+
   if (type === "text") {
+    if (ps.await && now() - ps.await.at < 2 * 3600000 && text.trim().length >= 8 && !/[?？]/.test(text) && !parseOrder(text) && !["refund", "replace", "problem", "support"].includes(intent(text))) {   // Review/Feedback को लेखाइ
+      const aw = ps.await; ps.await = null;
+      await pushRating(env, { t: aw.kind, ref: aw.ref || "-", n: aw.n || 0, text: text.slice(0, 600), name: ps.name || "", phone });
+      await tgOwner(env, `${aw.kind === "review" ? "📝 नयाँ Review" : "💬 नयाँ Feedback"}${aw.n ? ` (Rating ${aw.n}/5)` : ""}\n👤 ${who}\n🧾 ${aw.ref || "-"}\n\n${text.slice(0, 600)}${aw.n && aw.n <= 3 ? `\n\nReply: /reply ${phone} <message>` : ""}`).catch(() => {});
+      await reply(MSG.gotReview()); return save();
+    }
     const o = parseOrder(text);
     if (o) {                                                         // --- Order message
       const order = { ...o, phone, name: o.name || ps.name || "", itemsText: itemsText(o), status: o.kind === "paid" ? "awaiting_shot" : "awaiting_payment", created: now(), remind: 0 };
@@ -582,11 +657,12 @@ async function onTelegram(env, u) {
   const m = u.message; if (!m || !m.text) return; const chat = String(m.chat.id);
   if (chat !== String(env.TG_OWNER_CHAT_ID)) { await tg(env, "sendMessage", { chat_id: chat, text: `तपाईंको Chat ID: ${chat}\n(यही नम्बर Cloudflare मा TG_OWNER_CHAT_ID मा राख्नुहोस्)` }); return; }
   const [cmd, ...rest] = m.text.trim().split(/\s+/);
-  if (cmd === "/start" || cmd === "/help") return void await tgOwner(env, `StudyNotes Bot 🤖\n\n/setlink ID लिंक — Ebook को delivery link सेट\n/links — सेट भएका links\n/orders — खुला orders\n/reply नम्बर सन्देश — ग्राहकलाई WhatsApp reply (24 घण्टा भित्र)\n/pause नम्बर [घण्टा] — त्यो ग्राहकमा बोट चुप (default 6)\n/resume नम्बर — बोट फेरि चालु`);
+  if (cmd === "/start" || cmd === "/help") return void await tgOwner(env, `StudyNotes Bot 🤖\n\n/setlink ID लिंक — Ebook को delivery link सेट\n/links — सेट भएका links\n/orders — खुला orders\n/reply नम्बर सन्देश — ग्राहकलाई WhatsApp reply (24 घण्टा भित्र)\n/ratings — Rating, Review र Feedback सारांश\n/pause नम्बर [घण्टा] — त्यो ग्राहकमा बोट चुप (default 6)\n/resume नम्बर — बोट फेरि चालु`);
   if (cmd === "/setlink") { const id = (rest[0] || "").toUpperCase(), link = rest[1]; if (!/^[A-Z0-9]{4,12}$/.test(id) || !/^https:\/\//.test(link || "")) return void await tgOwner(env, "प्रयोग: /setlink SN001CS https://drive.google.com/…"); const fin = normLink(link); await env.BOT.put("link:" + id, fin); const l = await getJ(env, "links", []); if (!l.includes(id)) { l.push(id); await putJ(env, "links", l); } return void await tgOwner(env, `✅ ${id} को link सेट भयो` + (fin !== link ? "\n📥 Direct Download link बनाइयो (ग्राहकले थिच्दा सिधै download हुन्छ)" : /drive\.google\.com\/drive\/folders/.test(link) ? "\n⚠️ यो Folder link हो — सिधै download हुँदैन। एउटै .zip file को link राख्नु राम्रो।" : "")); }
   if (cmd === "/links") { const l = await getJ(env, "links", []); return void await tgOwner(env, l.length ? "Links सेट भएका Ebooks:\n" + l.join(", ") : "कुनै link सेट छैन। /setlink प्रयोग गर्नुहोस्।"); }
   if (cmd === "/orders") { const open = await getJ(env, "open", []); const rows = []; for (const r of open) { const o = await getJ(env, "o:" + r); if (o) rows.push(`${o.ref} • ${o.status} • ${o.name || o.phone} • रु.${fm(o.total)}`); } return void await tgOwner(env, rows.length ? rows.join("\n") : "खुला order छैन।"); }
   if (cmd === "/reply") { const ph = (rest[0] || "").replace(/^\+/, "").replace(/[^A-Za-z0-9.]/g, ""), t = rest.slice(1).join(" "); if (!ph || !t) return void await tgOwner(env, "प्रयोग: /reply 97797XXXXXXXX तपाईंको सन्देश"); try { await waText(env, ph, t, true); await tgOwner(env, "✅ पठाइयो"); } catch (e) { await tgOwner(env, "❗ पठाउन सकिएन (24 घण्टे window बन्द?): " + String(e).slice(0, 150)); } return; }
+  if (cmd === "/ratings") { const rl = await getJ(env, "ratings", []); const rs = rl.filter(x => x.t === "rating"); const avg = rs.length ? (rs.reduce((a, x) => a + x.n, 0) / rs.length).toFixed(2) : "-"; const tx = rl.filter(x => x.text).slice(-8).map(x => `${x.t === "review" ? "📝" : "💬"} ${x.name || x.phone}${x.n ? " (" + x.n + "★)" : ""}: ${x.text.slice(0, 160)}`); return void await tgOwner(env, `⭐ Rating सारांश\nकुल: ${rs.length} • औसत: ${avg}/5\n` + [5, 4, 3, 2, 1].map(k => `${k}★: ${rs.filter(x => x.n === k).length}`).join(" • ") + (tx.length ? "\n\n" + tx.join("\n\n") : "")); }
   if (cmd === "/pause" || cmd === "/resume") { const ph = (rest[0] || "").replace(/^\+/, "").replace(/[^A-Za-z0-9.]/g, ""); if (!ph) return void await tgOwner(env, `प्रयोग: ${cmd} 97797XXXXXXXX`); const p = (await getJ(env, "p:" + ph)) || { ids: [] }; p.paused_until = cmd === "/pause" ? now() + (Number(rest[1]) || 6) * 3600000 : 0; await putJ(env, "p:" + ph, p); return void await tgOwner(env, cmd === "/pause" ? `⏸ +${ph} मा बोट चुप` : `▶️ +${ph} मा बोट चालु`); }
 }
 
@@ -598,10 +674,10 @@ async function cron(env) {
     let changed = false;
     if (o.status === "delivered") {
       const mins = (now() - o.deliveredAt) / 60000; o.fu = o.fu || [];
-      for (const k of ["fu1", "fu2"]) if (!o.fu.includes(k) && mins >= FOLLOWUP_AFTER_MIN[k]) { if (winOpen && !paused) { try { await waText(env, o.phone, MSG[k](S)); } catch {} } o.fu.push(k); changed = true; }
-      if (mins > 3 * 24 * 60 || o.fu.length >= 2) { if (changed) await putJ(env, "o:" + ref, o); continue; }   // काम सकियो → खुला सूचीबाट हटाउने
-    } else if (o.status === "awaiting_payment" && !o.remind && ps.open === o.ref && (now() - o.created) / 60000 >= REMIND_PAY_AFTER_MIN && winOpen && !paused) {
-      try { await waText(env, o.phone, MSG.payReminder(o)); } catch {} o.remind = 1; changed = true;
+      for (const k of ["fu1", "fu2", "fu3"]) if (!o.fu.includes(k) && mins >= FOLLOWUP_AFTER_MIN[k]) { if (winOpen && !paused) { try { const spec = k === "fu1" ? IA.fu1(o) : k === "fu2" ? (o.rating ? null : IA.rate(o)) : (o.rating ? (o.reviewAsked ? null : IA.review(o, S)) : IA.rate(o)); if (spec) { await sendIA(env, o.phone, spec); if (k === "fu3" && o.rating) o.reviewAsked = 1; } } catch {} } o.fu.push(k); changed = true; }
+      if (mins > 3 * 24 * 60 || o.fu.length >= 3) { if (changed) await putJ(env, "o:" + ref, o); continue; }   // काम सकियो → खुला सूचीबाट हटाउने
+    } else if (["awaiting_payment", "awaiting_shot"].includes(o.status) && (o.remind || 0) < 2 && ps.open === o.ref && (now() - o.created) / 60000 >= [REMIND_PAY_AFTER_MIN, REMIND2_AFTER_MIN][o.remind || 0] && winOpen && !paused) {
+      try { await sendIA(env, o.phone, (o.remind || 0) === 0 ? IA.pay1(o) : IA.pay2(o)); } catch {} o.remind = (o.remind || 0) + 1; changed = true;
     } else if (o.status === "verifying" && !o.ownerPing && (now() - o.shotAt) / 60000 >= 20) {
       await tgOwner(env, `⏰ ${o.name || o.phone} को Screenshot ${Math.round((now() - o.shotAt) / 60000)} मिनेटदेखि verify हुन बाँकी छ (${o.ref})`, { reply_markup: { inline_keyboard: [[{ text: "✅ Approve", callback_data: "ok:" + o.ref }, { text: "❌ Reject", callback_data: "no:" + o.ref }]] } }); o.ownerPing = 1; changed = true;
     }
