@@ -44,12 +44,41 @@ const MSG = {
 const nm = o => (o && o.name ? " " + o.name + " जी" : "");
 const IA = {
   fu1: o => ({ text: `नमस्कार${nm(o)}! 🙏\n\n📘 तपाईंले प्राप्त गर्नुभएको Ebook Download गर्न सफल हुनुभयो?\n\nहामी तपाईंको अध्ययन अनुभव सहज बनाउन चाहन्छौं। तल थिचेर जानकारी दिनुहोला।${SIG}`, buttons: [{ id: "dl_ok", title: "✅ खुल्यो" }, { id: "dl_bad", title: "❌ समस्या छ" }, { id: "dl_resend", title: "🔁 Link फेरि" }] }),
-  rate: o => ({ text: `नमस्कार${nm(o)}! 🙏\n\n⭐ StudyNotes बाट Ebook प्राप्त गर्नुभएकोमा धन्यवाद!\n\nतपाईंको अनुभव हाम्रो लागि महत्त्वपूर्ण छ। कृपया हाम्रो सेवा र Ebook Delivery अनुभवलाई तल थिचेर १ देखि ५ सम्म Rating दिनुहोला।${SIG}`, list: { button: "⭐ Rating दिनुहोस्", title: "तपाईंको Rating", rows: [{ id: "rate_5", title: "⭐⭐⭐⭐⭐ (५)", description: "अत्यन्त सन्तुष्ट" }, { id: "rate_4", title: "⭐⭐⭐⭐ (४)", description: "सन्तुष्ट" }, { id: "rate_3", title: "⭐⭐⭐ (३)", description: "सामान्य" }, { id: "rate_2", title: "⭐⭐ (२)", description: "असन्तुष्ट" }, { id: "rate_1", title: "⭐ (१)", description: "धेरै असन्तुष्ट" }] } }),
+  rate: o => ({ text: `नमस्कार${nm(o)}! 🙏\n\n⭐ StudyNotes बाट Ebook प्राप्त गर्नुभएकोमा धन्यवाद!\n\nतपाईंको अनुभव हाम्रो लागि महत्त्वपूर्ण छ। कृपया हाम्रो सेवा र Ebook Delivery अनुभवलाई तल थिचेर १ देखि ५ सम्म Rating दिनुहोला।${SIG}`, list: { button: "⭐ Rating दिनुहोस्", title: "तपाईंको Rating", rows: [[5, "⭐⭐⭐⭐⭐ (५)", "अत्यन्त सन्तुष्ट"], [4, "⭐⭐⭐⭐ (४)", "सन्तुष्ट"], [3, "⭐⭐⭐ (३)", "सामान्य"], [2, "⭐⭐ (२)", "असन्तुष्ट"], [1, "⭐ (१)", "धेरै असन्तुष्ट"]].map(([n, t, d]) => ({ id: "rate_" + n + (o && o.ref ? "_" + o.ref : ""), title: t, description: d })) } }),
   review: (o, s) => s.review ? ({ text: `📝 तपाईंको वास्तविक अनुभव अरू विद्यार्थी तथा Job Seekers का लागि उपयोगी हुन सक्छ।\n\nतलको बटन थिचेर Review लेख्न सक्नुहुन्छ, वा यसै Chat मा १–२ वाक्य लेखी पठाउन सक्नुहुन्छ।\n\n📌 तपाईंको अनुमति बिना व्यक्तिगत जानकारी सार्वजनिक गरिने छैन।${SIG}`, url: { text: "📝 Review लेख्नुहोस्", link: s.review }, buttons: null }) : ({ text: `📝 तपाईंको वास्तविक अनुभव अरू विद्यार्थी तथा Job Seekers का लागि उपयोगी हुन सक्छ।\n\nकृपया तल थिचेर आफ्नो Review वा Feedback दिनुहोला।\n\n📌 तपाईंको अनुमति बिना व्यक्तिगत जानकारी सार्वजनिक गरिने छैन।${SIG}`, buttons: [{ id: "rv_write", title: "📝 Review लेख्ने" }, { id: "fb_write", title: "💡 सुझाव दिने" }, { id: "rv_later", title: "⏳ पछि गर्छु" }] }),
   reviewAfterRate: (o, s) => IA.review(o, s),
   pay1: o => ({ text: `⏳ नमस्कार${nm(o)}!\n\nतपाईंको Order (${o.ref}) को Payment अझै बाँकी रहेको देखिन्छ।\n\n📘 तपाईंले छानेको Ebook तयार छ। 💰 रकम: *रु. ${amt(o)}*\n📌 Payment गरेपछि Screenshot यसै Chat मा पठाउनुहोला।\n\nतल थिचेर सहयोग लिन सक्नुहुन्छ 👇${SIG}`, buttons: [{ id: "pay_shot", title: "📸 Screenshot" }, { id: "pay_qr", title: "💳 QR फेरि चाहियो" }, { id: "pay_help", title: "🙋 सहयोग चाहियो" }] }),
   pay2: o => ({ text: `🔔 नमस्कार${nm(o)}!\n\nयो Order (${o.ref}) को Payment सम्बन्धी अन्तिम सम्झना हो।\n\n💰 रकम: *रु. ${amt(o)}*\n📌 Payment गरिसक्नुभएको भए Screenshot पठाउनुहोला। गर्न बाँकी भए QR फेरि पठाउन सक्छौं। कुनै समस्या भए हामी सहयोग गर्न तयार छौं।${SIG}`, buttons: [{ id: "pay_shot", title: "📸 Screenshot" }, { id: "pay_qr", title: "💳 QR फेरि चाहियो" }, { id: "pay_help", title: "🙋 सहयोग चाहियो" }] }),
 };
+const STATUS_NE = { awaiting_payment: "💳 Payment बाँकी", awaiting_shot: "📸 Screenshot कुर्दै", verifying: "🔍 Verify हुँदैछ", delivered: "✅ Delivered", rejected: "❌ फेरि Screenshot चाहिन्छ" };
+const TAGS = { c1: "📘 सामग्री राम्रो", c2: "🎯 बुझ्न सजिलो", c3: "💡 धेरै उपयोगी", c4: "⚡ Delivery छिटो", c5: "💰 मूल्य उचित", b1: "🐢 Delivery ढिलो", b2: "🔗 Link समस्या", b3: "📄 सामग्री पुगेन", b4: "💳 Payment झन्झट", b5: "🤝 Support राम्रो छैन", w: "✍️ आफैं लेख्छु" };
+const FAQ_ROWS = [[3, "🛒 Order कसरी गर्ने"], [4, "💳 Payment तरिका"], [6, "🔍 Payment पछि के हुन्छ"], [7, "📥 Download कसरी"], [1, "📱 Ebook कस्तो हुन्छ"], [9, "🔐 Account चाहिन्छ?"], [11, "🎁 Bonus मिल्छ?"], [12, "🏷️ Combo छुट"], [20, "💼 Job पक्का हुन्छ?"], [21, "✅ भरोसा / विश्वास"]];
+Object.assign(IA, {
+  menu: (s) => ({ menu: 1, text: `📚 *StudyNotes* — तल थिचेर छान्नुहोस् 👇\n\nटाइप गर्नुपर्दैन — बटन थिचेपुग्छ। 🙏${SIG}`, list: { button: "📋 मेनु खोल्नुहोस्", title: "मुख्य मेनु", rows: [{ id: "m_catalog", title: "📚 Ebook Catalog", description: "सबै Ebook हेर्नुहोस् र छान्नुहोस्" }, { id: "m_price", title: "💰 मूल्य सूची", description: "आजको मूल्य" }, { id: "m_status", title: "📦 मेरो Order", description: "पुराना र हालका Order, Status" }, { id: "m_pay", title: "💳 Payment कसरी", description: "eSewa, Khalti, Mobile Banking, Fonepay" }, { id: "m_delivery", title: "⏱️ Delivery कहिले", description: "Ebook कति बेलामा प्राप्त हुन्छ" }, { id: "m_faq", title: "❓ सोधिने प्रश्न", description: "छिटो जवाफ पाउनुहोस्" }, { id: "m_support", title: "🤝 सहयोग / Support", description: "हाम्रो टिमसँग कुरा गर्नुहोस्" }] } }),
+  catalog: (cat, s) => { const ps = cat.products.filter(p => p.status === "published" && p.availability !== "soldout").slice(0, 10); return { menu: 1, text: `📚 *StudyNotes Ebook Catalog*\n\nचाहनुभएको Ebook थिच्नुहोस् — विवरण र Order तुरुन्तै देखिन्छ। 👇${SIG}`, list: { button: "📘 Ebook हेर्नुहोस्", title: "Ebooks", rows: ps.map(p => ({ id: "bk_" + p.id, title: String(p.short || p.title).slice(0, 24), description: `[${p.id}] रु. ${priceOf(p)}` })) } }; },
+  productActions: p => ({ text: `📘 *${p.short || p.title}* (${p.id}) — रु. ${priceOf(p)}\n\nअगाडि बढ्न तल थिच्नुहोस् 👇`, buttons: [{ id: "buy_" + p.id, title: "🛒 Order गर्ने" }, { id: "m_catalog", title: "📚 अरू Ebook" }, { id: "m_support", title: "🙋 सहयोग" }] }),
+  faq: () => ({ text: `❓ कुन विषयमा जान्न चाहनुहुन्छ? तल थिच्नुहोस् 👇${SIG}`, list: { button: "❓ प्रश्न छान्नुहोस्", title: "प्रश्नहरू", rows: FAQ_ROWS.map(([i, t]) => ({ id: "faq_" + i, title: t })) } }),
+  faqNext: () => ({ text: "अरू केही चाहियो? 👇", buttons: [{ id: "m_faq", title: "❓ अरू प्रश्न" }, { id: "m_catalog", title: "📚 Catalog" }, { id: "m_support", title: "🙋 सहयोग" }] }),
+  orders: list => ({ text: `📦 तपाईंका Order (पुराना र हालका) — थिचेर विवरण हेर्नुहोस् 👇${SIG}`, list: { button: "📦 Order छान्नुहोस्", title: "Orders", rows: list.slice(0, 10).map(o => ({ id: "ord_" + o.ref, title: ("🧾 " + o.ref).slice(0, 24), description: `${STATUS_NE[o.status] || o.status} • रु. ${fm(o.total)}`.slice(0, 72) })) } }),
+  orderCard: o => {
+    const head = `🧾 *Order ${o.ref}*\n📘 ${o.itemsText}\n💰 रु. ${amt(o)}\n📌 Status: ${STATUS_NE[o.status] || o.status}`;
+    if (o.status === "delivered") return { text: head + "\n\nतल थिच्नुहोस् 👇", buttons: [{ id: "lk_" + o.ref, title: "🔁 Link फेरि" }, { id: "rt_" + o.ref, title: "⭐ Rating दिने" }, { id: "m_support", title: "🙋 सहयोग" }] };
+    if (o.status === "verifying") return { text: head + "\n\n🔍 Verification जारी छ — पूरा भएपछि यसै Chat मा जानकारी आउनेछ।", buttons: [{ id: "m_support", title: "🙋 सहयोग" }, { id: "m_catalog", title: "📚 Catalog" }] };
+    return { text: head + "\n\nतल थिच्नुहोस् 👇", buttons: [{ id: "pay_shot", title: "📸 Screenshot" }, { id: "pay_qr", title: "💳 QR फेरि चाहियो" }, { id: "pay_help", title: "🙋 सहयोग चाहियो" }] };
+  },
+  tags: (n, ref) => { const good = n >= 4; const ks = good ? ["c1", "c2", "c3", "c4", "c5", "w"] : ["b1", "b2", "b3", "b4", "b5", "w"]; return { text: good ? `🌟 धन्यवाद! सबैभन्दा राम्रो के लाग्यो? एउटा थिच्नुहोस् 👇${SIG}` : `🙏 सुधार गर्न मद्दत गर्नुहोस् — मुख्य समस्या के थियो? एउटा थिच्नुहोस् 👇${SIG}`, list: { button: "👆 छान्नुहोस्", title: good ? "के राम्रो लाग्यो" : "के समस्या थियो", rows: ks.map(k => ({ id: "tag_" + k, title: TAGS[k] })) } }; },
+});
+async function ordersOf(env, ps, phone) {
+  const refs = new Set([...(ps.orders || []), ...(ps.open ? [ps.open] : [])]);
+  for (const r of await getJ(env, "open", [])) refs.add(r);
+  if (!(ps.orders || []).length && env.BOT && typeof env.BOT.list === "function") {   // पुराना ग्राहक: पहिलेका Order भेट्न (सीमित खोजी)
+    try { const l = await env.BOT.list({ prefix: "o:", limit: 60 }); for (const k of (l.keys || []).slice(0, 35)) { const o = await getJ(env, k.name); if (o && String(o.phone) === String(phone)) refs.add(o.ref); } } catch {}
+    ps.orders = [...refs].slice(-10);
+  }
+  const out = []; for (const r of refs) { const o = await getJ(env, "o:" + r); if (o && String(o.phone) === String(phone)) out.push(o); }
+  return out.sort((a, b) => (b.created || 0) - (a.created || 0));
+}
+
 const QR_CAP = "💳 Payment QR\neSewa • Khalti • Mobile Banking • Fonepay\n📸 तिरेपछि Screenshot यसै च्याटमा पठाउनुहोला।";
 const FOLLOWUP_AFTER_MIN = { fu1: 30, fu2: 180, fu3: 17 * 60 };   // delivery पछि (मिनेट): Link जाँच → Rating → Review/Feedback
 const REMIND_PAY_AFTER_MIN = 120;                         // Payment नगरेकालाई पहिलो reminder
@@ -224,7 +253,7 @@ const mentionedIds = (t, cat) => cat.products.filter(p => p.status === "publishe
 async function chatOrder(env, ps, phone, p, who) {   // ग्राहकले सोधेको Ebook बाट Chat मै Order खोल्ने
   const ref = "WA-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + String(Math.floor(Math.random() * 9000 + 1000));
   const o = { kind: "direct", items: [{ id: p.id, title: p.title, sub: [] }], ref, name: ps.name || "", total: Number(priceOf(p)) || 0, phone, status: "awaiting_payment", created: now(), remind: 0, src: "chat" };
-  o.itemsText = itemsText(o); await putJ(env, "o:" + ref, o); ps.open = ref;
+  o.itemsText = itemsText(o); await putJ(env, "o:" + ref, o); ps.open = ref; ps.orders = [...(ps.orders || []).filter(r => r !== ref), ref].slice(-10);
   const open = (await getJ(env, "open", [])).filter(r => r !== ref); open.push(ref); await putJ(env, "open", open);
   await tgOwner(env, `🛒 नयाँ Order (Chat बाट — ग्राहकले सोधेको Ebook)\nRef: ${ref}\n👤 ${who}\n${o.itemsText}\n💰 रु. ${fm(o.total)}\n⏳ Payment Screenshot कुर्दै`).catch(() => {});
   return o;
@@ -477,8 +506,9 @@ async function handleWa(env, body) {
 
 /* ================= क्लिक/बटन जवाफ (Rating, Review, Feedback, Payment सहयोग) ================= */
 async function pushRating(env, rec) { const rl = await getJ(env, "ratings", []); rl.push({ ...rec, at: now() }); await putJ(env, "ratings", rl.slice(-300)); }
-async function onChoice(env, ps, phone, id, who, S, reply, send) {
-  const od = ps.open ? await getJ(env, "o:" + ps.open) : null; const ref = od ? od.ref : "-";
+async function onChoice(env, ps, phone, id, who, S, reply, send, cat) {
+  const rm = /^rate_([1-5])(?:_(.+))?$/.exec(id); const refOf = rm && rm[2] || (/^(?:ord|lk|rt)_(.+)$/.exec(id) || [])[1];
+  const od = (refOf ? await getJ(env, "o:" + refOf) : null) || (ps.open ? await getJ(env, "o:" + ps.open) : null); const ref = od ? od.ref : "-";
   if (id === "dl_ok") { if (od) { od.dlOk = 1; await putJ(env, "o:" + od.ref, od); } await reply(MSG.thanksOk()); return true; }
   if (id === "dl_bad" || id === "dl_resend") {
     let done = false;
@@ -487,12 +517,49 @@ async function onChoice(env, ps, phone, id, who, S, reply, send) {
     if (id === "dl_bad") await tgOwner(env, `⚠️ Download समस्या (बटनबाट)\n👤 ${who}\n🧾 ${ref}\n\nReply: /reply ${phone} <message>`).catch(() => {});
     return true;
   }
-  if (/^rate_[1-5]$/.test(id)) {
-    const n = Number(id.slice(5)); if (od) { od.rating = n; if (n >= 4) od.reviewAsked = 1; await putJ(env, "o:" + od.ref, od); }
+  if (rm) {
+    const n = Number(rm[1]); if (od) { od.rating = n; if (n >= 4) od.reviewAsked = 1; await putJ(env, "o:" + od.ref, od); }
     await pushRating(env, { t: "rating", n, ref, name: ps.name || "", phone });
     await tgOwner(env, `${n >= 4 ? "⭐" : n === 3 ? "😐" : "🚨"} Rating ${n}/5\n👤 ${who}\n🧾 ${ref}${n <= 3 ? `\n\nReply: /reply ${phone} <message>` : ""}`).catch(() => {});
-    if (n >= 4) { await reply(MSG.rate5()); await send(IA.review(od || {}, S)); }
-    else { await reply(n === 3 ? MSG.rate3() : MSG.rate1()); ps.await = { kind: "feedback", at: now(), ref, n }; }
+    ps.tagCtx = { ref, n, at: now() };
+    await reply(n >= 4 ? MSG.rate5() : n === 3 ? MSG.rate3() : MSG.rate1()); await send(IA.tags(n, ref));
+    return true;
+  }
+  if (id === "m_catalog") { await send(IA.catalog(cat, S)); return true; }
+  if (id === "m_price") { await reply(answerIntent("price", cat, S, ps.name)); await send(IA.catalog(cat, S)); return true; }
+  if (id === "m_pay") { await reply(answerIntent("pay", cat, S, ps.name)); await send(IA.faqNext()); return true; }
+  if (id === "m_delivery") { await reply(answerIntent("delivery", cat, S, ps.name)); await send(IA.faqNext()); return true; }
+  if (id === "m_faq") { await send(IA.faq()); return true; }
+  if (id === "m_support") { await reply(answerIntent("support", cat, S, ps.name)); await tgOwner(env, `🙋 Support चाहियो (मेनुबाट)\n👤 ${who}\n\nReply: /reply ${phone} <message>`).catch(() => {}); return true; }
+  if (id === "m_status") {
+    const list = await ordersOf(env, ps, phone);
+    if (!list.length) { await reply(`📦 तपाईंको नाममा अहिलेसम्म कुनै Order भेटिएन।\n\n📚 तलको Catalog बाट Ebook छान्न सक्नुहुन्छ।`); await send(IA.catalog(cat, S)); }
+    else if (list.length === 1) await send(IA.orderCard(list[0]));
+    else await send(IA.orders(list));
+    return true;
+  }
+  if (/^ord_/.test(id)) { if (!od) { await reply(MSG.handoff()); return true; } if (["awaiting_payment", "awaiting_shot", "rejected"].includes(od.status)) ps.open = od.ref; await send(IA.orderCard(od)); return true; }
+  if (/^lk_/.test(id)) { if (od && od.status === "delivered") { const r = await resolveLinks(env, od); if (!r.missing.length) { await reply(MSG.resend(od, r.text)); return true; } } await reply(MSG.handoff()); await tgOwner(env, `⚠️ Link फेरि चाहियो (बटनबाट)\n👤 ${who}\n🧾 ${ref}\n\nReply: /reply ${phone} <message>`).catch(() => {}); return true; }
+  if (/^rt_/.test(id)) { if (od) await send(IA.rate(od)); return true; }
+  if (/^faq_\d+$/.test(id)) { const k = KNOWLEDGE[Number(id.slice(4))]; if (!k) return false; await reply(k.a.replace(/\{delivery\}/g, (S && S.delivery) || "३–५ मिनेट").replace(/\{origin\}/g, (S && S.origin) || "")); await send(IA.faqNext()); return true; }
+  if (/^bk_/.test(id)) { const p = cat.products.find(x => x.id === id.slice(3)); if (!p) return false; ps.focus = { ids: [p.id], at: now() }; await reply(productReply([p], S, ps.name, false)); await send(IA.productActions(p)); return true; }
+  if (/^buy_/.test(id)) {
+    const p = cat.products.find(x => x.id === id.slice(4) && x.status === "published"); if (!p) return false;
+    ps.focus = { ids: [p.id], at: now() };
+    const mine = await ordersOf(env, ps, phone); const dl = mine.find(x => x.status === "delivered" && x.items.some(i => i.id === p.id));
+    if (dl) { await reply(`📘 यो Ebook पहिले नै तपाईंलाई Delivery गरिएको छ। (Order ${dl.ref})\n\n🔁 Link फेरि चाहिएमा 📦 मेरो Order मेनुबाट थिच्नुहोस्।`); await send(IA.menu(S)); return true; }
+    let o2 = mine.find(x => ["awaiting_payment", "awaiting_shot", "rejected", "verifying"].includes(x.status) && x.items.some(i => i.id === p.id)) || null;
+    if (o2) ps.open = o2.ref; else o2 = await chatOrder(env, ps, phone, p, who);
+    try { const payload = await getQr(env); if (payload) { await reply(MSG.directPay(o2, S), true); await waImage(env, phone, "https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=20&data=" + encodeURIComponent(payload), `🧾 Order No: ${o2.ref} • 💰 रु. ${fm(o2.total)}\n${QR_CAP}${SIG}`); ps.qr_at = now(); return true; } } catch (err) { await tgOwner(env, `⚠️ QR load नभयो: ${String(err).slice(0, 200)}`).catch(() => {}); }
+    await reply(MSG.directPayNoQr(o2, S)); return true;
+  }
+  if (/^tag_/.test(id)) {
+    const k = id.slice(4); const tc = ps.tagCtx && now() - ps.tagCtx.at < 24 * 3600000 ? ps.tagCtx : {};
+    if (k === "w") { ps.await = { kind: tc.n >= 4 ? "review" : "feedback", at: now(), ref: tc.ref || ref, n: tc.n || 0 }; await reply(tc.n >= 4 ? MSG.askReview() : MSG.askFeedback()); return true; }
+    if (!TAGS[k]) return false;
+    await pushRating(env, { t: "feedback", ref: tc.ref || ref, n: tc.n || 0, text: "[क्लिक] " + TAGS[k], name: ps.name || "", phone });
+    await tgOwner(env, `💬 Feedback (क्लिक): ${TAGS[k]}${tc.n ? ` — Rating ${tc.n}/5` : ""}\n👤 ${who}\n🧾 ${tc.ref || ref}${tc.n && tc.n <= 3 ? `\n\nReply: /reply ${phone} <message>` : ""}`).catch(() => {});
+    await reply(MSG.gotReview()); if ((tc.n || 5) >= 4 && S.review) await send(IA.review(od || {}, S));
     return true;
   }
   if (id === "rv_write") { ps.await = { kind: "review", at: now(), ref }; await reply(MSG.askReview()); return true; }
@@ -516,6 +583,8 @@ async function onMessage(env, m, profileName) {
   if (env.WA_PHONE_ID && m.id) await waRead(env, m.id);
   const paused = ps.paused_until && ps.paused_until > now();
   const reply = async (t, noSig) => { if (paused) return; if (ps.n >= MAX_BOT_REPLIES_PER_DAY) { if (ps.n === MAX_BOT_REPLIES_PER_DAY) { ps.n++; await waText(env, phone, MSG.rateLimit()); } return; } ps.n++; ps.hist.push({ r: "b", t: String(t).slice(0, 260) }); ps.hist = ps.hist.slice(-8); await waText(env, phone, noSig || /StudyNotes Team/.test(t) ? t : t + SIG); };
+  const send = async spec => { if (paused || ps.n >= MAX_BOT_REPLIES_PER_DAY) return; ps.n++; try { await sendIA(env, phone, spec); } catch (err) { await tgOwner(env, `⚠️ बटन सन्देश पठाउन सकिएन: ${String(err).slice(0, 160)}`).catch(() => {}); } };
+  let after = null;   // जवाफपछि पठाउने क्लिक गर्न मिल्ने मेनु/बटन
   const mirror = (env.TG_MIRROR || "handoff") === "all";
   if (type === "audio" && (env.GEMINI_API_KEY || env.AI) && m.audio && m.audio.id) { const tr = await transcribeVoice(env, m.audio.id).catch(() => null); if (tr) { text = tr; type = "text"; } }
   const who = `${ps.name || "Customer"} (${disp(phone)})`;
@@ -549,12 +618,11 @@ async function onMessage(env, m, profileName) {
       ps.qr_at = now();
     } catch (err) { await tgOwner(env, `⚠️ QR load नभयो: ${String(err).slice(0, 200)}`).catch(() => {}); }
   };
-  const save = async () => { await maybeQr().catch(() => {}); return putJ(env, "p:" + phone, ps); };
+  const save = async () => { await maybeQr().catch(() => {}); if (after && !paused) { let a = after; after = null; if (a.menu) { if (ps.menu_at && now() - ps.menu_at < 600000) a = null; else ps.menu_at = now(); } if (a) await send(a); } return putJ(env, "p:" + phone, ps); };
 
   if (type === "interactive") {        // ग्राहकले बटन/List थिच्यो
     const ir = m.interactive || {}, sel = ir.button_reply || ir.list_reply || {};
-    const send = async spec => { if (paused || ps.n >= MAX_BOT_REPLIES_PER_DAY) return; ps.n++; try { await sendIA(env, phone, spec); } catch (err) { await tgOwner(env, `⚠️ बटन सन्देश पठाउन सकिएन: ${String(err).slice(0, 160)}`).catch(() => {}); } };
-    if (await onChoice(env, ps, phone, String(sel.id || ""), who, S, reply, send)) return save();
+    if (await onChoice(env, ps, phone, String(sel.id || ""), who, S, reply, send, cat)) return save();
   }
 
   if (type === "text") {
@@ -567,7 +635,7 @@ async function onMessage(env, m, profileName) {
     const o = parseOrder(text);
     if (o) {                                                         // --- Order message
       const order = { ...o, phone, name: o.name || ps.name || "", itemsText: itemsText(o), status: o.kind === "paid" ? "awaiting_shot" : "awaiting_payment", created: now(), remind: 0 };
-      await putJ(env, "o:" + order.ref, order); ps.open = order.ref;
+      await putJ(env, "o:" + order.ref, order); ps.open = order.ref; ps.orders = [...(ps.orders || []).filter(r => r !== order.ref), order.ref].slice(-10);
       const open = (await getJ(env, "open", [])).filter(r => r !== order.ref); open.push(order.ref); await putJ(env, "open", open);
       await tgOwner(env, `🛒 नयाँ Order — ${order.kind === "paid" ? "Payment गरेको भन्छ (Screenshot कुर्दै)" : "Payment बाँकी"}\nRef: ${order.ref}\n👤 ${order.name || who}\n📱 ${disp(phone)}\n${order.itemsText}\n💰 रु. ${fm(order.total)}`);
       if (order.kind === "paid") await reply(MSG.paidAskShot(order, S));
@@ -579,13 +647,14 @@ async function onMessage(env, m, profileName) {
       return save();
     }
     let it = intent(text); qrCtx = { it, text };
+    if (["list", "price", "buy"].includes(it)) after = IA.catalog(cat, S); else if (["hi", "info", "why", "delivery", "pay"].includes(it)) after = IA.menu(S);
     ps.hist.push({ r: "u", t: text.slice(0, 300) }); ps.hist = ps.hist.slice(-8);
     if (!it && angry(text)) {                                          // रिसाएको → नम्र जवाफ + Owner लाई सूचना
       await reply(MSG.angry()); await tgOwner(env, `😟 गुनासो/रिसाएको ग्राहक\n👤 ${who}\n💬 ${text.slice(0, 300)}\n\nReply: /reply ${phone} <message>`).catch(() => {}); return save();
     }
     if (!["refund", "replace", "problem", "support"].includes(it)) {
       const ph = productHit(text, cat, false);
-      if (ph) { ps.focus = { ids: ph.map(x => x.id), at: now() }; if (ps.choose && ph.length === 1) { qrCtx = { it: "buy", text: "order " + text }; ps.choose = false; } await reply(productReply(ph, S, ps.name, it === "buy")); if (mirror) await tgOwner(env, `💬 ${who}: ${text}`); return save(); }
+      if (ph) { after = ph.length === 1 ? IA.productActions(ph[0]) : IA.catalog(cat, S); ps.focus = { ids: ph.map(x => x.id), at: now() }; if (ps.choose && ph.length === 1) { qrCtx = { it: "buy", text: "order " + text }; ps.choose = false; } await reply(productReply(ph, S, ps.name, it === "buy")); if (mirror) await tgOwner(env, `💬 ${who}: ${text}`); return save(); }
     }
     if (it === "problem") {                                          // --- Order देखि आफैं हल गर्ने प्रयास
       const od = ps.open ? await getJ(env, "o:" + ps.open) : null; let auto = "";
@@ -610,7 +679,7 @@ async function onMessage(env, m, profileName) {
     const pw = productHit(text, cat, true); if (pw) { ps.focus = { ids: pw.map(x => x.id), at: now() }; await reply(productReply(pw, S, ps.name, false)); if (mirror) await tgOwner(env, `💬 ${who}: ${text}`); return save(); }
     const ai0 = await aiAnswer(env, text, cat, S); const ai = ai0 && formal(ai0);
     if (ai) { { const men = mentionedIds(ai, cat); if (men.length && men.length <= 3) ps.focus = { ids: men, at: now() }; } await reply(ai); if (mirror) await tgOwner(env, `💬 ${who}: ${text}\n🤖 ${ai.slice(0, 200)}`); return save(); }
-    await reply(menuReply(ps.name, cat, S)); await tgOwner(env, `🤖 बोटले general menu पठायो (चाहिए मात्र reply गर्नुहोस्)\n👤 ${who}\n💬 ${text.slice(0, 300)}\n\nReply: /reply ${phone} <message>`).catch(() => {}); return save();
+    after = IA.menu(S); await reply(menuReply(ps.name, cat, S)); await tgOwner(env, `🤖 बोटले general menu पठायो (चाहिए मात्र reply गर्नुहोस्)\n👤 ${who}\n💬 ${text.slice(0, 300)}\n\nReply: /reply ${phone} <message>`).catch(() => {}); return save();
   }
 
   if (type === "image" || type === "document") {                      // --- Screenshot
