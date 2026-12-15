@@ -142,16 +142,30 @@ async function getQr(env) {
   const j = await r.json(); if (!j || !j.p) throw new Error("QR endpoint: p खाली");
   return atob(j.p);
 }
-async function waSend(env, to, payload) {
+async function waSend(env, to, payload, _raw) {
+  const _h = env && env.__hold;      // रोकिएको Text (Menu/बटनसँग एउटै सन्देश बन्न कुरिरहेको) अरू कुनै सन्देश अघि पठाउने — क्रम नबिग्रियोस्
+  if (_h && _h.p && !_raw) { const _p = _h.p; _h.p = null; await waSend(env, _p.to, _p.payload, true); }
   const r = await fetch(`${GRAPH(env)}/${env.WA_PHONE_ID}/messages`, { method: "POST", headers: { Authorization: `Bearer ${env.WA_TOKEN}`, "content-type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", ...(/^\+?\d{6,}$/.test(String(to)) ? { to: String(to).replace(/^\+/, "") } : { recipient: String(to) }), ...payload }) });
   if (!r.ok) { const t = await r.text().catch(() => ""); throw new Error(`WA ${r.status} ${t.slice(0, 200)}`); }
   return r.json().catch(() => ({}));
 }
 const waText = (env, to, body, raw) => waSend(env, to, { type: "text", text: { body: (raw ? String(body) : formalize(body)).slice(0, 4000), preview_url: true } });
+async function holdText(env, to, body) {
+  const h = env.__hold; if (!h) return waText(env, to, body);
+  if (h.p) { const p = h.p; h.p = null; await waSend(env, p.to, p.payload, true); }
+  h.p = { to, body, payload: { type: "text", text: { body: formalize(body).slice(0, 4000), preview_url: true } } };
+}
 const waImage = (env, to, link, caption) => waSend(env, to, { type: "image", image: { link, caption: formalize(caption || "").slice(0, 900) } });
 
 /* ---- क्लिक गर्न मिल्ने सन्देश (Buttons / List / Link) — नचलेमा साधारण Text मा आफैं बदलिन्छ ---- */
 async function sendIA(env, to, spec) {
+  const _h = env && env.__hold;      // जवाफ Text + बटन/Menu = एउटै सन्देश (Text माथि body मा, बटन/List तल)
+  if (_h && _h.p && _h.p.to === to && !spec.noMerge) {
+    let mt = formalize(_h.p.body); const cue = "👇 तल थिचेर छान्नुहोस्";
+    if (!/👇/.test(mt.slice(-60))) { const k = mt.lastIndexOf("— StudyNotes Team"); mt = k > 0 ? mt.slice(0, k) + cue + "\n\n" + mt.slice(k) : mt + "\n\n" + cue; }
+    if (mt.length <= 1000) { _h.p = null; spec = { ...spec, text: mt }; }
+    else if (!spec.image) spec = { ...spec, text: cue };      // Text लामो भए पूरै जान्छ, बटनको सन्देश छोटो (दोहोरिएको Menu Text होइन)
+  }
   let text = formalize(spec.text); const long = text.length > 1000;
   if (long) { await waText(env, to, spec.text); text = "👇 तल थिचेर छान्नुहोस्"; }      // लामो सन्देश कहिल्यै नकाटिने: पहिले पूरा Text, अनि बटन
   const body = { text }; let i;
@@ -614,6 +628,11 @@ async function onChoice(env, ps, phone, id, who, S, reply, send, cat) {
   return false;
 }
 async function onMessage(env, m, profileName) {
+  const e2 = Object.create(env); e2.__hold = { p: null };
+  try { return await onMessage0(e2, m, profileName); }
+  finally { const h = e2.__hold; if (h.p) { const p = h.p; h.p = null; try { await waSend(e2, p.to, p.payload, true); } catch (err) { await tgOwner(env, `⚠️ सन्देश पठाउन सकिएन: ${String(err).slice(0, 160)}`).catch(() => {}); } } }
+}
+async function onMessage0(env, m, profileName) {
   const phone = m.from; const ps = (await getJ(env, "p:" + phone)) || { ids: [], n: 0, day: "" };
   if ((ps.ids || []).includes(m.id)) return;                       // duplicate webhook
   ps.ids = [...(ps.ids || []).slice(-6), m.id]; ps.hist = ps.hist || []; ps.last_in = now(); ps.name = ps.name || profileName;
@@ -622,7 +641,7 @@ async function onMessage(env, m, profileName) {
   let type = m.type; let text = type === "text" ? (m.text && m.text.body) || "" : (m[type] && m[type].caption) || "";
   if (env.WA_PHONE_ID && m.id) await waRead(env, m.id);
   const paused = ps.paused_until && ps.paused_until > now();
-  const reply = async (t, noSig) => { if (paused) return; if (ps.n >= MAX_BOT_REPLIES_PER_DAY) { if (ps.n === MAX_BOT_REPLIES_PER_DAY) { ps.n++; await waText(env, phone, MSG.rateLimit()); } return; } ps.n++; ps.hist.push({ r: "b", t: String(t).slice(0, 260) }); ps.hist = ps.hist.slice(-8); await waText(env, phone, noSig || /StudyNotes Team/.test(t) ? t : t + SIG); };
+  const reply = async (t, noSig) => { if (paused) return; if (ps.n >= MAX_BOT_REPLIES_PER_DAY) { if (ps.n === MAX_BOT_REPLIES_PER_DAY) { ps.n++; await waText(env, phone, MSG.rateLimit()); } return; } ps.n++; ps.hist.push({ r: "b", t: String(t).slice(0, 260) }); ps.hist = ps.hist.slice(-8); await holdText(env, phone, noSig || /StudyNotes Team/.test(t) ? t : t + SIG); };
   const send = async spec => { if (paused || ps.n >= MAX_BOT_REPLIES_PER_DAY) return; ps.n++; try { await sendIA(env, phone, spec); } catch (err) { await tgOwner(env, `⚠️ बटन सन्देश पठाउन सकिएन: ${String(err).slice(0, 160)}`).catch(() => {}); } };
   let after = null;   // जवाफपछि पठाउने क्लिक गर्न मिल्ने मेनु/बटन
   const mirror = (env.TG_MIRROR || "handoff") === "all";
@@ -658,7 +677,7 @@ async function onMessage(env, m, profileName) {
       ps.qr_at = now();
     } catch (err) { await tgOwner(env, `⚠️ QR load नभयो: ${String(err).slice(0, 200)}`).catch(() => {}); }
   };
-  const save = async () => { await maybeQr().catch(() => {}); if (!ps.optout && !ps.open && !(ps.orders || []).length && !(ps.leadAt && now() - ps.leadAt < WINDOW_MS)) { ps.leadAt = now(); try { const l = await getJ(env, "leads", []); if (!l.includes(phone)) { l.push(phone); await putJ(env, "leads", l.slice(-400)); } } catch {} } if (after && !paused) { let a = after; after = null; if (a.menu) { if (ps.menu_at && now() - ps.menu_at < 600000) a = null; else ps.menu_at = now(); } if (a) await send(a); } return putJ(env, "p:" + phone, ps); };
+  const save = async () => { const _qb = ps.qr_at; await maybeQr().catch(() => {}); const _qrSent = ps.qr_at !== _qb; if (!ps.optout && !ps.open && !(ps.orders || []).length && !(ps.leadAt && now() - ps.leadAt < WINDOW_MS)) { ps.leadAt = now(); try { const l = await getJ(env, "leads", []); if (!l.includes(phone)) { l.push(phone); await putJ(env, "leads", l.slice(-400)); } } catch {} } if (after && !paused && !_qrSent) { let a = after; after = null; if (a.menu) { if (ps.menu_at && now() - ps.menu_at < 600000) a = null; else ps.menu_at = now(); } if (a) await send(a); } return putJ(env, "p:" + phone, ps); };
 
   if (type === "interactive") {        // ग्राहकले बटन/List थिच्यो
     const ir = m.interactive || {}, sel = ir.button_reply || ir.list_reply || {};
@@ -847,23 +866,6 @@ export default {
     if (u.pathname === "/tg" && req.method === "POST") {
       if (!env.TG_SECRET || req.headers.get("x-telegram-bot-api-secret-token") !== env.TG_SECRET) return new Response("forbidden", { status: 403 });
       const upd = await req.json().catch(() => null); if (upd) ctx.waitUntil(onTelegram(env, upd).catch(e => tgOwner(env, "⚠️ " + String(e).slice(0, 300)))); return new Response("ok");
-    }
-    if (u.pathname === "/wafix" && env.TG_SECRET && u.searchParams.get("key") === env.TG_SECRET) {   // Meta Webhook जाँच/पुनः जोड्ने (Developer पेज नखुल्दा) — secret कहिल्यै देखाउँदैन
-      const waba = (u.searchParams.get("waba") || "").replace(/\D/g, ""), app = (u.searchParams.get("app") || "").replace(/\D/g, ""), doFix = u.searchParams.get("do") === "1";
-      const g = async (url, init) => { try { const r = await fetch(url, init); const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = t.slice(0, 300); } return { status: r.status, body: j }; } catch (e) { return { error: String(e).slice(0, 200) }; } };
-      const auth = { headers: { Authorization: `Bearer ${env.WA_TOKEN}` } }, appTok = app && env.WA_APP_SECRET ? `${app}|${env.WA_APP_SECRET}` : "";
-      const out = { callbackUrl: `${u.origin}/wa`, verifyTokenSet: !!env.WA_VERIFY_TOKEN, waTokenSet: !!env.WA_TOKEN, appSecretSet: !!env.WA_APP_SECRET };
-      out.phone = await g(`${GRAPH(env)}/${env.WA_PHONE_ID}?fields=display_phone_number,verified_name,quality_rating,status,webhook_configuration`, auth);
-      if (waba) out.wabaSubscribedApps = await g(`${GRAPH(env)}/${waba}/subscribed_apps`, auth);
-      if (appTok) out.appSubscriptions = await g(`${GRAPH(env)}/${app}/subscriptions?access_token=${encodeURIComponent(appTok)}`);
-      if (doFix) {
-        out.FIX = {};
-        if (waba) out.FIX.subscribeWaba = await g(`${GRAPH(env)}/${waba}/subscribed_apps`, { method: "POST", ...auth });
-        if (appTok && env.WA_VERIFY_TOKEN) out.FIX.subscribeApp = await g(`${GRAPH(env)}/${app}/subscriptions`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ object: "whatsapp_business_account", callback_url: `${u.origin}/wa`, verify_token: env.WA_VERIFY_TOKEN, fields: "messages", access_token: appTok }).toString() });
-        if (waba) out.wabaSubscribedAppsAfter = await g(`${GRAPH(env)}/${waba}/subscribed_apps`, auth);
-        if (appTok) out.appSubscriptionsAfter = await g(`${GRAPH(env)}/${app}/subscriptions?access_token=${encodeURIComponent(appTok)}`);
-      }
-      return J(out);
     }
     if (u.pathname === "/setup" && env.TG_SECRET && u.searchParams.get("key") === env.TG_SECRET) {   // एकपटक खोल्नुहोस्: Telegram webhook जोड्छ
       const r = await tg(env, "setWebhook", { url: `${u.origin}/tg`, secret_token: env.TG_SECRET, allowed_updates: ["message", "callback_query"] });
