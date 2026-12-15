@@ -38,6 +38,8 @@ const MSG = {
   askFeedback: () => `💬 हाम्रो सेवा अझ राम्रो बनाउन तपाईंको सुझाव आवश्यक छ।\n\n📌 Order प्रक्रिया, Payment, Ebook Delivery वा Customer Support मध्ये जुनसुकै विषयमा आफ्नो Feedback यसै Chat मा लेखी पठाउनुहोला। सकारात्मक तथा सुधारात्मक दुवै सुझाव सम्मानपूर्वक ग्रहण गरिनेछ।${SIG}`,
   gotReview: () => `🙏 तपाईंको Review/Feedback का लागि हार्दिक धन्यवाद!\n\n📌 तपाईंको प्रतिक्रिया हाम्रो सेवा र आगामी सुधारका लागि महत्त्वपूर्ण हुनेछ। अनुमति बिना यो सार्वजनिक गरिने छैन।${SIG}`,
   later: () => `🙏 ठिक छ, कुनै समस्या छैन। जुनसुकै बेला यसै Chat मा आफ्नो अनुभव लेखी पठाउन सक्नुहुन्छ।${SIG}`,
+  optOut: () => `🙏 ठिक छ। अब यसरी सम्झना सन्देश पठाइने छैन।\n\n💬 जुनसुकै बेला *Hi* लेखेर वा मेनु थिचेर सहयोग लिन सक्नुहुन्छ।${SIG}`,
+  optIn: () => `✅ धन्यवाद! फेरि सहयोग तथा जानकारी पठाउन सकिनेछ।${SIG}`,
   qrAgain: () => `💳 Payment QR फेरि पठाउँदैछौं।`,
 };
 // क्लिक गर्न मिल्ने सन्देश (WhatsApp Buttons / List / Link बटन) — ग्राहकले टाइप नगरी थिच्न मिल्छ
@@ -68,6 +70,30 @@ Object.assign(IA, {
   },
   tags: (n, ref) => { const good = n >= 4; const ks = good ? ["c1", "c2", "c3", "c4", "c5", "w"] : ["b1", "b2", "b3", "b4", "b5", "w"]; return { text: good ? `🌟 धन्यवाद! सबैभन्दा राम्रो के लाग्यो? एउटा थिच्नुहोस् 👇${SIG}` : `🙏 सुधार गर्न मद्दत गर्नुहोस् — मुख्य समस्या के थियो? एउटा थिच्नुहोस् 👇${SIG}`, list: { button: "👆 छान्नुहोस्", title: good ? "के राम्रो लाग्यो" : "के समस्या थियो", rows: ks.map(k => ({ id: "tag_" + k, title: TAGS[k] })) } }; },
 });
+
+/* ================= बिक्री-केन्द्रित क्लिक सन्देश: Catalog (नमुना सहित), Lead follow-up, Upsell ================= */
+const pshort = p => String(p.short || p.title || "");
+const offerLine = p => (p.offerActive && p.offerPrice && p.regularPrice > p.offerPrice) ? `Offer रु. ${p.offerPrice} (Regular रु. ${p.regularPrice})` : `रु. ${priceOf(p)}`;
+const prevPages = p => ((p.preview || {}).pages || []).filter(imgOk).slice(0, 3);
+Object.assign(IA, {
+  catalog: (cat, s) => { const ps = cat.products.filter(p => p.status === "published" && p.availability !== "soldout").slice(0, 10); return { menu: 1, text: `📚 *StudyNotes Ebook Catalog*\n\nचाहनुभएको Ebook थिच्नुहोस् — Cover, नमुना पाना, मूल्य र Order एकै ठाउँमा देखिन्छ। 👇${SIG}`, list: { button: "📘 Ebook हेर्नुहोस्", title: "Ebooks", rows: ps.map(p => ({ id: "bk_" + p.id, title: "📘 " + p.id, description: `${pshort(p)} • ${offerLine(p)}` })) } }; },
+  productActions: p => ({ text: `📘 *${pshort(p)}* (${p.id})\n💰 ${offerLine(p)}${p.pages ? ` • 📄 ${p.pages} पेज` : ""}\n\n⚡ Payment verify भएपछि यसै Chat मा Ebook पठाइन्छ।\nअगाडि बढ्न तल थिच्नुहोस् 👇`, image: p.cover ? absUrl(p.cover) : "", buttons: [{ id: "buy_" + p.id, title: "🛒 Order गर्ने" }, prevPages(p).length ? { id: "pv_" + p.id, title: "👀 नमुना हेर्ने" } : { id: "m_support", title: "🙋 सहयोग" }, { id: "m_catalog", title: "📚 अरू Ebook" }] }),
+  lead: (n, ps, cat, s) => {
+    const pubs = cat.products.filter(p => p.status === "published" && p.availability !== "soldout");
+    const fo = ps.focus && ps.focus.ids || []; const p = pubs.find(x => fo.includes(x.id)) || pubs[0];
+    const nmx = ps.name ? " " + ps.name + " जी" : "";
+    const what = p ? `📘 *${pshort(p)}* (${offerLine(p)})` : "📚 हाम्रा Ebook";
+    const T = [
+      `नमस्कार${nmx}! 🙏\n\n📚 तपाईंले StudyNotes मा रुचि देखाउनुभएको थियो — धन्यवाद।\n\n🌱 आजको सानो सुरुवातले भोलिको ठूलो बाटो खोल्छ। ${what} मा सबै कुरा एकै ठाउँमा, सजिलो नेपालीमा र क्रमैसँग पाइन्छ।\n\n⚡ Order सजिलो छ: बटन थिच्नुहोस् → QR Scan गर्नुहोस् → Screenshot पठाउनुहोस्। Verify भएपछि सामान्यतया ${s.delivery} भित्र Ebook पठाइन्छ।`,
+      `🚀 हरेक राम्रो यात्रा एउटा निर्णयबाट सुरु हुन्छ।\n\n⏱️ दिनमा १५–२० मिनेट पनि राम्रो सुरुवात हो — Ebook मोबाइलमै हुन्छ, यात्रामा वा खाली समयमा पनि पढ्न मिल्छ।\n\n💪 नतिजा तपाईंको निरन्तरतामा भर पर्छ, तर सुरुवात आजै गर्न सकिन्छ।\n${what}`,
+      `💡 इन्टरनेटमा जानकारी धेरै छ, तर छरिएको हुन्छ। Ebook मा सबै कुरा एकै ठाउँमा, एकपछि अर्को गर्दै बुझ्ने गरी मिलाइएको छ — खोज्दै बस्ने समय बच्छ। 🔎\n\n🎁 Series Ebook मा Free Bonus (Workbook, Forms Pack, CV/Interview Kit) पनि आउँछ।\n🏷️ ३ वा बढी Ebook लिँदा Combo छुट पाइन्छ।\n\n${what}`,
+      `🙏 यो अन्तिम सम्झना हो — कुनै दबाब छैन।\n\n🎯 आफ्नो लक्ष्य (जागिर, सीप, परीक्षा, व्यवसाय) यसै Chat मा लेखी पठाउनुभयो भने सुहाउँदो Ebook सिफारिस गर्नेछौं।\n🌟 तयार हुँदा बटन थिच्नुहोस् — हामी यहीँ सहयोग गर्न तयार छौं।\n${what}`,
+    ];
+    const first = p ? { id: "buy_" + p.id, title: "🛒 Order गर्ने" } : { id: "m_support", title: "🙋 सहयोग" };
+    return { text: T[Math.min(n, 3)] + SIG, image: n === 0 && p && p.cover ? absUrl(p.cover) : "", buttons: [first, { id: "m_catalog", title: "📚 Catalog" }, { id: "lead_stop", title: "🛑 नपठाउनु" }] };
+  },
+  upsell: (o, others, s) => ({ text: `🎁 *तपाईंको तयारी अझ बलियो बनाउन*\n\nनमस्कार${nm(o)}! 🙏 तपाईंले राम्रो सुरुवात गर्नुभएको छ। अध्ययनलाई पूर्ण बनाउन तलका Ebook हेर्न सक्नुहुन्छ।\n\n🏷️ ३ वा बढी Ebook लिँदा Combo छुट पाइन्छ (Website को Cart मा आफैं देखिन्छ)।\n🎁 Series Ebook मा Free Bonus पनि आउँछ।\n\n👇 थिचेर विवरण र Order हेर्नुहोस्${SIG}`, list: { button: "📘 Ebook हेर्नुहोस्", title: "तपाईंका लागि", rows: others.slice(0, 8).map(p => ({ id: "bk_" + p.id, title: "📘 " + p.id, description: `${pshort(p)} • ${offerLine(p)}` })) } }),
+});
 async function ordersOf(env, ps, phone) {
   const refs = new Set([...(ps.orders || []), ...(ps.open ? [ps.open] : [])]);
   for (const r of await getJ(env, "open", [])) refs.add(r);
@@ -80,9 +106,13 @@ async function ordersOf(env, ps, phone) {
 }
 
 const QR_CAP = "💳 Payment QR\neSewa • Khalti • Mobile Banking • Fonepay\n📸 तिरेपछि Screenshot यसै च्याटमा पठाउनुहोला।";
-const FOLLOWUP_AFTER_MIN = { fu1: 30, fu2: 180, fu3: 17 * 60 };   // delivery पछि (मिनेट): Link जाँच → Rating → Review/Feedback
-const REMIND_PAY_AFTER_MIN = 120;                         // Payment नगरेकालाई पहिलो reminder
-const REMIND2_AFTER_MIN = 20 * 60;                        // अन्तिम reminder (24 घण्टे window भित्रै)
+// Delivery पछि (मिनेट): २० मिनेटमा Link जाँच → १० घण्टामा ⭐ Rating List → १२ घण्टामा Review/Feedback (Rating नदिएकालाई) → १८ घण्टामा अर्को Ebook सुझाव
+const FOLLOWUP_AFTER_MIN = { a_link: 20, b_rate: 10 * 60, c_rv: 12 * 60, d_up: 18 * 60 };
+const FU_CHAIN = ["a_link", "b_rate", "c_rv", "d_up"];
+const REMIND_PAY_AFTER_MIN = 120;                         // Payment बाँकी: पहिलो सम्झना (२ घण्टा)
+const REMIND2_AFTER_MIN = 12 * 60;                        // Payment बाँकी: अन्तिम सम्झना (१२ घण्टा)
+const LEAD_EVERY_MIN = 300;                               // Order नगर्ने ग्राहकलाई प्रत्येक ५ घण्टामा (24 घण्टे window भित्र, अधिकतम ४ पटक)
+const LEAD_MAX = 4;
 const MAX_BOT_REPLIES_PER_DAY = 25;                       // प्रति ग्राहक (loop/abuse रोक्न)
 
 /* ================= सानो सहायक कार्यहरू ================= */
@@ -122,14 +152,18 @@ const waImage = (env, to, link, caption) => waSend(env, to, { type: "image", ima
 
 /* ---- क्लिक गर्न मिल्ने सन्देश (Buttons / List / Link) — नचलेमा साधारण Text मा आफैं बदलिन्छ ---- */
 async function sendIA(env, to, spec) {
-  const body = { text: formalize(spec.text).slice(0, 1024) }; let i;
+  let text = formalize(spec.text); const long = text.length > 1000;
+  if (long) { await waText(env, to, spec.text); text = "👇 तल थिचेर छान्नुहोस्"; }      // लामो सन्देश कहिल्यै नकाटिने: पहिले पूरा Text, अनि बटन
+  const body = { text }; let i;
   if (spec.list) i = { type: "list", body, action: { button: spec.list.button.slice(0, 20), sections: [{ title: spec.list.title.slice(0, 24), rows: spec.list.rows.map(r => ({ id: r.id, title: r.title.slice(0, 24), description: (r.description || "").slice(0, 72) })) }] } };
   else if (spec.url) i = { type: "cta_url", body, action: { name: "cta_url", parameters: { display_text: spec.url.text.slice(0, 20), url: spec.url.link } } };
   else i = { type: "button", body, action: { buttons: spec.buttons.slice(0, 3).map(b => ({ type: "reply", reply: { id: b.id, title: b.title.slice(0, 20) } })) } };
+  if (spec.image && imgOk(spec.image) && !spec.list && !spec.url) i.header = { type: "image", image: { link: spec.image } };   // Ebook को Cover (mockup) माथि देखिन्छ
   try { return await waSend(env, to, { type: "interactive", interactive: i }); }
   catch (err) {
+    if (i.header) { delete i.header; try { return await waSend(env, to, { type: "interactive", interactive: i }); } catch {} }
     const opts = spec.list ? spec.list.rows.map(r => `${r.title} — ${r.description}`) : spec.url ? [spec.url.text + ": " + spec.url.link] : (spec.buttons || []).map(b => b.title);
-    return waText(env, to, spec.text + "\n\n" + opts.join("\n") + (spec.url ? "" : "\n\n✍️ माथिको विकल्प यसै Chat मा लेखी पठाउनुहोला।"));
+    return waText(env, to, (long ? "" : spec.text + "\n\n") + opts.join("\n") + (spec.url ? "" : "\n\n✍️ माथिको विकल्प यसै Chat मा लेखी पठाउनुहोला।"));
   }
 }
 
@@ -155,7 +189,11 @@ function fillSite(t, site) {
   const dl = (site.delivery && site.delivery.time) || "";
   return esc(t).replace(/\{delivery(Ne)?\}/g, dl).replace(/\{categories\}/g, "").replace(/\{[a-zA-Z]+\}/g, "").replace(/\s{2,}/g, " ").trim();
 }
+let ORIGIN = "https://srain.com.np";
+const absUrl = u => /^https?:/.test(u || "") ? u : ORIGIN + "/" + String(u || "").replace(/^\//, "");
+const imgOk = u => /\.(jpe?g|png)(\?|$)/i.test(u || "");
 function siteBits(env, cat) {
+  if (env.SITE_ORIGIN) ORIGIN = env.SITE_ORIGIN;
   const dl = (cat.site.delivery && cat.site.delivery.time) || "३–५ मिनेट";
   return { delivery: dl, origin: env.SITE_ORIGIN, review: env.REVIEW_URL || "" };
 }
@@ -525,6 +563,8 @@ async function onChoice(env, ps, phone, id, who, S, reply, send, cat) {
     await reply(n >= 4 ? MSG.rate5() : n === 3 ? MSG.rate3() : MSG.rate1()); await send(IA.tags(n, ref));
     return true;
   }
+  if (id === "lead_stop") { ps.optout = 1; await reply(MSG.optOut()); return true; }
+  if (/^pv_/.test(id)) { const p = cat.products.find(x => x.id === id.slice(3)); if (!p) return false; const pg = prevPages(p); for (let k = 0; k < pg.length; k++) { if (ps.n >= MAX_BOT_REPLIES_PER_DAY) break; ps.n++; await waImage(env, phone, absUrl(pg[k]), `👀 नमुना ${k + 1}/${pg.length} — ${pshort(p)}${k === pg.length - 1 ? SIG : ""}`).catch(() => {}); } ps.focus = { ids: [p.id], at: now() }; await send(IA.productActions(p)); return true; }
   if (id === "m_catalog") { await send(IA.catalog(cat, S)); return true; }
   if (id === "m_price") { await reply(answerIntent("price", cat, S, ps.name)); await send(IA.catalog(cat, S)); return true; }
   if (id === "m_pay") { await reply(answerIntent("pay", cat, S, ps.name)); await send(IA.faqNext()); return true; }
@@ -618,7 +658,7 @@ async function onMessage(env, m, profileName) {
       ps.qr_at = now();
     } catch (err) { await tgOwner(env, `⚠️ QR load नभयो: ${String(err).slice(0, 200)}`).catch(() => {}); }
   };
-  const save = async () => { await maybeQr().catch(() => {}); if (after && !paused) { let a = after; after = null; if (a.menu) { if (ps.menu_at && now() - ps.menu_at < 600000) a = null; else ps.menu_at = now(); } if (a) await send(a); } return putJ(env, "p:" + phone, ps); };
+  const save = async () => { await maybeQr().catch(() => {}); if (!ps.optout && !ps.open && !(ps.orders || []).length && !(ps.leadAt && now() - ps.leadAt < WINDOW_MS)) { ps.leadAt = now(); try { const l = await getJ(env, "leads", []); if (!l.includes(phone)) { l.push(phone); await putJ(env, "leads", l.slice(-400)); } } catch {} } if (after && !paused) { let a = after; after = null; if (a.menu) { if (ps.menu_at && now() - ps.menu_at < 600000) a = null; else ps.menu_at = now(); } if (a) await send(a); } return putJ(env, "p:" + phone, ps); };
 
   if (type === "interactive") {        // ग्राहकले बटन/List थिच्यो
     const ir = m.interactive || {}, sel = ir.button_reply || ir.list_reply || {};
@@ -626,6 +666,8 @@ async function onMessage(env, m, profileName) {
   }
 
   if (type === "text") {
+    if (/^\s*(stop|unsubscribe|नपठाउनु|नपठाउनुहोस्|नपठाउनुहोला|सन्देश नपठाउनु)\s*[.!]?\s*$/i.test(text)) { ps.optout = 1; await reply(MSG.optOut()); return save(); }
+    if (ps.optout && /^\s*(start|subscribe|शुरु|सुरु)\s*[.!]?\s*$/i.test(text)) { ps.optout = 0; await reply(MSG.optIn()); return save(); }
     if (ps.await && now() - ps.await.at < 2 * 3600000 && text.trim().length >= 8 && !/[?？]/.test(text) && !parseOrder(text) && !["refund", "replace", "problem", "support"].includes(intent(text))) {   // Review/Feedback को लेखाइ
       const aw = ps.await; ps.await = null;
       await pushRating(env, { t: aw.kind, ref: aw.ref || "-", n: aw.n || 0, text: text.slice(0, 600), name: ps.name || "", phone });
@@ -736,15 +778,48 @@ async function onTelegram(env, u) {
 }
 
 /* ================= Cron: follow-up / reminder ================= */
+/* ---- Order नगर्ने ग्राहकलाई प्रत्येक ५ घण्टामा प्रेरणादायी सम्झना (24 घण्टे window भित्र मात्र) ---- */
+async function leadsCron(env) {
+  const leads = await getJ(env, "leads", []); if (!leads.length) return; const cat = await catalog(env), S = siteBits(env, cat); const keep = [];
+  for (const phone of leads) {
+    const ps = await getJ(env, "p:" + phone); if (!ps || ps.optout || ps.open || (ps.orders || []).length) continue;   // Order गरिसकेको/नपठाउनु भनेको → सूचीबाट हटाउने
+    const age = now() - (ps.last_in || 0); if (age >= WINDOW_MS) continue;                                            // 24 घण्टे window बन्द → हटाउने
+    keep.push(phone); if (ps.paused_until && ps.paused_until > now()) continue;
+    let ld = await getJ(env, "ld:" + phone, null); if (!ld || ld.base !== ps.last_in) ld = { base: ps.last_in, n: 0 };
+    if (ld.n < LEAD_MAX && age >= (ld.n + 1) * LEAD_EVERY_MIN * 60000) {
+      try { await sendIA(env, phone, IA.lead(ld.n, ps, cat, S)); ld.n++; await putJ(env, "ld:" + phone, ld, 3 * 86400); } catch {}
+    } else if (ld.base === ps.last_in) await putJ(env, "ld:" + phone, ld, 3 * 86400);
+  }
+  if (keep.length !== leads.length) await putJ(env, "leads", keep);
+}
+
+/* ================= Cron: follow-up / reminder ================= */
 async function cron(env) {
+  await leadsCron(env).catch(() => {});
   const open = await getJ(env, "open", []); if (!open.length) return; const cat = await catalog(env), S = siteBits(env, cat); const keep = [];
   for (const ref of open) {
     const o = await getJ(env, "o:" + ref); if (!o) continue; const ps = (await getJ(env, "p:" + o.phone)) || {}; const winOpen = ps.last_in && now() - ps.last_in < WINDOW_MS; const paused = ps.paused_until && ps.paused_until > now();
     let changed = false;
     if (o.status === "delivered") {
       const mins = (now() - o.deliveredAt) / 60000; o.fu = o.fu || [];
-      for (const k of ["fu1", "fu2", "fu3"]) if (!o.fu.includes(k) && mins >= FOLLOWUP_AFTER_MIN[k]) { if (winOpen && !paused) { try { const spec = k === "fu1" ? IA.fu1(o) : k === "fu2" ? (o.rating ? null : IA.rate(o)) : (o.rating ? (o.reviewAsked ? null : IA.review(o, S)) : IA.rate(o)); if (spec) { await sendIA(env, o.phone, spec); if (k === "fu3" && o.rating) o.reviewAsked = 1; } } catch {} } o.fu.push(k); changed = true; }
-      if (mins > 3 * 24 * 60 || o.fu.length >= 3) { if (changed) await putJ(env, "o:" + ref, o); continue; }   // काम सकियो → खुला सूचीबाट हटाउने
+      if (o.fu.includes("fu1") && !o.fu.includes("a_link")) o.fu.push("a_link");          // पुरानो (पहिलेको) data सँग मेल
+      if (o.fu.includes("fu2") && !o.fu.includes("b_rate")) { o.fu.push("b_rate"); if (mins >= 720) o.fu.push("c_rv"); }
+      if (o.fu.includes("fu3") && !o.fu.includes("c_rv")) o.fu.push("c_rv");
+      for (const k of FU_CHAIN) if (!o.fu.includes(k) && mins >= FOLLOWUP_AFTER_MIN[k]) {
+        if (k === "d_up" && mins > 40 * 60) { o.fu.push(k); changed = true; continue; }
+        if (winOpen && !paused) {
+          try {
+            let spec = null;
+            if (k === "a_link") spec = IA.fu1(o);
+            else if (k === "b_rate") spec = o.rating ? null : IA.rate(o);
+            else if (k === "c_rv") spec = (o.rating || o.reviewAsked) ? null : IA.review(o, S);
+            else { const mine = await ordersOf(env, ps, o.phone); const own = new Set(mine.flatMap(x => (x.items || []).map(i => i.id))); const others = cat.products.filter(p => p.status === "published" && p.availability !== "soldout" && !own.has(p.id)); spec = others.length ? IA.upsell(o, others, S) : null; }
+            if (spec) { await sendIA(env, o.phone, spec); if (k === "c_rv") o.reviewAsked = 1; }
+          } catch {}
+        }
+        o.fu.push(k); changed = true;
+      }
+      if (mins > 3 * 24 * 60 || FU_CHAIN.every(k => o.fu.includes(k))) { if (changed) await putJ(env, "o:" + ref, o); continue; }   // काम सकियो → खुला सूचीबाट हटाउने
     } else if (["awaiting_payment", "awaiting_shot"].includes(o.status) && (o.remind || 0) < 2 && ps.open === o.ref && (now() - o.created) / 60000 >= [REMIND_PAY_AFTER_MIN, REMIND2_AFTER_MIN][o.remind || 0] && winOpen && !paused) {
       try { await sendIA(env, o.phone, (o.remind || 0) === 0 ? IA.pay1(o) : IA.pay2(o)); } catch {} o.remind = (o.remind || 0) + 1; changed = true;
     } else if (o.status === "verifying" && !o.ownerPing && (now() - o.shotAt) / 60000 >= 20) {
