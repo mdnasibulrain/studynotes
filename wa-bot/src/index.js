@@ -848,6 +848,23 @@ export default {
       if (!env.TG_SECRET || req.headers.get("x-telegram-bot-api-secret-token") !== env.TG_SECRET) return new Response("forbidden", { status: 403 });
       const upd = await req.json().catch(() => null); if (upd) ctx.waitUntil(onTelegram(env, upd).catch(e => tgOwner(env, "⚠️ " + String(e).slice(0, 300)))); return new Response("ok");
     }
+    if (u.pathname === "/wafix" && env.TG_SECRET && u.searchParams.get("key") === env.TG_SECRET) {   // Meta Webhook जाँच/पुनः जोड्ने (Developer पेज नखुल्दा) — secret कहिल्यै देखाउँदैन
+      const waba = (u.searchParams.get("waba") || "").replace(/\D/g, ""), app = (u.searchParams.get("app") || "").replace(/\D/g, ""), doFix = u.searchParams.get("do") === "1";
+      const g = async (url, init) => { try { const r = await fetch(url, init); const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = t.slice(0, 300); } return { status: r.status, body: j }; } catch (e) { return { error: String(e).slice(0, 200) }; } };
+      const auth = { headers: { Authorization: `Bearer ${env.WA_TOKEN}` } }, appTok = app && env.WA_APP_SECRET ? `${app}|${env.WA_APP_SECRET}` : "";
+      const out = { callbackUrl: `${u.origin}/wa`, verifyTokenSet: !!env.WA_VERIFY_TOKEN, waTokenSet: !!env.WA_TOKEN, appSecretSet: !!env.WA_APP_SECRET };
+      out.phone = await g(`${GRAPH(env)}/${env.WA_PHONE_ID}?fields=display_phone_number,verified_name,quality_rating,status,webhook_configuration`, auth);
+      if (waba) out.wabaSubscribedApps = await g(`${GRAPH(env)}/${waba}/subscribed_apps`, auth);
+      if (appTok) out.appSubscriptions = await g(`${GRAPH(env)}/${app}/subscriptions?access_token=${encodeURIComponent(appTok)}`);
+      if (doFix) {
+        out.FIX = {};
+        if (waba) out.FIX.subscribeWaba = await g(`${GRAPH(env)}/${waba}/subscribed_apps`, { method: "POST", ...auth });
+        if (appTok && env.WA_VERIFY_TOKEN) out.FIX.subscribeApp = await g(`${GRAPH(env)}/${app}/subscriptions`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ object: "whatsapp_business_account", callback_url: `${u.origin}/wa`, verify_token: env.WA_VERIFY_TOKEN, fields: "messages", access_token: appTok }).toString() });
+        if (waba) out.wabaSubscribedAppsAfter = await g(`${GRAPH(env)}/${waba}/subscribed_apps`, auth);
+        if (appTok) out.appSubscriptionsAfter = await g(`${GRAPH(env)}/${app}/subscriptions?access_token=${encodeURIComponent(appTok)}`);
+      }
+      return J(out);
+    }
     if (u.pathname === "/setup" && env.TG_SECRET && u.searchParams.get("key") === env.TG_SECRET) {   // एकपटक खोल्नुहोस्: Telegram webhook जोड्छ
       const r = await tg(env, "setWebhook", { url: `${u.origin}/tg`, secret_token: env.TG_SECRET, allowed_updates: ["message", "callback_query"] });
       return J({ telegram: r, whatsappWebhookUrl: `${u.origin}/wa`, kv: !!env.BOT, ai: !!env.AI, waPhoneId: !!env.WA_PHONE_ID, waToken: !!env.WA_TOKEN, appSecret: !!env.WA_APP_SECRET, verifyToken: !!env.WA_VERIFY_TOKEN, tgOwner: !!env.TG_OWNER_CHAT_ID });
