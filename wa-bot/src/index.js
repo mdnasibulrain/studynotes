@@ -56,7 +56,7 @@ const STATUS_NE = { awaiting_payment: "💳 Payment बाँकी", awaiting_s
 const TAGS = { c1: "📘 सामग्री राम्रो", c2: "🎯 बुझ्न सजिलो", c3: "💡 धेरै उपयोगी", c4: "⚡ Delivery छिटो", c5: "💰 मूल्य उचित", b1: "🐢 Delivery ढिलो", b2: "🔗 Link समस्या", b3: "📄 सामग्री पुगेन", b4: "💳 Payment झन्झट", b5: "🤝 Support राम्रो छैन", w: "✍️ आफैं लेख्छु" };
 const FAQ_ROWS = [[3, "🛒 Order कसरी गर्ने"], [4, "💳 Payment तरिका"], [6, "🔍 Payment पछि के हुन्छ"], [7, "📥 Download कसरी"], [1, "📱 Ebook कस्तो हुन्छ"], [9, "🔐 Account चाहिन्छ?"], [11, "🎁 Bonus मिल्छ?"], [12, "🏷️ Combo छुट"], [20, "💼 Job पक्का हुन्छ?"], [21, "✅ भरोसा / विश्वास"]];
 Object.assign(IA, {
-  menu: (s) => ({ menu: 1, text: `📚 *StudyNotes* — तल थिचेर छान्नुहोस् 👇\n\nटाइप गर्नुपर्दैन — बटन थिचेपुग्छ। 🙏${SIG}`, list: { button: "📋 मेनु खोल्नुहोस्", title: "मुख्य मेनु", rows: [{ id: "m_catalog", title: "📚 Ebook Catalog", description: "सबै Ebook हेर्नुहोस् र छान्नुहोस्" }, { id: "m_price", title: "💰 मूल्य सूची", description: "आजको मूल्य" }, { id: "m_status", title: "📦 मेरो Order", description: "पुराना र हालका Order, Status" }, { id: "m_pay", title: "💳 Payment कसरी", description: "eSewa, Khalti, Mobile Banking, Fonepay" }, { id: "m_delivery", title: "⏱️ Delivery कहिले", description: "Ebook कति बेलामा प्राप्त हुन्छ" }, { id: "m_faq", title: "❓ सोधिने प्रश्न", description: "छिटो जवाफ पाउनुहोस्" }, { id: "m_support", title: "🤝 सहयोग / Support", description: "हाम्रो टिमसँग कुरा गर्नुहोस्" }] } }),
+  menu: (s) => ({ menu: 1, text: `📚 *StudyNotes* — तल थिचेर छान्नुहोस् 👇\n\nवा Message मा — लेखी पठाउनुहोला। 🙏${SIG}`, list: { button: "📋 मेनु खोल्नुहोस्", title: "मुख्य मेनु", rows: [{ id: "m_catalog", title: "📚 Ebook Catalog", description: "सबै Ebook हेर्नुहोस् र छान्नुहोस्" }, { id: "m_price", title: "💰 मूल्य सूची", description: "आजको मूल्य" }, { id: "m_status", title: "📦 मेरो Order", description: "पुराना र हालका Order, Status" }, { id: "m_pay", title: "💳 Payment कसरी", description: "eSewa, Khalti, Mobile Banking, Fonepay" }, { id: "m_delivery", title: "⏱️ Delivery कहिले", description: "Ebook कति बेलामा प्राप्त हुन्छ" }, { id: "m_faq", title: "❓ सोधिने प्रश्न", description: "छिटो जवाफ पाउनुहोस्" }, { id: "m_support", title: "🤝 सहयोग / Support", description: "हाम्रो टिमसँग कुरा गर्नुहोस्" }] } }),
   catalog: (cat, s) => { const ps = cat.products.filter(p => p.status === "published" && p.availability !== "soldout").slice(0, 10); return { menu: 1, text: `📚 *StudyNotes Ebook Catalog*\n\nचाहनुभएको Ebook थिच्नुहोस् — विवरण र Order तुरुन्तै देखिन्छ। 👇${SIG}`, list: { button: "📘 Ebook हेर्नुहोस्", title: "Ebooks", rows: ps.map(p => ({ id: "bk_" + p.id, title: String(p.short || p.title).slice(0, 24), description: `[${p.id}] रु. ${priceOf(p)}` })) } }; },
   productActions: p => ({ text: `📘 *${p.short || p.title}* (${p.id}) — रु. ${priceOf(p)}\n\nअगाडि बढ्न तल थिच्नुहोस् 👇`, buttons: [{ id: "buy_" + p.id, title: "🛒 Order गर्ने" }, { id: "m_catalog", title: "📚 अरू Ebook" }, { id: "m_support", title: "🙋 सहयोग" }] }),
   faq: () => ({ text: `❓ कुन विषयमा जान्न चाहनुहुन्छ? तल थिच्नुहोस् 👇${SIG}`, list: { button: "❓ प्रश्न छान्नुहोस्", title: "प्रश्नहरू", rows: FAQ_ROWS.map(([i, t]) => ({ id: "faq_" + i, title: t })) } }),
@@ -426,21 +426,27 @@ async function gemModel(env, force) {
 }
 async function gemCall(env, payload, ms = 15000) {
   if (!env.GEMINI_API_KEY) return null;
-  let model = await gemModel(env, false), lastErr = "";
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const gc = { ...payload.generationConfig }; if (attempt === 0 && /^gemini-2\.5/.test(model)) gc.thinkingConfig = { thinkingBudget: 0 }; if (attempt === 0 && /^gemini-3/.test(model)) gc.thinkingConfig = { thinkingLevel: "minimal" };
-    try {
-      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), ms);
-      const r = await fetch(`${GEM}/models/${model}:generateContent`, { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify({ ...payload, generationConfig: gc }) });
-      clearTimeout(tm);
-      if (r.ok) { const j = await r.json(); const raw = ((((j.candidates || [])[0] || {}).content || {}).parts || []).filter(x => !x.thought).map(x => x.text || "").join("").trim(); try { return JSON.parse(raw.replace(/^```json\s*|```$/g, "")); } catch { return null; } }
-      lastErr = `${r.status} ${model} ${(await r.text().catch(() => "")).slice(0, 160)}`;
-      if (r.status === 404 && !env.GEMINI_MODEL) { model = await gemModel(env, true); continue; }   // model हट्यो → नयाँ खोज
-      if (r.status === 400 && attempt === 0) continue;                                              // thinking config नमिले बिना पठाउने
-      break;
-    } catch (e) { lastErr = "network " + String(e).slice(0, 80); break; }
+  const primary = await gemModel(env, false); let lastErr = "";
+  const order = [primary, "gemini-2.5-flash-lite", "gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-flash-latest"].filter((m, i, a) => m && a.indexOf(m) === i).slice(0, 4);   // एउटा Model व्यस्त (503) भए अर्कोमा आफैं जाने
+  for (let k = 0; k < order.length; k++) {
+    const model = order[k];
+    for (let noThink = 0; noThink < 2; noThink++) {
+      const gc = { ...payload.generationConfig };
+      if (!noThink && /^gemini-2\.5/.test(model)) gc.thinkingConfig = { thinkingBudget: 0 }; if (!noThink && /^gemini-3/.test(model)) gc.thinkingConfig = { thinkingLevel: "minimal" };
+      try {
+        const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), k ? Math.min(ms, 12000) : ms);
+        const r = await fetch(`${GEM}/models/${model}:generateContent`, { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY }, body: JSON.stringify({ ...payload, generationConfig: gc }) });
+        clearTimeout(tm);
+        if (r.ok) { const j = await r.json(); const raw = ((((j.candidates || [])[0] || {}).content || {}).parts || []).filter(x => !x.thought).map(x => x.text || "").join("").trim(); try { return JSON.parse(raw.replace(/^```json\s*|```$/g, "")); } catch { lastErr = `bad JSON ${model}`; break; } }
+        lastErr = `${r.status} ${model} ${(await r.text().catch(() => "")).slice(0, 160)}`;
+        if (r.status === 404 && k === 0 && !env.GEMINI_MODEL) await env.BOT.delete("gem_model").catch(() => {});   // model हट्यो → अर्को पटक नयाँ खोज
+        if (r.status === 400 && !noThink) continue;                                                              // thinking config नमिले बिना पठाउने
+        break;                                                                                                   // 503/429/404 → अर्को Model
+      } catch (e) { lastErr = "network " + String(e).slice(0, 80); break; }
+    }
+    if (k < order.length - 1) await new Promise(r => setTimeout(r, 400));
   }
-  if (!(await env.BOT.get("gem_err").catch(() => null))) { await env.BOT.put("gem_err", "1", { expirationTtl: 21600 }).catch(() => {}); await tgOwner(env, `⚠️ Gemini AI काम गरेन — ${lastErr}\nबोटले अहिलेका लागि सामान्य नियमले जवाफ दिन्छ।`).catch(() => {}); }
+  if (!(await env.BOT.get("gem_err").catch(() => null))) { await env.BOT.put("gem_err", "1", { expirationTtl: 21600 }).catch(() => {}); await tgOwner(env, `⚠️ Gemini AI (सबै Model) काम गरेन — ${lastErr}\nबोटले अहिलेका लागि सामान्य नियमले जवाफ दिन्छ।`).catch(() => {}); }
   return null;
 }
 /* ================= Gemini AI Agent (कुनै पनि भाषा/शब्द बुझ्ने; Free tier) ================= */
