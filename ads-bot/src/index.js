@@ -32,6 +32,10 @@ async function meta(env, method, path, params = {}) {
   return j;
 }
 async function uploadImage(env, imgUrl) {
+  const ck = "imh:" + imgUrl; try { const h = await env.ADS.get(ck); if (h) return h; } catch {}
+  const hash = await uploadImage0(env, imgUrl); try { await env.ADS.put(ck, hash, { expirationTtl: 2592000 }); } catch {} return hash;
+}
+async function uploadImage0(env, imgUrl) {
   const b = await (await fetch(imgUrl)).blob(); const fd = new FormData(); fd.append("access_token", env.META_TOKEN); fd.append("filename", b, "cover.jpg");
   const r = await fetch(`${GRAPH(env)}/${acct(env)}/adimages`, { method: "POST", body: fd }); const j = await r.json().catch(() => ({}));
   const first = j.images && Object.values(j.images)[0]; if (!first || !first.hash) throw new Error("Image upload: " + JSON.stringify(j).slice(0, 200)); return first.hash;
@@ -414,10 +418,31 @@ async function runPipeline(env0, forced, opts, step) {
   const prof = wr.prof, drafts = wr.drafts;
   await tell(`🧐 ३/६ Editor ले ${drafts.length} Copy जाँच्दैछ (हुक, स्पष्टता, Meta नीति, शुद्ध नेपाली) र उत्कृष्ट ३ छान्दैछ…`);
   const rv = await S("review", () => reviewCopies(env, p, drafts));
+  const token = await S("handoff", async () => { const t = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); await putJ(env, "pre:" + t, { p, rv, prof, opts: opts || {} }); await env.ADFLOW.create({ params: { phase: "B", token: t } }); return t; });   // दोस्रो Workflow instance → नयाँ subrequest सीमा
+  return token;
+}
+async function runPhaseB(env0, token, step) {   // चरण २: Audience खोज्ने (आफ्नै subrequest सीमा)
+  const pre = await getJ(env0, "pre:" + token); if (!pre) throw new Error("पहिलो चरणको डाटा भेटिएन — फेरि ➕ नयाँ Ad थिच्नुहोस्।");
+  const opts = pre.opts || {}, env = opts.budget ? { ...env0, DAILY_BUDGET: String(opts.budget) } : env0, tell = t => say(env, t).catch(() => {});
+  const S = (name, fn, cfg) => step.do(name, cfg || { retries: { limit: 1, delay: "4 seconds" }, timeout: "4 minutes" }, fn);
   await tell(`🎯 ४/६ Audience खोज्दैछु र Meta मा आकार जाँच्दैछु…`);
-  const aud = await S("targets", async () => { const tg = await resolveTargets(env, prof); const kinds = prof.diaspora && tg.expat ? ["NP", "DIASPORA"] : ["NP"]; const ch = await chooseTiers(env, prof, tg, kinds); return { tg, ...ch }; });
+  await S("targets", async () => { const tg = await resolveTargets(env, pre.prof); const kinds = pre.prof.diaspora && tg.expat ? ["NP", "DIASPORA"] : ["NP"]; const ch = await chooseTiers(env, pre.prof, tg, kinds); await putJ(env, "pre:" + token, { ...pre, aud: { tg, ...ch } }); return 1; });
+  await S("handoff2", async () => { await env.ADFLOW.create({ params: { phase: "C", token } }); return 1; });
+}
+async function runPhaseC(env0, token, step) {
+  const pre = await getJ(env0, "pre:" + token); if (!pre) throw new Error("पहिलो चरणको डाटा भेटिएन — फेरि ➕ नयाँ Ad थिच्नुहोस्।");
+  const opts = pre.opts || {}, env = opts.budget ? { ...env0, DAILY_BUDGET: String(opts.budget) } : env0, tell = t => say(env, t).catch(() => {});
+  const S = (name, fn, cfg) => step.do(name, cfg || { retries: { limit: 1, delay: "4 seconds" }, timeout: "4 minutes" }, fn);
+  const { p, rv, prof, aud } = pre;
   await tell(`🏗 ५/६ Meta मा Campaign, Creative, Audience र Ad बनाउँदैछु…`);
   const rec = await S("create", async () => { const r = await buildAd(env, p, null, null, { copies: rv.copies, prof, tg: aud.tg, start: aud.start, sizes: aud.sizes }); r.mode = (opts && opts.mode) || "r"; r.days = (opts && opts.days) ?? Number(env.ROTATE_DAYS || 10); r.editorNote = rv.notes; await putJ(env, "c:" + r.id, r); return r; }, { retries: { limit: 1, delay: "5 seconds" }, timeout: "4 minutes" });
+  await S("handoff3", async () => { await putJ(env, "pre:" + token, { ...pre, recId: rec.id }); await env.ADFLOW.create({ params: { phase: "D", token } }); return 1; });
+}
+async function runPhaseD(env0, token, step) {   // चरण ४: Meta बाट फेरि पढेर जाँच + Preview card
+  const pre = await getJ(env0, "pre:" + token); if (!pre) throw new Error("डाटा भेटिएन — फेरि ➕ नयाँ Ad थिच्नुहोस्।");
+  const opts = pre.opts || {}, env = opts.budget ? { ...env0, DAILY_BUDGET: String(opts.budget) } : env0, tell = t => say(env, t).catch(() => {});
+  const S = (name, fn, cfg) => step.do(name, cfg || { retries: { limit: 1, delay: "4 seconds" }, timeout: "4 minutes" }, fn);
+  const { p, rv } = pre, rec = await getJ(env, "c:" + pre.recId); if (!rec) throw new Error("बनेको Ad को रेकर्ड भेटिएन।");
   await tell(`🔍 ६/६ बनेको सबै कुरा Meta बाट फेरि पढेर जाँच्दैछु…`);
   const vf = await S("verify", () => verifyBuild(env, rec));
   await S("preview", async () => {
@@ -426,11 +451,12 @@ async function runPipeline(env0, forced, opts, step) {
     await say(env, `🔍 जाँचको नतिजा\n${vf.ok.map(x => "✅ " + x).join("\n")}${vf.bad.length ? "\n" + vf.bad.map(x => "⚠️ " + x).join("\n") : ""}${sz ? `\n👥 अनुमानित पहुँच (मासिक): ${sz}` : ""}${rv.notes ? `\n📝 Editor: ${rv.notes}` : ""}\n\n${vf.bad.length ? "⚠️ माथिको चेतावनी हेरेर मात्र Approve गर्नुहोस्।" : "सबै ठीक देखियो। Approve गर्न सकिन्छ।"} (Card थपिएको हुनुपर्छ)`);
     return true;
   }, { retries: { limit: 1, delay: "3 seconds" }, timeout: "2 minutes" });
+  try { await env0.ADS.delete("pre:" + token); } catch {}
 }
 export class AdWorkflow extends WorkflowEntrypoint {
   async run(event, step) {
     const env = await withCfg(this.env); const pr = (event && event.payload) || {};
-    try { await runPipeline(env, pr.forced, pr.opts || {}, step); }
+    try { if (pr.phase === "D") await runPhaseD(env, pr.token, step); else if (pr.phase === "C") await runPhaseC(env, pr.token, step); else if (pr.phase === "B") await runPhaseB(env, pr.token, step); else await runPipeline(env, pr.forced, pr.opts || {}, step); }
     catch (e) {
       let m = String((e && e.message) || e);
       const pay = /payment method|1359188|billing/i.test(m);
