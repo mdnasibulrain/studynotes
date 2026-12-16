@@ -411,7 +411,13 @@ export class AdWorkflow extends WorkflowEntrypoint {
   async run(event, step) {
     const env = await withCfg(this.env); const pr = (event && event.payload) || {};
     try { await runPipeline(env, pr.forced, pr.opts || {}, step); }
-    catch (e) { await say(env, "❗ Ad बनाउँदा समस्या: " + String((e && e.message) || e).slice(0, 500) + "\n(अधुरो बनेको Campaign आफैं मेटिएको छ। फेरि प्रयास गर्नुहोस्।)").catch(() => {}); }
+    catch (e) {
+      let m = String((e && e.message) || e);
+      const pay = /payment method|1359188|billing/i.test(m);
+      const txt = pay ? "💳 Meta ले Payment method माग्यो — Ad बनाउनै पनि (PAUSED अवस्थामा समेत) Ad account मा वैध Payment method चाहिन्छ।\nPayment method थपेपछि फेरि ➕ नयाँ Ad थिच्नुहोस्। (Approve नगरेसम्म कुनै खर्च हुँदैन।)\n\nMeta को सन्देश: " + m.slice(0, 250) : "❗ Ad बनाउँदा समस्या: " + m.slice(0, 500) + "\n(अधुरो बनेको Campaign आफैं मेटिएको छ। फेरि प्रयास गर्नुहोस्।)";
+      // नयाँ step मा पठाउने — पुरानो invocation को subrequest सीमा सकिएको हुन सक्छ
+      try { await step.do("report-fail", { retries: { limit: 2, delay: "3 seconds" }, timeout: "1 minute" }, async () => { await say(env, txt); return 1; }); } catch (_) { await say(env, txt).catch(() => {}); }
+    }
   }
 }
 const withDeadline = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error("समय सकियो (Cloudflare को ३० सेकेन्ड सीमा) — फेरि प्रयास गर्नुहोस्।")), ms))]);
