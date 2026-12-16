@@ -126,7 +126,7 @@ async function analyzeAudience(env, p, cat, brief) {
   const learned = await getJ(env, "aud", {});                                  // पहिलेका Ad बाट सिकेको नतिजा
   const demand = cat.map(x => `${x.id}: ${x.short || x.title} | ${x.category} | sold:${x.soldCopies || "?"}`).join("\n");
   const sys = `You are a Meta Ads audience strategist for StudyNotes (Nepali digital ebooks teaching job skills). Analyse the product and the store data and output ONLY JSON:
-{"interests":["<=8 short Meta interest search keywords in English that real buyers follow, e.g. 'Microsoft Office','Data entry','Job hunting','Supermarket','Accounting'>"],
+{"interests":["<=8 short Meta interest search keywords in English that real buyers follow. Mix: 3-4 CORE intent interests (the exact skill/job this ebook teaches, job seeking, skill courses) + 3-4 ADJACENT interests (related tools, careers, exams, certifications). Each must be a real, specific Meta interest (e.g. 'Microsoft Office','Data entry','Job hunting','Supermarket','Accounting'); never generic ones like 'Facebook','Education','Internet','Shopping'>"],
  "majors":["<=3 Meta fields of study e.g. 'Computer Science','Business Administration','Management'>"],
  "education":["high_school"|"undergrad"|"alumni"|"grad" ... choose the levels whose people would understand the value and can afford it],
  "age_min":18-24,"age_max":30-55,
@@ -140,7 +140,24 @@ Base choices on the product's category, who it is for, outcomes and career relev
   return { interests: arr(o.interests, 8).length ? arr(o.interests, 8) : [p.category, ...[].concat(p.tags || []).slice(0, 4)].map(v => clean(v, 40)).filter(Boolean), majors: arr(o.majors, 3), edu: edu.length ? edu : [2, 3, 5, 6, 4], ageMin: Math.max(18, Math.min(24, Number(o.age_min) || Number(env.AGE_MIN || 18))), ageMax: Math.max(30, Math.min(55, Number(o.age_max) || Number(env.AGE_MAX || 45))), diaspora: o.diaspora !== false, reason: clean(o.reason, 220) || "Ebook को विषय र पाठकको शिक्षा/रुचि अनुसार छानिएको।" };
 }
 async function searchIds(env, type, q, extra = {}) {
-  try { const j = await meta(env, "GET", "search", { type, q, limit: 3, ...extra }); return (j.data || []).slice(0, 1).map(x => ({ id: x.id, name: x.name })); } catch { return []; }
+  try { const j = await meta(env, "GET", "search", { type, q, limit: type === "adinterest" ? 8 : 3, ...extra }); const d = j.data || [];
+    if (type !== "adinterest") return d.slice(0, 1).map(x => ({ id: x.id, name: x.name }));
+    return [pickInterest(d, q)].filter(Boolean).map(x => ({ id: x.id, name: x.name }));   // नाम मिल्ने + उचित आकारको Interest छान्ने
+  } catch { return []; }
+}
+const isz = x => Number(x.audience_size_upper_bound || x.audience_size_lower_bound || x.audience_size || 0);
+function pickInterest(list, q) {
+  const ql = String(q || "").toLowerCase().trim(), MIN = 150000, MAX = 300000000;
+  const ok = list.filter(x => x && x.id && x.name && !x.disable_reason);
+  const good = ok.filter(x => { const z = isz(x); return !z || (z >= MIN && z <= MAX); });          // आकार थाहा नभए पनि राख्ने; धेरै सानो/ठूलो छोड्ने
+  const pool = good.length ? good : ok; if (!pool.length) return null;
+  const score = x => { const n = x.name.toLowerCase(); return (n === ql ? 100 : n.includes(ql) || ql.includes(n) ? 50 : 0) + (isz(x) ? Math.min(20, Math.log10(isz(x))) : 0); };
+  return pool.slice().sort((a, b) => score(b) - score(a))[0];
+}
+async function relatedInterests(env, seeds, have) {            // Meta को सुझाव: मिल्दाजुल्दा Interest थप्ने (सानो बजेटमा पनि पर्याप्त पहुँच)
+  if (!seeds.length) return [];
+  try { const j = await meta(env, "GET", "search", { type: "adinterestsuggestion", interest_list: JSON.stringify(seeds.slice(0, 3).map(x => x.name)), limit: 12 });
+    return (j.data || []).filter(x => x && x.id && x.name && !x.disable_reason && !have.find(h => h.id === x.id) && (!isz(x) || (isz(x) >= 150000 && isz(x) <= 300000000))).slice(0, 3).map(x => ({ id: x.id, name: x.name })); } catch { return []; }
 }
 async function resolveTargets(env, prof) {
   const one = async (type, q) => (await searchIds(env, type, q))[0];
@@ -150,6 +167,7 @@ async function resolveTargets(env, prof) {
       if (!e) { try { const j = await meta(env, "GET", "search", { type: "adTargetingCategory", class: "behaviors", limit: 1000 }); const f = (j.data || []).find(x => /expat/i.test(x.name) && /nepal/i.test(x.name)); if (f) { e = { id: f.id, name: f.name }; await env.ADS.put("expat_nepal", JSON.stringify(e), { expirationTtl: 604800 }); } } catch {} }
       return e; })()]);
   const interests = []; for (const r of ir) if (r && !interests.find(i => i.id === r.id)) interests.push(r);
+  for (const r of await relatedInterests(env, interests, interests)) if (interests.length < 10) interests.push(r);
   return { interests, majors: mr.filter(Boolean), expat };
 }
 const DIASPORA = env => String(env.DIASPORA_COUNTRIES || "AE,QA,SA,KW,BH,OM,MY,KR,JP,AU,GB,US,CA,IL").split(",").map(x => x.trim()).filter(Boolean);
@@ -158,14 +176,15 @@ function targetingTiers(env, kind, prof, tg) {
   const base = { age_min: prof.ageMin, age_max: prof.ageMax };
   const flex = (withEdu, withInt) => { const g = {}; if (withInt && tg.interests.length) g.interests = tg.interests; if (withEdu && tg.majors.length) g.education_majors = tg.majors; return Object.keys(g).length ? [g] : undefined; };
   const build = (withEdu, withInt, off) => {
-    const t = { ...base, geo_locations: { countries: kind === "NP" ? [env.COUNTRY || "NP"] : DIASPORA(env) }, targeting_automation: { advantage_audience: !off && kind === "NP" && (env.ADVANTAGE_AUDIENCE || "1") === "1" ? 1 : 0 } };
-    if (withEdu) t.education_statuses = prof.edu;
+    const advOn = !off && kind === "NP" && (env.ADVANTAGE_AUDIENCE || "1") === "1";
+    const t = { ...(advOn ? { age_min: Math.min(25, prof.ageMin), age_max: 65, age_range: [prof.ageMin, prof.ageMax] } : base), geo_locations: { countries: kind === "NP" ? [env.COUNTRY || "NP"] : DIASPORA(env) }, targeting_automation: { advantage_audience: !off && kind === "NP" && (env.ADVANTAGE_AUDIENCE || "1") === "1" ? 1 : 0 } };
+    if (withEdu && !advOn) t.education_statuses = prof.edu;       // Advantage+ मा शिक्षा Meta आफैं बुझ्छ; कडा सीमा राख्दा अस्वीकार हुन्छ
     const f = flex(withEdu, withInt); const bh = kind === "DIASPORA" && tg.expat ? [{ id: tg.expat.id, name: tg.expat.name }] : null;
     if (f || bh) { t.flexible_spec = []; if (f) t.flexible_spec.push(f[0]); if (bh) t.flexible_spec.push({ behaviors: bh }); }
     return t;
   };
   const adv = kind === "NP" && (env.ADVANTAGE_AUDIENCE || "1") === "1", mk = (e, i2, label) => ({ t: build(e, i2), alt: adv ? build(e, i2, true) : undefined, label });
-  return [mk(true, true, "शिक्षा + रुचि"), mk(false, true, "रुचि मात्र"), mk(true, false, "शिक्षा मात्र"), mk(false, false, "सामान्य")];
+  return [mk(true, true, "शिक्षा + रुचि"), mk(false, true, "रुचि मात्र"), mk(true, false, "शिक्षा मात्र"), mk(false, false, "सामान्य")];   // हरेकमा पहिले Advantage+ (सुझावसहित), नमिले मात्र कडा Audience
 }
 
 /* ---------- Ad बनाउने (सधैं PAUSED) ---------- */
@@ -194,11 +213,11 @@ async function buildAdInner(env, p, forcedCopy, cat, campP, pre) {
     return cr.id; }));
   const notes = [];
   const built = await Promise.all(kinds.map(async kind => {
-    const daily = dl[kind]; let made = null, used = "", skipped = false;
+    const daily = dl[kind]; let made = null, used = "", skipped = false, applied = null;
     outer: for (const tier of targetingTiers(env, kind, prof, tg).slice((pre && pre.start && pre.start[kind]) || 0)) {
       for (const tt of [tier.t, ...(tier.alt ? [tier.alt] : [])]) {
         const altTag = tt !== tier.t ? " (Advantage+ बिना)" : "";
-        try { made = await meta(env, "POST", `${acct(env)}/adsets`, { name: `${p.id} | ${kind === "NP" ? "Nepal" : "Nepali abroad"} | ${tier.label}${altTag}`, campaign_id: camp.id, destination_type: "WHATSAPP", billing_event: "IMPRESSIONS", optimization_goal: "CONVERSATIONS", bid_strategy: "LOWEST_COST_WITHOUT_CAP", daily_budget: String(Math.round(daily * OFFSET(env))), promoted_object: { page_id: env.PAGE_ID, whatsapp_phone_number: env.WA_NUMBER }, targeting: tt, status: "PAUSED" }); used = tier.label + altTag; break outer; }
+        try { made = await meta(env, "POST", `${acct(env)}/adsets`, { name: `${p.id} | ${kind === "NP" ? "Nepal" : "Nepali abroad"} | ${tier.label}${altTag}`, campaign_id: camp.id, destination_type: "WHATSAPP", billing_event: "IMPRESSIONS", optimization_goal: "CONVERSATIONS", bid_strategy: "LOWEST_COST_WITHOUT_CAP", daily_budget: String(Math.round(daily * OFFSET(env))), promoted_object: { page_id: env.PAGE_ID, whatsapp_phone_number: env.WA_NUMBER }, targeting: tt, status: "PAUSED" }); used = tier.label + altTag; applied = tt; break outer; }
         catch (e) {
           const m = String(e.message);
           if (kind === "DIASPORA" && /budget/i.test(m)) { skipped = true; notes.push(`DIASPORA: Meta को न्यूनतम बजेट नमिलेकोले विदेश सेट छोडियो (${m.slice(0, 120)})`); break outer; }
@@ -210,7 +229,8 @@ async function buildAdInner(env, p, forcedCopy, cat, campP, pre) {
     if (!made && skipped) return null;
     if (!made) throw new Error(`${kind} Audience बनाउन सकिएन`);
     const ids = await Promise.all([0, 1, 2].map(async i => (await meta(env, "POST", `${acct(env)}/ads`, { name: `${p.id} ${kind} ad ${i + 1} (${copies[i].angle})`, adset_id: made.id, creative: { creative_id: crs[i] }, status: "PAUSED" })).id));
-    return { set: { id: made.id, kind, daily, tier: used }, ids };
+    const ap = applied || {}, fs0 = ((ap.flexible_spec || [])[0]) || {};
+    return { set: { id: made.id, kind, daily, tier: used, adv: !!(ap.targeting_automation && ap.targeting_automation.advantage_audience), ageR: ap.age_range || [ap.age_min, ap.age_max], hasEdu: !!ap.education_statuses, ints: (fs0.interests || []).map(x => x.name), majors: (fs0.education_majors || []).map(x => x.name) }, ids };
   }));
   const okb = built.filter(Boolean);
   if (okb.length < built.length && okb.length === 1) { const tot = Object.values(dl).reduce((x, y) => x + y, 0); okb[0].set.daily = tot; await meta(env, "POST", okb[0].set.id, { daily_budget: String(Math.round(tot * OFFSET(env))) }); }
@@ -222,7 +242,7 @@ async function buildAdInner(env, p, forcedCopy, cat, campP, pre) {
   return rec;
 }
 async function previewCard(env, rec, p) {
-  const c = rec.copies[0]; const A = rec.audience || {}; const caption = `🆕 नयाँ Ad तयार (अहिले PAUSED — खर्च भएको छैन)\n\n📘 ${rec.title} [${rec.productId}]\n💰 दैनिक: $${rec.daily} (≈ रु. ${Math.round(rec.daily * USD(env))}) • अधिकतम $${env.MAX_DAILY_BUDGET}\n🔀 ${MODE[rec.mode || "r"]}\n⏳ अवधि: ${endText(rec)}\n🎯 Audience: ${(rec.adsets || []).map(x => (x.kind === "NP" ? "🇳🇵 नेपाल" : "🌍 विदेशमा नेपाली") + " " + x.daily).join(" • ")}\n👥 ${A.age || ""} वर्ष • शिक्षा: ${(A.edu || []).length ? "चयन" : "-"}${(A.majors || []).length ? " • " + A.majors.join(", ") : ""}\n🔎 रुचि: ${(A.interests || []).slice(0, 5).join(", ") || "-"}\n💡 ${A.reason || ""}${(A.notes || []).length ? "\n⚠️ " + A.notes.join("; ") : ""}\n\n✍️ Ad १ (${c.angle}):\n${c.headline}\n${c.primary}`.slice(0, 1000);
+  const c = rec.copies[0]; const A = rec.audience || {}; const caption = `🆕 नयाँ Ad तयार (अहिले PAUSED — खर्च भएको छैन)\n\n📘 ${rec.title} [${rec.productId}]\n💰 दैनिक: $${rec.daily} (≈ रु. ${Math.round(rec.daily * USD(env))}) • अधिकतम $${env.MAX_DAILY_BUDGET}\n🔀 ${MODE[rec.mode || "r"]}\n⏳ अवधि: ${endText(rec)}\n🎯 Audience: ${(rec.adsets || []).map(x => (x.kind === "NP" ? "🇳🇵 नेपाल" : "🌍 विदेशमा नेपाली") + " " + x.daily).join(" • ")}\n${(() => { const s0 = (rec.adsets || [])[0] || {}; return s0.tier ? `👥 वास्तविक (Meta मा बनेको): ${s0.adv ? "Advantage+ (Meta आफैं फराकिलो खोज्छ; तलका सुझाव मात्र)" : "कडा Audience"} • उमेर ${(s0.ageR || []).join("–")}${s0.hasEdu ? " • शिक्षा चयन" : ""}\n🔎 रुचि: ${(s0.ints || A.interests || []).slice(0, 8).join(", ") || "-"}${(s0.majors || []).length ? "\n🎓 विषय: " + s0.majors.join(", ") : ""}` : `👥 ${A.age || ""} वर्ष\n🔎 रुचि: ${(A.interests || []).slice(0, 5).join(", ") || "-"}`; })()}\n💡 ${A.reason || ""}${(A.notes || []).length ? "\n⚠️ " + A.notes.join("; ") : ""}\n\n✍️ Ad १ (${c.angle}):\n${c.headline}\n${c.primary}`.slice(0, 1000);
   const body = { chat_id: env.TG_OWNER_CHAT_ID, photo: abs(env, p.cover), caption, ...kb([[{ text: "✅ Approve & Start", callback_data: "ap:" + rec.id }, { text: "❌ Reject", callback_data: "rj:" + rec.id }], [{ text: "🔄 नयाँ Copy", callback_data: "rg:" + rec.id }], ...durRows(rec)]) };
   const r = await tg(env, "sendPhoto", body); if (!r.ok) await say(env, caption, kb([[{ text: "✅ Approve & Start", callback_data: "ap:" + rec.id }, { text: "❌ Reject", callback_data: "rj:" + rec.id }], [{ text: "🔄 नयाँ Copy", callback_data: "rg:" + rec.id }], ...durRows(rec)]));
 }
@@ -357,7 +377,7 @@ async function chooseTiers(env, prof, tg, kinds) {
   const start = {}, sizes = {};
   await Promise.all(kinds.map(async kind => {
     const tiers = targetingTiers(env, kind, prof, tg), min = Number(kind === "NP" ? env.MIN_AUD_NP || 200000 : env.MIN_AUD_DIA || 50000); let pick = -1, best = null;
-    for (let i = 0; i < tiers.length; i++) { const sz = await sizeOf(env, tiers[i].t); if (sz === null) continue; if (sz >= min) { pick = i; sizes[kind] = sz; break; } if (!best || sz > best.sz) best = { i, sz }; }
+    for (let i = 0; i < tiers.length; i++) { const sz = await sizeOf(env, tiers[i].alt || tiers[i].t); if (sz === null) continue; if (sz >= min) { pick = i; sizes[kind] = sz; break; } if (!best || sz > best.sz) best = { i, sz }; }
     if (pick < 0 && best) { pick = best.i; sizes[kind] = best.sz; }
     start[kind] = Math.max(0, pick);
   }));
