@@ -142,29 +142,33 @@ async function getQr(env) {
   const j = await r.json(); if (!j || !j.p) throw new Error("QR endpoint: p खाली");
   return atob(j.p);
 }
-async function waSend(env, to, payload, _raw) {
-  const _h = env && env.__hold;      // रोकिएको Text (Menu/बटनसँग एउटै सन्देश बन्न कुरिरहेको) अरू कुनै सन्देश अघि पठाउने — क्रम नबिग्रियोस्
-  if (_h && _h.p && !_raw) { const _p = _h.p; _h.p = null; await waSend(env, _p.to, _p.payload, true); }
+async function waSend(env, to, payload) {
   const r = await fetch(`${GRAPH(env)}/${env.WA_PHONE_ID}/messages`, { method: "POST", headers: { Authorization: `Bearer ${env.WA_TOKEN}`, "content-type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", ...(/^\+?\d{6,}$/.test(String(to)) ? { to: String(to).replace(/^\+/, "") } : { recipient: String(to) }), ...payload }) });
   if (!r.ok) { const t = await r.text().catch(() => ""); throw new Error(`WA ${r.status} ${t.slice(0, 200)}`); }
   return r.json().catch(() => ({}));
 }
-const waText = (env, to, body, raw) => waSend(env, to, { type: "text", text: { body: (raw ? String(body) : formalize(body)).slice(0, 4000), preview_url: true } });
-async function holdText(env, to, body) {
-  const h = env.__hold; if (!h) return waText(env, to, body);
-  if (h.p) { const p = h.p; h.p = null; await waSend(env, p.to, p.payload, true); }
-  h.p = { to, body, payload: { type: "text", text: { body: formalize(body).slice(0, 4000), preview_url: true } } };
-}
-const waImage = (env, to, link, caption) => waSend(env, to, { type: "image", image: { link, caption: formalize(caption || "").slice(0, 900) } });
+/* ---- एउटै सन्देश: जवाफको Text + तलको बटन/List एकै WhatsApp सन्देशमा (Text माथि, बटन तल) ---- */
+const HELD = new Map();
+const SIGRE = /\n*—\s*StudyNotes Team 📚\s*$/;
+async function flushHeld(env, to) { const h = HELD.get(to); if (!h) return; HELD.delete(to); await waText0(env, to, h); }
+async function holdText(env, to, t) { if (HELD.has(to)) await flushHeld(env, to); HELD.set(to, t); }
+const waText0 = (env, to, body, raw) => waSend(env, to, { type: "text", text: { body: (raw ? String(body) : formalize(body)).slice(0, 4000), preview_url: true } });
+const waText = async (env, to, body, raw) => { await flushHeld(env, to); return waText0(env, to, body, raw); };
+const waImage = async (env, to, link, caption) => { await flushHeld(env, to); return waImage0(env, to, link, caption); };
+const waImage0 = (env, to, link, caption) => waSend(env, to, { type: "image", image: { link, caption: formalize(caption || "").slice(0, 900) } });
 
 /* ---- क्लिक गर्न मिल्ने सन्देश (Buttons / List / Link) — नचलेमा साधारण Text मा आफैं बदलिन्छ ---- */
 async function sendIA(env, to, spec) {
-  const _h = env && env.__hold;      // जवाफ Text + बटन/Menu = एउटै सन्देश (Text माथि body मा, बटन/List तल)
-  if (_h && _h.p && _h.p.to === to && !spec.noMerge) {
-    let mt = formalize(_h.p.body); const cue = "👇 तल थिचेर छान्नुहोस्";
-    if (!/👇/.test(mt.slice(-60))) { const k = mt.lastIndexOf("— StudyNotes Team"); mt = k > 0 ? mt.slice(0, k) + cue + "\n\n" + mt.slice(k) : mt + "\n\n" + cue; }
-    if (mt.length <= 1000) { _h.p = null; spec = { ...spec, text: mt }; }
-    else if (!spec.image) spec = { ...spec, text: cue };      // Text लामो भए पूरै जान्छ, बटनको सन्देश छोटो (दोहोरिएको Menu Text होइन)
+  const held = HELD.get(to);
+  if (held) {
+    HELD.delete(to);
+    const lead = formalize(held).replace(SIGRE, "").trim(), tail = SIGRE.test(formalize(held)) ? SIG : "";
+    const own = formalize(spec.text).replace(SIGRE, "").trim();
+    const tries = spec.image ? ["👇 अगाडि बढ्न तल थिच्नुहोस्"] : [own, "👇 तल थिचेर छान्नुहोस्"];
+    let merged = null;
+    for (const pr of tries) { if (pr.length > 200 && pr !== tries[tries.length - 1]) continue; const t = lead + "\n\n" + pr + tail; if (t.length <= 1000) { merged = t; break; } }
+    if (merged) spec = { ...spec, text: merged };
+    else await waText0(env, to, held);                    // धेरै लामो भए मात्र: पहिले पूरा Text, अनि बटन (काट्दैन)
   }
   let text = formalize(spec.text); const long = text.length > 1000;
   if (long) { await waText(env, to, spec.text); text = "👇 तल थिचेर छान्नुहोस्"; }      // लामो सन्देश कहिल्यै नकाटिने: पहिले पूरा Text, अनि बटन
@@ -552,7 +556,7 @@ async function handleWa(env, body) {
       m.from = m.from || c0.wa_id || m.from_user_id || c0.user_id || m.user_id || "";
       if (!m.from) await tgOwner(env, `🔎 Debug: customer ID अनौठो आयो → from="${String(m.from).slice(0, 40)}" | message keys: ${Object.keys(m).join(",")} | contact keys: ${Object.keys(c0).join(",")}`).catch(() => {});
       if (!m.from) continue;
-      try { await onMessage(env, m, names[m.from] || ""); } catch (err) { await tgOwner(env, `⚠️ Bot error: ${String(err).slice(0, 300)}`).catch(() => {}); } }
+      try { await onMessage(env, m, names[m.from] || ""); } catch (err) { await tgOwner(env, `⚠️ Bot error: ${String(err).slice(0, 300)}`).catch(() => {}); } finally { await flushHeld(env, m.from).catch(() => {}); } }
   }
 }
 
@@ -628,11 +632,6 @@ async function onChoice(env, ps, phone, id, who, S, reply, send, cat) {
   return false;
 }
 async function onMessage(env, m, profileName) {
-  const e2 = Object.create(env); e2.__hold = { p: null };
-  try { return await onMessage0(e2, m, profileName); }
-  finally { const h = e2.__hold; if (h.p) { const p = h.p; h.p = null; try { await waSend(e2, p.to, p.payload, true); } catch (err) { await tgOwner(env, `⚠️ सन्देश पठाउन सकिएन: ${String(err).slice(0, 160)}`).catch(() => {}); } } }
-}
-async function onMessage0(env, m, profileName) {
   const phone = m.from; const ps = (await getJ(env, "p:" + phone)) || { ids: [], n: 0, day: "" };
   if ((ps.ids || []).includes(m.id)) return;                       // duplicate webhook
   ps.ids = [...(ps.ids || []).slice(-6), m.id]; ps.hist = ps.hist || []; ps.last_in = now(); ps.name = ps.name || profileName;
@@ -677,7 +676,7 @@ async function onMessage0(env, m, profileName) {
       ps.qr_at = now();
     } catch (err) { await tgOwner(env, `⚠️ QR load नभयो: ${String(err).slice(0, 200)}`).catch(() => {}); }
   };
-  const save = async () => { const _qb = ps.qr_at; await maybeQr().catch(() => {}); const _qrSent = ps.qr_at !== _qb; if (!ps.optout && !ps.open && !(ps.orders || []).length && !(ps.leadAt && now() - ps.leadAt < WINDOW_MS)) { ps.leadAt = now(); try { const l = await getJ(env, "leads", []); if (!l.includes(phone)) { l.push(phone); await putJ(env, "leads", l.slice(-400)); } } catch {} } if (after && !paused && !_qrSent) { let a = after; after = null; if (a.menu) { if (ps.menu_at && now() - ps.menu_at < 600000) a = null; else ps.menu_at = now(); } if (a) await send(a); } return putJ(env, "p:" + phone, ps); };
+  const save = async () => { await maybeQr().catch(() => {}); if (!ps.optout && !ps.open && !(ps.orders || []).length && !(ps.leadAt && now() - ps.leadAt < WINDOW_MS)) { ps.leadAt = now(); try { const l = await getJ(env, "leads", []); if (!l.includes(phone)) { l.push(phone); await putJ(env, "leads", l.slice(-400)); } } catch {} } if (after && !paused) { let a = after; after = null; if (a.menu) { if (ps.menu_at && now() - ps.menu_at < 600000) a = null; else ps.menu_at = now(); } if (a) await send(a); } return putJ(env, "p:" + phone, ps); };
 
   if (type === "interactive") {        // ग्राहकले बटन/List थिच्यो
     const ir = m.interactive || {}, sel = ir.button_reply || ir.list_reply || {};
