@@ -798,6 +798,21 @@ async function onTelegram(env, u) {
   if (cmd === "/orders") { const open = await getJ(env, "open", []); const rows = []; for (const r of open) { const o = await getJ(env, "o:" + r); if (o) rows.push(`${o.ref} • ${o.status} • ${o.name || o.phone} • रु.${fm(o.total)}`); } return void await tgOwner(env, rows.length ? rows.join("\n") : "खुला order छैन।"); }
   if (cmd === "/reply") { const ph = (rest[0] || "").replace(/^\+/, "").replace(/[^A-Za-z0-9.]/g, ""), t = rest.slice(1).join(" "); if (!ph || !t) return void await tgOwner(env, "प्रयोग: /reply 97797XXXXXXXX तपाईंको सन्देश"); try { await waText(env, ph, t, true); await tgOwner(env, "✅ पठाइयो"); } catch (e) { await tgOwner(env, "❗ पठाउन सकिएन (24 घण्टे window बन्द?): " + String(e).slice(0, 150)); } return; }
   if (cmd === "/ratings") { const rl = await getJ(env, "ratings", []); const rs = rl.filter(x => x.t === "rating"); const avg = rs.length ? (rs.reduce((a, x) => a + x.n, 0) / rs.length).toFixed(2) : "-"; const tx = rl.filter(x => x.text).slice(-8).map(x => `${x.t === "review" ? "📝" : "💬"} ${x.name || x.phone}${x.n ? " (" + x.n + "★)" : ""}: ${x.text.slice(0, 160)}`); return void await tgOwner(env, `⭐ Rating सारांश\nकुल: ${rs.length} • औसत: ${avg}/5\n` + [5, 4, 3, 2, 1].map(k => `${k}★: ${rs.filter(x => x.n === k).length}`).join(" • ") + (tx.length ? "\n\n" + tx.join("\n\n") : "")); }
+  if (cmd === "/resetuser") {   // परीक्षण (test) नम्बरको सबै डाटा मेटेर नयाँ बनाउने: /resetuser 9807648317 9702784684 yes
+    const yes = rest.some(x => /^(yes|हुन्छ|ok)$/i.test(x));
+    const phs = rest.filter(x => !/^(yes|हुन्छ|ok)$/i.test(x)).map(x => { let d = x.replace(/\D/g, ""); if (/^9\d{9}$/.test(d)) d = "977" + d; return d; }).filter(d => d.length >= 11 && d.length <= 15);
+    if (!phs.length) return void await tgOwner(env, "प्रयोग: /resetuser 9807648317 9702784684\n(पहिला के मेटिन्छ देखाउँछ; मेट्न अन्तिममा yes लेख्नुहोस्)");
+    const refs = {}; phs.forEach(p => refs[p] = []);
+    let cursor; for (let i = 0; i < 10; i++) { const l = await env.BOT.list({ prefix: "o:", limit: 1000, cursor }); for (const k of l.keys || []) { const o = await getJ(env, k.name); const ph = o && String(o.phone || "").replace(/\D/g, ""); if (ph && refs[ph]) refs[ph].push(o.ref || k.name.slice(2)); } if (l.list_complete || !l.cursor) break; cursor = l.cursor; }
+    if (!yes) return void await tgOwner(env, phs.map(p => `+${p}: Order ${refs[p].length} वटा${refs[p].length ? " (" + refs[p].join(", ") + ")" : ""}`).join("\n") + "\n\nमेट्न यही Command को अन्तिममा yes थपेर पठाउनुहोस्:\n/resetuser " + phs.join(" ") + " yes");
+    const all = new Set(Object.values(refs).flat());
+    for (const p of phs) { await env.BOT.delete("p:" + p).catch(() => {}); await env.BOT.delete("ld:" + p).catch(() => {}); }
+    for (const r of all) { await env.BOT.delete("o:" + r).catch(() => {}); await env.BOT.delete("no:" + r).catch(() => {}); await env.BOT.delete("ok:" + r).catch(() => {}); }
+    const open = await getJ(env, "open", []); await putJ(env, "open", open.filter(r => !all.has(r)));
+    const ld = await getJ(env, "leads", []); await putJ(env, "leads", ld.filter(x => !phs.includes(String(x).replace(/\D/g, ""))));
+    const rl = await getJ(env, "ratings", []); await putJ(env, "ratings", rl.filter(x => !phs.includes(String(x.phone || "").replace(/\D/g, ""))));
+    return void await tgOwner(env, `🧹 मेटियो — ${phs.map(p => "+" + p).join(", ")}\nOrder ${all.size} वटा, कुराकानी, Lead, Rating सबै हटाइयो। अब ती नम्बर नयाँ ग्राहक जस्तै हुन्छन्।`);
+  }
   if (cmd === "/pause" || cmd === "/resume") { const ph = (rest[0] || "").replace(/^\+/, "").replace(/[^A-Za-z0-9.]/g, ""); if (!ph) return void await tgOwner(env, `प्रयोग: ${cmd} 97797XXXXXXXX`); const p = (await getJ(env, "p:" + ph)) || { ids: [] }; p.paused_until = cmd === "/pause" ? now() + (Number(rest[1]) || 6) * 3600000 : 0; await putJ(env, "p:" + ph, p); return void await tgOwner(env, cmd === "/pause" ? `⏸ +${ph} मा बोट चुप` : `▶️ +${ph} मा बोट चालु`); }
 }
 
