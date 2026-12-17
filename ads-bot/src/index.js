@@ -141,13 +141,15 @@ Base choices on the product's category, who it is for, outcomes and career relev
   const o = await gemJson(env, sys, user, !!brief) || {};
   const arr = (x, n) => (Array.isArray(x) ? x : []).map(v => clean(v, 40)).filter(Boolean).slice(0, n);
   const edu = [...new Set(arr(o.education, 4).flatMap(k => EDU[k] || []))];
-  return { interests: arr(o.interests, 8).length ? arr(o.interests, 8) : [p.category, ...[].concat(p.tags || []).slice(0, 4)].map(v => clean(v, 40)).filter(Boolean), majors: arr(o.majors, 3), edu: edu.length ? edu : [2, 3, 5, 6, 4], ageMin: Math.max(18, Math.min(24, Number(o.age_min) || Number(env.AGE_MIN || 18))), ageMax: Math.max(30, Math.min(55, Number(o.age_max) || Number(env.AGE_MAX || 45))), diaspora: o.diaspora !== false, reason: clean(o.reason, 220) || "Ebook को विषय र पाठकको शिक्षा/रुचि अनुसार छानिएको।" };
+  return { fallbackKeys: [...[].concat(p.tags || []).slice(0, 4), p.category].map(v => clean(v, 40)).filter(Boolean), interests: arr(o.interests, 8).length ? arr(o.interests, 8) : [p.category, ...[].concat(p.tags || []).slice(0, 4)].map(v => clean(v, 40)).filter(Boolean), majors: arr(o.majors, 3), edu: edu.length ? edu : [2, 3, 5, 6, 4], ageMin: Math.max(18, Math.min(24, Number(o.age_min) || Number(env.AGE_MIN || 18))), ageMax: Math.max(30, Math.min(55, Number(o.age_max) || Number(env.AGE_MAX || 45))), diaspora: o.diaspora !== false, reason: clean(o.reason, 220) || "Ebook को विषय र पाठकको शिक्षा/रुचि अनुसार छानिएको।" };
 }
+let SDBG = [];
 async function searchIds(env, type, q, extra = {}) {
   try { const j = await meta(env, "GET", "search", { type, q, limit: type === "adinterest" ? 8 : 3, ...extra }); const d = j.data || [];
     if (type !== "adinterest") return d.slice(0, 1).map(x => ({ id: x.id, name: x.name }));
-    return [pickInterest(d, q)].filter(Boolean).map(x => ({ id: x.id, name: x.name }));   // नाम मिल्ने + उचित आकारको Interest छान्ने
-  } catch { return []; }
+    const pk = pickInterest(d, q); if (!pk) SDBG.push(`"${q}": Meta मा भेटिएन (${d.length} नतिजा)`);
+    return [pk].filter(Boolean).map(x => ({ id: x.id, name: x.name }));   // नाम मिल्ने + उचित आकारको Interest छान्ने
+  } catch (e) { SDBG.push(`"${q}": ${String(e.message).slice(0, 90)}`); return []; }
 }
 const isz = x => Number(x.audience_size_upper_bound || x.audience_size_lower_bound || x.audience_size || 0);
 function pickInterest(list, q) {
@@ -164,15 +166,20 @@ async function relatedInterests(env, seeds, have) {            // Meta को �
     return (j.data || []).filter(x => x && x.id && x.name && !x.disable_reason && !have.find(h => h.id === x.id) && (!isz(x) || (isz(x) >= 150000 && isz(x) <= 300000000))).slice(0, 3).map(x => ({ id: x.id, name: x.name })); } catch { return []; }
 }
 async function resolveTargets(env, prof) {
-  const one = async (type, q) => (await searchIds(env, type, q))[0];
+  SDBG = []; const one = async (type, q) => (await searchIds(env, type, q))[0];
+  const seq = async (arr, type) => { const out = []; for (let i = 0; i < arr.length; i += 4) out.push(...await Promise.all(arr.slice(i, i + 4).map(q => one(type, q)))); return out; };   // ४-४ वटा गरेर (Meta rate-limit बचाउन)
   const [ir, mr, expat] = await Promise.all([
-    Promise.all(prof.interests.map(q => one("adinterest", q))), Promise.all(prof.majors.map(q => one("adeducationmajor", q))),
+    seq(prof.interests, "adinterest"), seq(prof.majors, "adeducationmajor"),
     (async () => { let e = await env.ADS.get("expat_nepal").catch(() => null); e = e ? JSON.parse(e) : null;
       if (!e) { try { const j = await meta(env, "GET", "search", { type: "adTargetingCategory", class: "behaviors", limit: 1000 }); const f = (j.data || []).find(x => /expat/i.test(x.name) && /nepal/i.test(x.name)); if (f) { e = { id: f.id, name: f.name }; await env.ADS.put("expat_nepal", JSON.stringify(e), { expirationTtl: 604800 }); } } catch {} }
       return e; })()]);
   const interests = []; for (const r of ir) if (r && !interests.find(i => i.id === r.id)) interests.push(r);
+  if (interests.length < 2) {   // Gemini का शब्द Meta मा नभेटे: Ebook को Tag/Category बाट फेरि खोज्ने
+    const fb = [...new Set([...(prof.fallbackKeys || []), "Job hunting"])].filter(k => !prof.interests.includes(k)).slice(0, 6);
+    for (const r of await seq(fb, "adinterest")) if (r && !interests.find(i => i.id === r.id)) interests.push(r);
+  }
   for (const r of await relatedInterests(env, interests, interests)) if (interests.length < 10) interests.push(r);
-  return { interests, majors: mr.filter(Boolean), expat };
+  return { interests, majors: mr.filter(Boolean), expat, dbg: SDBG.slice(0, 4) };
 }
 const DIASPORA = env => String(env.DIASPORA_COUNTRIES || "AE,QA,SA,KW,BH,OM,MY,KR,JP,AU,GB,US,CA,IL").split(",").map(x => x.trim()).filter(Boolean);
 /* एकदमै संकुचित भएर Meta ले अस्वीकार गरे: क्रमशः शिक्षा → रुचि हटाउँदै फेरि प्रयास */
@@ -203,7 +210,7 @@ async function buildAdInner(env, p, forcedCopy, cat, campP, pre) {
   const imgs = [p.cover, ...(((p.preview || {}).pages) || [])].filter(Boolean).slice(0, 3); while (imgs.length < 3) imgs.push(p.cover);
   const upP = Promise.all([...new Set(imgs)].map(u => uploadImage(env, abs(env, u)))); upP.catch(() => {});      // फोटो अपलोड, कपी र Audience एकैसाथ
   const [copies, prof] = pre ? [pre.copies, pre.prof] : await Promise.all([forcedCopy || makeCopy(env, p), analyzeAudience(env, p, cat)]); const tg = pre ? pre.tg : await resolveTargets(env, prof);
-  const kinds = prof.diaspora && tg.expat ? ["NP", "DIASPORA"] : ["NP"];
+  const kinds = prof.diaspora && tg.expat && total >= 2 * Number(env.META_MIN_SET || 2) ? ["NP", "DIASPORA"] : ["NP"];   // Meta ले प्रति Ad Set ~$2 माग्छ: कुल बजेट $4 भन्दा कम भए विदेश सेट बनाउँदैन
   const learned = await getJ(env, "aud", {}); const lc = k => (learned[k] && learned[k].conv > 0) ? learned[k].spend / learned[k].conv : null;
   const base = Number(env.SPLIT_NP || 0.8); let split = kinds.length === 1 ? { NP: 1 } : { NP: base, DIASPORA: 1 - base };
   if (kinds.length === 2 && lc("NP") && lc("DIASPORA") && Math.max(lc("NP"), lc("DIASPORA")) / Math.min(lc("NP"), lc("DIASPORA")) >= 1.5) { const w = lc("NP") < lc("DIASPORA") ? "NP" : "DIASPORA"; split = { NP: w === "NP" ? Math.min(0.9, base + 0.1) : Math.max(0.6, base - 0.2), DIASPORA: w === "NP" ? Math.max(0.1, 1 - base - 0.1) : Math.min(0.4, 1 - base + 0.2) }; }   // सिकेको नतिजा: सस्तो Audience लाई बढी बजेट
@@ -239,6 +246,8 @@ async function buildAdInner(env, p, forcedCopy, cat, campP, pre) {
   const okb = built.filter(Boolean);
   if (okb.length < built.length && okb.length === 1) { const tot = Object.values(dl).reduce((x, y) => x + y, 0); okb[0].set.daily = tot; await meta(env, "POST", okb[0].set.id, { daily_budget: String(Math.round(tot * OFFSET(env))) }); }
   const sets = okb.map(x => x.set), adIds = okb.flatMap(x => x.ids);
+  if (!tg.interests.length) notes.push("Interest एउटा पनि भेटिएन → Audience फराकिलो (सबै नेपाल) छ। Approve नगर्नुहोस्, ❌ Reject गरी फेरि प्रयास गर्नुहोस्।" + ((tg.dbg || []).length ? " कारण: " + tg.dbg.join("; ") : ""));
+  else if (tg.interests.length < 3) notes.push(`Interest थोरै (${tg.interests.length}) मात्र भेटियो` + ((tg.dbg || []).length ? ": " + tg.dbg.join("; ") : ""));
   const audience = { sizes: pre && pre.sizes, reason: prof.reason, interests: tg.interests.map(x => x.name), majors: tg.majors.map(x => x.name), expat: tg.expat && tg.expat.name, edu: prof.edu, age: `${prof.ageMin}-${prof.ageMax}`, notes };
   const rec = { id: camp.id, adsetId: sets[0].id, adsets: sets, adIds, productId: p.id, title: p.short || p.title, status: "pending", created: now(), daily: sets.reduce((a, x) => a + x.daily, 0), copies, audience };
   await putJ(env, "c:" + camp.id, rec); const list = await getJ(env, "list", []); list.push(camp.id); await putJ(env, "list", list.slice(-30));
@@ -381,6 +390,9 @@ async function chooseTiers(env, prof, tg, kinds) {
   const start = {}, sizes = {};
   await Promise.all(kinds.map(async kind => {
     const tiers = targetingTiers(env, kind, prof, tg), min = Number(kind === "NP" ? env.MIN_AUD_NP || 200000 : env.MIN_AUD_DIA || 50000); let pick = -1, best = null;
+    if (kind === "NP" && tiers[0].alt && tg.interests.length) {   // Advantage+: Interest/विषय "सुझाव" मात्र हुन् → आकारले छान्दैन; सधैं Interest सहितको Tier पहिले (बाँकी कडा Tier नमिले मात्र)
+      start[kind] = 0; const sz = await sizeOf(env, tiers[1].alt) || await sizeOf(env, tiers[0].alt); if (sz) sizes[kind] = sz; return;
+    }
     for (let i = 0; i < tiers.length; i++) { const sz = await sizeOf(env, tiers[i].alt || tiers[i].t); if (sz === null) continue; if (sz >= min) { pick = i; sizes[kind] = sz; break; } if (!best || sz > best.sz) best = { i, sz }; }
     if (pick < 0 && best) { pick = best.i; sizes[kind] = best.sz; }
     start[kind] = Math.max(0, pick);
