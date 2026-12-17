@@ -194,6 +194,13 @@ async function validateInterests(env, list) {
   }
   return ok;
 }
+/* Meta ले अमान्य भनेको Interest ID हटाउने (बाँकी राख्ने); केही नबाँकी भए flexible_spec बाट interests नै हटाउने */
+function stripInterestIds(t, ids) {
+  const sp = JSON.parse(JSON.stringify(t)); let changed = false;
+  sp.flexible_spec = (sp.flexible_spec || []).map(f => { if (!f.interests) return f; const k = f.interests.filter(x => !ids.includes(String(x.id))); if (k.length !== f.interests.length) changed = true; const o = { ...f }; if (k.length) o.interests = k; else delete o.interests; return o; }).filter(f => Object.keys(f).length);
+  if (!sp.flexible_spec.length) delete sp.flexible_spec;
+  return changed ? sp : null;
+}
 const DIASPORA = env => String(env.DIASPORA_COUNTRIES || "AE,QA,SA,KW,BH,OM,MY,KR,JP,AU,GB,US,CA,IL").split(",").map(x => x.trim()).filter(Boolean);
 /* एकदमै संकुचित भएर Meta ले अस्वीकार गरे: क्रमशः शिक्षा → रुचि हटाउँदै फेरि प्रयास */
 function targetingTiers(env, kind, prof, tg) {
@@ -241,12 +248,18 @@ async function buildAdInner(env, p, forcedCopy, cat, campP, pre) {
     outer: for (const tier of targetingTiers(env, kind, prof, tg).slice((pre && pre.start && pre.start[kind]) || 0)) {
       for (const tt of [tier.t, ...(tier.alt ? [tier.alt] : [])]) {
         const altTag = tt !== tier.t ? " (Advantage+ बिना)" : "";
-        try { made = await meta(env, "POST", `${acct(env)}/adsets`, { name: `${p.id} | ${kind === "NP" ? "Nepal" : "Nepali abroad"} | ${tier.label}${altTag}`, campaign_id: camp.id, destination_type: "WHATSAPP", billing_event: "IMPRESSIONS", optimization_goal: "CONVERSATIONS", bid_strategy: "LOWEST_COST_WITHOUT_CAP", daily_budget: String(Math.round(daily * OFFSET(env))), promoted_object: { page_id: env.PAGE_ID, whatsapp_phone_number: env.WA_NUMBER }, targeting: tt, status: "PAUSED" }); used = tier.label + altTag; applied = tt; break outer; }
+        let cur = tt;
+        for (let attempt = 0; attempt < 4; attempt++) {
+        try { made = await meta(env, "POST", `${acct(env)}/adsets`, { name: `${p.id} | ${kind === "NP" ? "Nepal" : "Nepali abroad"} | ${tier.label}${altTag}`, campaign_id: camp.id, destination_type: "WHATSAPP", billing_event: "IMPRESSIONS", optimization_goal: "CONVERSATIONS", bid_strategy: "LOWEST_COST_WITHOUT_CAP", daily_budget: String(Math.round(daily * OFFSET(env))), promoted_object: { page_id: env.PAGE_ID, whatsapp_phone_number: env.WA_NUMBER }, targeting: cur, status: "PAUSED" }); used = tier.label + altTag; applied = cur; break outer; }
         catch (e) {
           const m = String(e.message);
+          const bad = [...m.matchAll(/Interests? with ID (\w+)/gi)].map(x => x[1]);
+          if (bad.length && attempt < 3) { const nx = stripInterestIds(cur, bad); if (nx) { notes.push(`अमान्य Interest हटाइयो (ID ${bad.join(",")})`); cur = nx; continue; } }
           if (kind === "DIASPORA" && /budget/i.test(m)) { skipped = true; notes.push(`DIASPORA: Meta को न्यूनतम बजेट नमिलेकोले विदेश सेट छोडियो (${m.slice(0, 120)})`); break outer; }
           if (!/target|audience|flexible|education|interest|behavior|geo|age|advantage/i.test(m)) throw e;
           notes.push(`${kind}: "${tier.label}${altTag}" Meta ले मानेन — ${m.slice(0, 140)}`); if (!DBGMSG.length) DBGMSG.push(m.slice(0, 900));
+          break;
+        }
         }
       }
     }
@@ -259,10 +272,11 @@ async function buildAdInner(env, p, forcedCopy, cat, campP, pre) {
   const okb = built.filter(Boolean);
   if (okb.length < built.length && okb.length === 1) { const tot = Object.values(dl).reduce((x, y) => x + y, 0); okb[0].set.daily = tot; await meta(env, "POST", okb[0].set.id, { daily_budget: String(Math.round(tot * OFFSET(env))) }); }
   const sets = okb.map(x => x.set), adIds = okb.flatMap(x => x.ids);
-  if (!tg.interests.length) notes.push("Interest एउटा पनि भेटिएन → Audience फराकिलो (सबै नेपाल) छ। Approve नगर्नुहोस्, ❌ Reject गरी फेरि प्रयास गर्नुहोस्।" + ((tg.dbg || []).length ? " कारण: " + tg.dbg.join("; ") : ""));
-  else if (tg.interests.length < 3) notes.push(`Interest थोरै (${tg.interests.length}) मात्र भेटियो` + ((tg.dbg || []).length ? ": " + tg.dbg.join("; ") : ""));
+  const nInt = Math.max(0, ...sets.map(x => (x.ints || []).length));
+  if (!nInt) notes.push("Interest एउटा पनि भेटिएन → Audience फराकिलो (सबै नेपाल) छ। Approve नगर्नुहोस्, ❌ Reject गरी फेरि प्रयास गर्नुहोस्।" + ((tg.dbg || []).length ? " कारण: " + tg.dbg.join("; ") : ""));
+  else if (nInt < 3) notes.push(`Interest थोरै (${nInt}) मात्र भेटियो` + ((tg.dbg || []).length ? ": " + tg.dbg.join("; ") : ""));
   if (DBGMSG.length) await say(env, "🔧 Meta को पूरा त्रुटि (पहिलो अस्वीकृति):\n" + DBGMSG[0]).catch(() => {});
-  const audience = { sizes: pre && pre.sizes, reason: prof.reason, interests: tg.interests.map(x => x.name), majors: tg.majors.map(x => x.name), expat: tg.expat && tg.expat.name, edu: prof.edu, age: `${prof.ageMin}-${prof.ageMax}`, notes };
+  const audience = { sizes: pre && pre.sizes, reason: prof.reason, interests: (sets[0].ints || []), majors: tg.majors.map(x => x.name), expat: tg.expat && tg.expat.name, edu: prof.edu, age: `${prof.ageMin}-${prof.ageMax}`, notes };
   const rec = { id: camp.id, adsetId: sets[0].id, adsets: sets, adIds, productId: p.id, title: p.short || p.title, status: "pending", created: now(), daily: sets.reduce((a, x) => a + x.daily, 0), copies, audience };
   await putJ(env, "c:" + camp.id, rec); const list = await getJ(env, "list", []); list.push(camp.id); await putJ(env, "list", list.slice(-30));
   const hist = await getJ(env, "hist", {}); hist[p.id] = (hist[p.id] || 0) + 1; await putJ(env, "hist", hist);
