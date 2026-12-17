@@ -143,10 +143,10 @@ Base choices on the product's category, who it is for, outcomes and career relev
   const edu = [...new Set(arr(o.education, 4).flatMap(k => EDU[k] || []))];
   return { fallbackKeys: [...[].concat(p.tags || []).slice(0, 4), p.category].map(v => clean(v, 40)).filter(Boolean), interests: arr(o.interests, 8).length ? arr(o.interests, 8) : [p.category, ...[].concat(p.tags || []).slice(0, 4)].map(v => clean(v, 40)).filter(Boolean), majors: arr(o.majors, 3), edu: edu.length ? edu : [2, 3, 5, 6, 4], ageMin: Math.max(18, Math.min(24, Number(o.age_min) || Number(env.AGE_MIN || 18))), ageMax: Math.max(30, Math.min(55, Number(o.age_max) || Number(env.AGE_MAX || 45))), diaspora: o.diaspora !== false, reason: clean(o.reason, 220) || "Ebook को विषय र पाठकको शिक्षा/रुचि अनुसार छानिएको।" };
 }
-let SDBG = [];
+let SDBG = [], DBGMSG = [];
 async function searchIds(env, type, q, extra = {}) {
-  try { const j = await meta(env, "GET", "search", { type, q, limit: type === "adinterest" ? 8 : 3, ...extra }); const d = j.data || [];
-    if (type !== "adinterest") return d.slice(0, 1).map(x => ({ id: x.id, name: x.name }));
+  try { const j = await meta(env, "GET", "search", { type, q, limit: type === "adinterest" ? 8 : 5, ...extra }); const d = j.data || [];
+    if (type !== "adinterest") { const ql = String(q || "").toLowerCase(); const best = d.find(x => String(x.name).toLowerCase() === ql) || d.find(x => String(x.name).toLowerCase().includes(ql)) || d[0]; return best ? [{ id: best.id, name: best.name }] : []; }   // विषय: नाम मिल्ने पहिले (जस्तै "Management" → "Sport Management" होइन)
     const pk = pickInterest(d, q); if (!pk) SDBG.push(`"${q}": Meta मा भेटिएन (${d.length} नतिजा)`);
     return [pk].filter(Boolean).map(x => ({ id: x.id, name: x.name }));   // नाम मिल्ने + उचित आकारको Interest छान्ने
   } catch (e) { SDBG.push(`"${q}": ${String(e.message).slice(0, 90)}`); return []; }
@@ -179,7 +179,20 @@ async function resolveTargets(env, prof) {
     for (const r of await seq(fb, "adinterest")) if (r && !interests.find(i => i.id === r.id)) interests.push(r);
   }
   for (const r of await relatedInterests(env, interests, interests)) if (interests.length < 10) interests.push(r);
-  return { interests, majors: mr.filter(Boolean), expat, dbg: SDBG.slice(0, 4) };
+  const good = await validateInterests(env, interests.slice(0, 8));   // subrequest बचाउन अधिकतम ८
+  return { interests: good, majors: mr.filter(Boolean), expat, dbg: SDBG.slice(0, 4) };
+}
+/* हरेक Interest Meta ले साँच्चै स्वीकार्छ कि छैन जाँच्ने (अमान्य भए flexible_spec नै अस्वीकृत हुन्छ) */
+async function validateInterests(env, list) {
+  const ok = [];
+  for (let i = 0; i < list.length; i += 5) {
+    const res = await Promise.all(list.slice(i, i + 5).map(async it => {
+      try { await meta(env, "GET", `${acct(env)}/delivery_estimate`, { targeting_spec: { age_min: 18, age_max: 65, geo_locations: { countries: [env.COUNTRY || "NP"] }, flexible_spec: [{ interests: [{ id: it.id, name: it.name }] }] }, optimization_goal: "CONVERSATIONS" }); return it; }
+      catch (e) { SDBG.push(`✗ "${it.name}": ${String(e.message).slice(0, 110)}`); return null; }
+    }));
+    ok.push(...res.filter(Boolean));
+  }
+  return ok;
 }
 const DIASPORA = env => String(env.DIASPORA_COUNTRIES || "AE,QA,SA,KW,BH,OM,MY,KR,JP,AU,GB,US,CA,IL").split(",").map(x => x.trim()).filter(Boolean);
 /* एकदमै संकुचित भएर Meta ले अस्वीकार गरे: क्रमशः शिक्षा → रुचि हटाउँदै फेरि प्रयास */
@@ -222,7 +235,7 @@ async function buildAdInner(env, p, forcedCopy, cat, campP, pre) {
   const crs = await Promise.all([0, 1, 2].map(async i => { const c = copies[i];
     const cr = await meta(env, "POST", `${acct(env)}/adcreatives`, { name: `${p.id} creative ${i + 1}`, object_story_spec: { page_id: env.PAGE_ID, link_data: { name: c.headline, message: c.primary, description: c.desc, image_hash: hashes[i], link: "https://api.whatsapp.com/send", call_to_action: { type: "WHATSAPP_MESSAGE", value: { app_destination: "WHATSAPP" } }, page_welcome_message: { type: "VISUAL_EDITOR", version: 2, landing_screen_type: "welcome_message", media_type: "text", text_format: { customer_action_type: "autofill_message", message: { text: "नमस्ते! StudyNotes मा स्वागत छ 🙏 तलको सन्देश पठाउनुहोस्, हामी शीघ्र जानकारी दिनेछौं।", autofill_message: { content: c.autofill } } } } } } });
     return cr.id; }));
-  const notes = [];
+  const notes = []; DBGMSG = [];
   const built = await Promise.all(kinds.map(async kind => {
     const daily = dl[kind]; let made = null, used = "", skipped = false, applied = null;
     outer: for (const tier of targetingTiers(env, kind, prof, tg).slice((pre && pre.start && pre.start[kind]) || 0)) {
@@ -233,7 +246,7 @@ async function buildAdInner(env, p, forcedCopy, cat, campP, pre) {
           const m = String(e.message);
           if (kind === "DIASPORA" && /budget/i.test(m)) { skipped = true; notes.push(`DIASPORA: Meta को न्यूनतम बजेट नमिलेकोले विदेश सेट छोडियो (${m.slice(0, 120)})`); break outer; }
           if (!/target|audience|flexible|education|interest|behavior|geo|age|advantage/i.test(m)) throw e;
-          notes.push(`${kind}: "${tier.label}${altTag}" Meta ले मानेन — ${m.slice(0, 140)}`);
+          notes.push(`${kind}: "${tier.label}${altTag}" Meta ले मानेन — ${m.slice(0, 140)}`); if (!DBGMSG.length) DBGMSG.push(m.slice(0, 900));
         }
       }
     }
@@ -248,6 +261,7 @@ async function buildAdInner(env, p, forcedCopy, cat, campP, pre) {
   const sets = okb.map(x => x.set), adIds = okb.flatMap(x => x.ids);
   if (!tg.interests.length) notes.push("Interest एउटा पनि भेटिएन → Audience फराकिलो (सबै नेपाल) छ। Approve नगर्नुहोस्, ❌ Reject गरी फेरि प्रयास गर्नुहोस्।" + ((tg.dbg || []).length ? " कारण: " + tg.dbg.join("; ") : ""));
   else if (tg.interests.length < 3) notes.push(`Interest थोरै (${tg.interests.length}) मात्र भेटियो` + ((tg.dbg || []).length ? ": " + tg.dbg.join("; ") : ""));
+  if (DBGMSG.length) await say(env, "🔧 Meta को पूरा त्रुटि (पहिलो अस्वीकृति):\n" + DBGMSG[0]).catch(() => {});
   const audience = { sizes: pre && pre.sizes, reason: prof.reason, interests: tg.interests.map(x => x.name), majors: tg.majors.map(x => x.name), expat: tg.expat && tg.expat.name, edu: prof.edu, age: `${prof.ageMin}-${prof.ageMax}`, notes };
   const rec = { id: camp.id, adsetId: sets[0].id, adsets: sets, adIds, productId: p.id, title: p.short || p.title, status: "pending", created: now(), daily: sets.reduce((a, x) => a + x.daily, 0), copies, audience };
   await putJ(env, "c:" + camp.id, rec); const list = await getJ(env, "list", []); list.push(camp.id); await putJ(env, "list", list.slice(-30));
