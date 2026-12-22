@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-22T12:18:15.648Z",
+  "updatedAt": "2026-12-22T12:25:48.171Z",
   "products": [
     {
       "id": "SN001CS",
@@ -2019,7 +2019,7 @@
       "status": "config",
       "availability": "available",
       "regularPrice": 0,
-      "updatedAt": "2026-12-22T12:18:15.648Z",
+      "updatedAt": "2026-12-22T12:25:48.171Z",
       "site": {
         "v": 1,
         "preloader": {
@@ -2950,7 +2950,7 @@
           "nspayUrl": "https://srain.com.np/#/pay",
           "ctaText": "अहिले Download गर्नुहोस्",
           "ctaShort": "Order Now",
-          "ctaNow": "आजै पढ्न सुरु गर्नुहोस् 📚",
+          "ctaNow": "अहिले Download गर्नुहोस्",
           "instructions": "Payment पछि Screenshot र माथिका Product ID हाम्रो WhatsApp ({whatsappDisplay}) मा पठाउनुहोस्।",
           "copiedToast": "📋 Order विवरण Copy भयो — Payment पछि Screenshot र ID WhatsApp मा पठाउनुहोस्",
           "steps": [
