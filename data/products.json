@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-22T12:49:21.339Z",
+  "updatedAt": "2026-12-22T13:00:04.292Z",
   "products": [
     {
       "id": "SN001CS",
@@ -2019,7 +2019,7 @@
       "status": "config",
       "availability": "available",
       "regularPrice": 0,
-      "updatedAt": "2026-12-22T12:49:21.339Z",
+      "updatedAt": "2026-12-22T13:00:04.292Z",
       "site": {
         "v": 1,
         "preloader": {
@@ -3407,7 +3407,7 @@
           "lblToday": "Today Price",
           "lblCombo": "Combo Discount",
           "lblFinal": "Final Amount",
-          "newTag": "NEW",
+          "newTag": "🎉 नयाँ वर्ष Special",
           "tagEbook": "EBOOK",
           "tagBundle": "BUNDLE",
           "tagBundleN": "BUNDLE • {n} EBOOKS",
