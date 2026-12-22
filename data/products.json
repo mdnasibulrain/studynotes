@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-22T12:25:48.171Z",
+  "updatedAt": "2026-12-22T12:32:13.328Z",
   "products": [
     {
       "id": "SN001CS",
@@ -264,7 +264,7 @@
       "regularPrice": 1152,
       "offerPrice": 530,
       "offerActive": true,
-      "offerEndsAt": "2026-12-15T00:00+05:45",
+      "offerEndsAt": "2027-01-15T00:00+05:45",
       "offerLabel": "BESTSELLER",
       "urgencyLabel": "Limited Copies",
       "countdownVisible": true,
@@ -321,7 +321,7 @@
             "value": 97
           }
         ],
-        "end": "2026-12-15T00:00+05:45",
+        "end": "2027-01-15T00:00+05:45",
         "showOnHome": false,
         "eligibility": "यी Bonus यस Ebook सँगै पाइन्छ। Payment पुष्टि भएपछि Ebook सँगै WhatsApp / Email मा पठाइन्छ।",
         "trustBadges": [
@@ -379,7 +379,7 @@
           "note": ""
         }
       },
-      "updatedAt": "2026-12-04T02:25:58.931Z",
+      "updatedAt": "2026-12-22T12:31:11.908Z",
       "isFeatured": true
     },
     {
@@ -608,7 +608,7 @@
       "regularPrice": 1049,
       "offerPrice": 489,
       "offerActive": true,
-      "offerEndsAt": "2026-12-15T00:00+05:45",
+      "offerEndsAt": "2027-01-15T00:00+05:45",
       "offerLabel": "JOB SPECIAL",
       "urgencyLabel": "Limited Offer",
       "countdownVisible": true,
@@ -665,7 +665,7 @@
             "value": 169
           }
         ],
-        "end": "2026-12-15T00:00+05:45",
+        "end": "2027-01-15T00:00+05:45",
         "showOnHome": false,
         "hook": "पढ्नुहोस्, अभ्यास गर्नुहोस्, Forms भर्नुहोस्, CV बनाउनुहोस् र ९० दिनको योजना — सबै एउटै Package मा।",
         "eligibility": "यी Bonus यस Ebook सँगै पाइन्छ। Payment पुष्टि भएपछि Ebook सँगै WhatsApp / Email मा पठाइन्छ।",
@@ -725,7 +725,7 @@
         }
       },
       "createdAt": "2026-11-15T23:33:56.000Z",
-      "updatedAt": "2026-12-04T02:25:46.463Z",
+      "updatedAt": "2026-12-22T12:31:24.004Z",
       "isFeatured": true
     },
     {
@@ -769,7 +769,7 @@
       "regularPrice": 5052,
       "offerPrice": 1999,
       "offerActive": true,
-      "offerEndsAt": "2026-12-15T00:00+05:45",
+      "offerEndsAt": "2027-01-15T00:00+05:45",
       "offerLabel": "COMBO OFFER",
       "urgencyLabel": "Limited Copies",
       "countdownVisible": true,
@@ -784,7 +784,7 @@
         "SN003JR"
       ],
       "createdAt": "2026-11-15T23:33:56.000Z",
-      "updatedAt": "2026-11-29T08:19:08.262Z",
+      "updatedAt": "2026-12-22T12:30:44.015Z",
       "isFeatured": true
     },
     {
@@ -1033,7 +1033,7 @@
       "regularPrice": 1362,
       "offerPrice": 589,
       "offerActive": true,
-      "offerEndsAt": "2026-12-15T00:00+05:45",
+      "offerEndsAt": "2027-01-15T00:00+05:45",
       "offerLabel": "OFFICE SPECIAL",
       "urgencyLabel": "Limited Offer",
       "countdownVisible": true,
@@ -1090,7 +1090,7 @@
             "value": 196
           }
         ],
-        "end": "2026-12-15T00:00+05:45",
+        "end": "2027-01-15T00:00+05:45",
         "showOnHome": false,
         "eligibility": "यी Bonus यस Ebook सँगै पाइन्छ। Payment पुष्टि भएपछि Ebook सँगै WhatsApp / Email मा पठाइन्छ।",
         "trustBadges": [
@@ -1148,7 +1148,7 @@
           "note": ""
         }
       },
-      "updatedAt": "2026-12-04T02:25:04.365Z",
+      "updatedAt": "2026-12-22T12:31:36.350Z",
       "isFeatured": true
     },
     {
@@ -1457,7 +1457,7 @@
       "regularPrice": 1489,
       "offerPrice": 650,
       "offerActive": true,
-      "offerEndsAt": "2026-12-15T00:00+05:45",
+      "offerEndsAt": "2027-01-15T00:00+05:45",
       "offerLabel": "STORE SPECIAL",
       "urgencyLabel": "Limited Offer",
       "countdownVisible": true,
@@ -1514,7 +1514,7 @@
             "value": 180
           }
         ],
-        "end": "2026-12-15T00:00+05:45",
+        "end": "2027-01-15T00:00+05:45",
         "showOnHome": false,
         "eligibility": "यी Bonus यस Ebook सँगै पाइन्छ। Payment पुष्टि भएपछि Ebook सँगै WhatsApp / Email मा पठाइन्छ।",
         "trustBadges": [
@@ -1572,7 +1572,7 @@
           "note": ""
         }
       },
-      "updatedAt": "2026-12-04T02:24:53.465Z",
+      "updatedAt": "2026-12-22T12:31:47.877Z",
       "isFeatured": true
     },
     {
@@ -1893,7 +1893,7 @@
       "regularPrice": 1549,
       "offerPrice": 689,
       "offerActive": true,
-      "offerEndsAt": "2026-12-15T00:00+05:45",
+      "offerEndsAt": "2027-01-15T00:00+05:45",
       "offerLabel": "MARKET SPECIAL",
       "urgencyLabel": "New Year Offer",
       "countdownVisible": true,
@@ -1950,7 +1950,7 @@
             "value": 199
           }
         ],
-        "end": "2026-12-15T00:00+05:45",
+        "end": "2027-01-15T00:00+05:45",
         "showOnHome": false,
         "eligibility": "यी Bonus यस Ebook सँगै पाइन्छ। Payment पुष्टि भएपछि Ebook सँगै WhatsApp / Email मा पठाइन्छ।",
         "trustBadges": [
@@ -2008,7 +2008,7 @@
           "note": ""
         }
       },
-      "updatedAt": "2026-12-07T10:11:43.401Z",
+      "updatedAt": "2026-12-22T12:31:58.336Z",
       "isFeatured": true
     },
     {
@@ -2019,7 +2019,7 @@
       "status": "config",
       "availability": "available",
       "regularPrice": 0,
-      "updatedAt": "2026-12-22T12:25:48.171Z",
+      "updatedAt": "2026-12-22T12:32:13.328Z",
       "site": {
         "v": 1,
         "preloader": {
