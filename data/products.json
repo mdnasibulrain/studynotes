@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-22T12:46:18.478Z",
+  "updatedAt": "2026-12-22T12:49:21.339Z",
   "products": [
     {
       "id": "SN001CS",
@@ -774,9 +774,9 @@
       "urgencyLabel": "Limited Copies",
       "countdownVisible": true,
       "rating": 4.9,
-      "reviewCount": 1438,
-      "soldCopies": 1468,
-      "copiesLeft": 32,
+      "reviewCount": 2938,
+      "soldCopies": 2981,
+      "copiesLeft": 19,
       "includes": [
         "SN001CS",
         "SN001JR",
@@ -784,7 +784,7 @@
         "SN003JR"
       ],
       "createdAt": "2026-11-15T23:33:56.000Z",
-      "updatedAt": "2026-12-22T12:30:44.015Z",
+      "updatedAt": "2026-12-22T12:48:56.728Z",
       "isFeatured": true
     },
     {
@@ -2019,7 +2019,7 @@
       "status": "config",
       "availability": "available",
       "regularPrice": 0,
-      "updatedAt": "2026-12-22T12:46:18.478Z",
+      "updatedAt": "2026-12-22T12:49:21.339Z",
       "site": {
         "v": 1,
         "preloader": {
