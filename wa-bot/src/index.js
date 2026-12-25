@@ -109,7 +109,7 @@ Object.assign(IA, {
       `🙏 यो अन्तिम सम्झना हो — कुनै दबाब छैन।\n\n🎯 आफ्नो लक्ष्य (जागिर, सीप, परीक्षा, व्यवसाय) यसै Chat मा लेखी पठाउनुभयो भने सुहाउँदो Ebook सिफारिस गर्नेछौं।\n🌟 तयार हुँदा बटन थिच्नुहोस् — हामी यहीँ सहयोग गर्न तयार छौं।\n${what}`,
     ];
     const first = p ? { id: "buy_" + p.id, title: "🛒 Order गर्ने" } : { id: "m_support", title: "🙋 सहयोग" };
-    return { text: T[n % T.length] + SIG, image: n === 0 && p && p.cover ? absUrl(p.cover) : "", buttons: [first, { id: "m_catalog", title: "📚 Catalog" }, { id: "lead_stop", title: "🛑 नपठाउनु" }] };
+    return { text: T[[0, 3, 4, 5, 7, 8, 14, 19, 22][n % 9]] + SIG, image: n === 0 && p && p.cover ? absUrl(p.cover) : "", buttons: [first, { id: "m_catalog", title: "📚 Catalog" }, { id: "lead_stop", title: "🛑 नपठाउनु" }] };
   },
   upsell: (o, others, s) => ({ text: `🎁 *तपाईंको तयारी अझ बलियो बनाउन*\n\nनमस्कार${nm(o)}! 🙏 तपाईंले राम्रो सुरुवात गर्नुभएको छ। अध्ययनलाई पूर्ण बनाउन तलका Ebook हेर्न सक्नुहुन्छ।\n\n🏷️ ३ वा बढी Ebook लिँदा Combo छुट पाइन्छ (Website को Cart मा आफैं देखिन्छ)।\n🎁 Series Ebook मा Free Bonus पनि आउँछ।\n\n👇 थिचेर विवरण र Order हेर्नुहोस्${SIG}`, list: { button: "📘 Ebook हेर्नुहोस्", title: "तपाईंका लागि", rows: others.slice(0, 8).map(p => ({ id: "bk_" + p.id, title: "📘 " + p.id, description: `${pshort(p)} • ${offerLine(p)}` })) } }),
 });
@@ -130,8 +130,8 @@ const FOLLOWUP_AFTER_MIN = { a_link: 20, b_rate: 10 * 60, c_rv: 12 * 60, d_up: 1
 const FU_CHAIN = ["a_link", "b_rate", "c_rv", "d_up"];
 const REMIND_PAY_AFTER_MIN = 120;                         // Payment बाँकी: पहिलो सम्झना (२ घण्टा)
 const REMIND2_AFTER_MIN = 12 * 60;                        // Payment बाँकी: अन्तिम सम्झना (१२ घण्टा)
-const LEAD_EVERY_MIN = 60;                                // Order नगर्ने ग्राहकलाई प्रत्येक १ घण्टामा (24 घण्टे window भित्र, Order नगरेसम्म)
-const LEAD_MAX = 23;
+const LEAD_EVERY_MIN = 150;                               // Order नगर्ने ग्राहकलाई प्रत्येक २ घण्टा ३० मिनेटमा (24 घण्टे window भित्र, Order नगरेसम्म)
+const LEAD_MAX = 9;
 const MAX_BOT_REPLIES_PER_DAY = 25;                       // प्रति ग्राहक (loop/abuse रोक्न)
 
 /* ================= सानो सहायक कार्यहरू ================= */
@@ -854,8 +854,8 @@ async function leadsCron(env) {
     const age = now() - (ps.last_in || 0); if (age >= WINDOW_MS) continue;                                            // 24 घण्टे window बन्द → हटाउने
     keep.push(phone); if (ps.paused_until && ps.paused_until > now()) continue;
     let ld = await getJ(env, "ld:" + phone, null); if (!ld || ld.base !== ps.last_in) ld = { base: ps.last_in, n: 0 };
-    if (ld.n < LEAD_MAX && age >= (ld.n + 1) * LEAD_EVERY_MIN * 60000) {
-      try { await sendIA(env, phone, IA.lead(ld.n, ps, cat, S)); ld.n++; await putJ(env, "ld:" + phone, ld, 3 * 86400); } catch {}
+    if (ld.n < LEAD_MAX && age >= (ld.n + 1) * LEAD_EVERY_MIN * 60000 && (!ld.t || now() - ld.t >= LEAD_EVERY_MIN * 60000)) {   // पछिल्लो सन्देश गएको LEAD_EVERY_MIN पछि मात्र अर्को (एकैचोटि धेरै नजाओस्)
+      try { await sendIA(env, phone, IA.lead(ld.n, ps, cat, S)); ld.n++; ld.t = now(); await putJ(env, "ld:" + phone, ld, 3 * 86400); } catch {}
     } else if (ld.base === ps.last_in) await putJ(env, "ld:" + phone, ld, 3 * 86400);
   }
   if (keep.length !== leads.length) await putJ(env, "leads", keep);
