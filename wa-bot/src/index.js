@@ -702,7 +702,7 @@ async function onMessage(env, m, profileName) {
       ps.qr_at = now();
     } catch (err) { await tgOwner(env, `⚠️ QR load नभयो: ${String(err).slice(0, 200)}`).catch(() => {}); }
   };
-  const save = async () => { await maybeQr().catch(() => {}); if (!ps.optout && !ps.open && !(ps.orders || []).length && !(ps.leadAt && now() - ps.leadAt < WINDOW_MS)) { ps.leadAt = now(); try { const l = await getJ(env, "leads", []); if (!l.includes(phone)) { l.push(phone); await putJ(env, "leads", l.slice(-400)); } } catch {} } if (after && !paused) { let a = after; after = null; if (a.menu && a.list && a.list.title === "मुख्य मेनु") { if (ps.menu_at && now() - ps.menu_at < 600000) a = null; else ps.menu_at = now(); }   // १० मिनेट रोक Main Menu मा मात्र — Ebook Catalog सधैं पठाइन्छ if (a) await send(a); } return putJ(env, "p:" + phone, ps); };
+  const save = async () => { await maybeQr().catch(() => {}); if (!ps.optout && !ps.open && !(ps.orders || []).length && !(ps.leadAt && now() - ps.leadAt < WINDOW_MS)) { ps.leadAt = now(); try { const l = await getJ(env, "leads", []); if (!l.includes(phone)) { l.push(phone); await putJ(env, "leads", l.slice(-400)); } } catch {} } if (after && !paused) { let a = after; after = null; if (a.menu && a.list && a.list.title === "मुख्य मेनु") { if (ps.menu_at && now() - ps.menu_at < 600000) a = null; else ps.menu_at = now(); } if (a) await send(a); } return putJ(env, "p:" + phone, ps); };
 
   if (type === "interactive") {        // ग्राहकले बटन/List थिच्यो
     const ir = m.interactive || {}, sel = ir.button_reply || ir.list_reply || {};
