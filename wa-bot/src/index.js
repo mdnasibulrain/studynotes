@@ -695,7 +695,7 @@ async function onMessage(env, m, profileName) {
     }
     if (od && od.status === "verifying" && !explicit) return;
     if (ps.qr_at && now() - ps.qr_at < 600000 && !explicit) return;
-    if (!unpaid) return;   // Order नखुलेसम्म (Menu बाट Ebook छानेर "🛒 Order गर्ने" नथिचेसम्म) QR पठाइँदैन
+    if (!unpaid) return;   // Order नखुलेसम्म (Catalog बाट Ebook छानेर "🛒 Order गर्ने" नथिचेसम्म) QR पठाइँदैन
     try {
       const payload = await getQr(env); if (!payload) return;
       await waImage(env, phone, "https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=20&data=" + encodeURIComponent(payload), unpaid ? `🧾 Order No: ${od.ref} • 💰 रु. ${fm(od.total)}\n${QR_CAP}${SIG}` : QR_CAP + SIG);
@@ -737,7 +737,7 @@ async function onMessage(env, m, profileName) {
         ps.hist.push({ r: "u", t: text.slice(0, 300) }); ps.hist = ps.hist.slice(-8); ps.focus = { ids: ph0.map(x => x.id), at: now() };
         await reply(productReply(ph0, S, ps.name, true));
         await send(ph0.length === 1 ? IA.productActions(ph0[0]) : IA.catalog(cat, S));
-        ps.menu_at = 0; after = IA.menu(S);
+        after = IA.catalog(cat, S);
         if (mirror) await tgOwner(env, `💬 ${who}: ${text}`);
         return save(); } }
     let it = intent(text); qrCtx = { it, text };
