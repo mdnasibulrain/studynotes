@@ -793,6 +793,7 @@ async function onMessage(env, m, profileName) {
     if (live) { live.status = "verifying"; live.shotAt = now(); await putJ(env, "o:" + live.ref, live); await reply(MSG.gotShot(S)); } else await reply(MSG.shotNoOrder());
     return save();
   }
+  if (type === "unsupported" || type === "request_welcome") return putJ(env, "p:" + phone, ps);   // Ad बाट आउँदा WhatsApp ले पठाउने खाली सन्देश — जवाफ/सूचना केही नगर्ने (पछिको Text सन्देशमा जवाफ जान्छ)
   await reply(MSG.nonText()); await tgOwner(env, `📎 ${who} ले ${type} पठायो (बोटले बुझ्दैन) — WhatsApp मा हेर्नुहोस्।`); return save();
 }
 
