@@ -664,7 +664,7 @@ async function onMessage(env, m, profileName) {
     if (fo.length === 1) {
       const p = cat.products.find(x => x.id === fo[0] && x.status === "published"); const same = od && od.items.some(i => i.id === fo[0]);
       if (p && same && od.status === "delivered") return;
-      if (p && !(same && ["awaiting_payment", "awaiting_shot", "rejected", "verifying"].includes(od.status))) { od = await chatOrder(env, ps, phone, p, who); unpaid = true; fresh = true; }
+      if (p && !(same && ["awaiting_payment", "awaiting_shot", "rejected", "verifying"].includes(od.status))) { if (!after || after.menu) after = IA.productActions(p); return; }   // Order आफैं खुल्दैन — ग्राहकले "🛒 Order गर्ने" थिचेपछि मात्र
     }
     const explicit = /(\bqr\b|क्यू|scan|स्क्यान|kasari (pay|tir)|कसरी (तिर|पे)|kaha tir|कहाँ तिर|payment (garna|gar|link|details))/i.test(qt);
     if (fresh) {
