@@ -695,6 +695,7 @@ async function onMessage(env, m, profileName) {
     }
     if (od && od.status === "verifying" && !explicit) return;
     if (ps.qr_at && now() - ps.qr_at < 600000 && !explicit) return;
+    if (!unpaid) return;   // Order नखुलेसम्म (Menu बाट Ebook छानेर "🛒 Order गर्ने" नथिचेसम्म) QR पठाइँदैन
     try {
       const payload = await getQr(env); if (!payload) return;
       await waImage(env, phone, "https://api.qrserver.com/v1/create-qr-code/?size=700x700&margin=20&data=" + encodeURIComponent(payload), unpaid ? `🧾 Order No: ${od.ref} • 💰 रु. ${fm(od.total)}\n${QR_CAP}${SIG}` : QR_CAP + SIG);
