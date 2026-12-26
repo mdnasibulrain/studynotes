@@ -51,6 +51,19 @@ const IA = {
   reviewAfterRate: (o, s) => IA.review(o, s),
   pay1: o => ({ text: `⏳ नमस्कार${nm(o)}!\n\nतपाईंको Order (${o.ref}) को Payment अझै बाँकी रहेको देखिन्छ।\n\n📘 तपाईंले छानेको Ebook तयार छ। 💰 रकम: *रु. ${amt(o)}*\n📌 Payment गरेपछि Screenshot यसै Chat मा पठाउनुहोला।\n\nतल थिचेर सहयोग लिन सक्नुहुन्छ 👇${SIG}`, buttons: [{ id: "pay_shot", title: "📸 Screenshot" }, { id: "pay_qr", title: "💳 QR फेरि चाहियो" }, { id: "pay_help", title: "🙋 सहयोग चाहियो" }] }),
   pay2: o => ({ text: `🔔 नमस्कार${nm(o)}!\n\nयो Order (${o.ref}) को Payment सम्बन्धी अन्तिम सम्झना हो।\n\n💰 रकम: *रु. ${amt(o)}*\n📌 Payment गरिसक्नुभएको भए Screenshot पठाउनुहोला। गर्न बाँकी भए QR फेरि पठाउन सक्छौं। कुनै समस्या भए हामी सहयोग गर्न तयार छौं।${SIG}`, buttons: [{ id: "pay_shot", title: "📸 Screenshot" }, { id: "pay_qr", title: "💳 QR फेरि चाहियो" }, { id: "pay_help", title: "🙋 सहयोग चाहियो" }] }),
+  payR: (o, k, s) => {
+    const head = `नमस्कार${nm(o)}!\n\nतपाईंको Order (${o.ref}) को Payment बाँकी देखिन्छ।`;
+    const amtL = `💰 रकम: *रु. ${amt(o)}*`;
+    const shot = "📌 Payment गरेपछि Screenshot यसै Chat मा पठाउनुहोला।";
+    const P = [
+      `⏳ ${head}\n\n🌅 एक पल कल्पना गर्नुहोस् — केही महिनापछि तपाईं नयाँ सीप सिकेर आफ्नो भविष्यतिर आत्मविश्वासका साथ अघि बढिरहनुभएको छ। त्यो यात्रा आजैबाट सुरु गर्न सकिन्छ। 🌱\n\n${amtL}\n${shot}`,
+      `💼 ${head}\n\n🛠️ आजको प्रतिस्पर्धामा डिग्रीले ढोका खोल्न सक्छ, तर सीपले त्यो ढोकाभित्र अघि बढ्न सघाउँछ। करियर बनाउन व्यावहारिक सीपको महत्त्व निकै ठूलो हुन्छ।\n\n${amtL}\n${shot}`,
+      `💡 ${head}\n\n🎯 सीप सिकेकाहरू अवसर आउँदा तयार भएर त्यसलाई समात्न सक्छन्। तपाईंले सुरु गरेको यो कदम पूरा गर्ने बेला भएको छ।\n\n${amtL}\n👉 तल थिचेर QR फेरि लिन वा Screenshot पठाउन सक्नुहुन्छ। Verify भएपछि सामान्यतया ${s.delivery} भित्र Ebook पठाइन्छ।`,
+      `🚀 ${head}\n\n💪 सफल करियर एकै रातमा बन्दैन — दैनिकको सानो अभ्यास र निरन्तर सिकाइबाट बन्छ। आजको निर्णयले भोलिको आत्मविश्वास बनाउँछ।\n\n${amtL}\n${shot}`,
+      `🙏 ${head}\n\n💼 जागिर पाउन, सीपबाट आम्दानी गर्न र आफ्नो करियर सफल बनाउन सही तयारी ठूलो कदम हुन सक्छ। यो Ebook त्यही यात्राका लागि बनाइएको हो। 🌟 यो Payment सम्बन्धी अन्तिम सम्झना हो।\n\n${amtL}\n${shot}\nकुनै समस्या भए हामी सहयोग गर्न तयार छौं।`,
+    ];
+    return { text: P[Math.min(k, P.length - 1)] + SIG, buttons: [{ id: "pay_shot", title: "📸 Screenshot" }, { id: "pay_qr", title: "💳 QR फेरि चाहियो" }, { id: "pay_help", title: "🙋 सहयोग चाहियो" }] };
+  },
 };
 const STATUS_NE = { awaiting_payment: "💳 Payment बाँकी", awaiting_shot: "📸 Screenshot कुर्दै", verifying: "🔍 Verify हुँदैछ", delivered: "✅ Delivered", rejected: "❌ फेरि Screenshot चाहिन्छ" };
 const TAGS = { c1: "📘 सामग्री राम्रो", c2: "🎯 बुझ्न सजिलो", c3: "💡 धेरै उपयोगी", c4: "⚡ Delivery छिटो", c5: "💰 मूल्य उचित", b1: "🐢 Delivery ढिलो", b2: "🔗 Link समस्या", b3: "📄 सामग्री पुगेन", b4: "💳 Payment झन्झट", b5: "🤝 Support राम्रो छैन", w: "✍️ आफैं लेख्छु" };
@@ -108,32 +121,15 @@ Object.assign(IA, {
     const nmx = ps.name ? " " + ps.name + " जी" : "";
     const what = p ? `📘 *${pshort(p)}* (${offerLine(p)})` : "📚 हाम्रा Ebook";
     const T = [
-      `नमस्कार${nmx}! 🙏\n\n📚 तपाईंले StudyNotes मा रुचि देखाउनुभएको थियो — धन्यवाद।\n\n🌱 आजको सानो सुरुवातले भोलिको ठूलो बाटो खोल्छ। ${what} मा सबै कुरा एकै ठाउँमा, सजिलो नेपालीमा र क्रमैसँग पाइन्छ।\n\n⚡ Order सजिलो छ: बटन थिच्नुहोस् → QR Scan गर्नुहोस् → Screenshot पठाउनुहोस्। Verify भएपछि सामान्यतया ${s.delivery} भित्र Ebook पठाइन्छ।`,
-      `🚀 हरेक राम्रो यात्रा एउटा निर्णयबाट सुरु हुन्छ।\n\n⏱️ दिनमा १५–२० मिनेट पनि राम्रो सुरुवात हो — Ebook मोबाइलमै हुन्छ, यात्रामा वा खाली समयमा पनि पढ्न मिल्छ।\n\n💪 नतिजा तपाईंको निरन्तरतामा भर पर्छ, तर सुरुवात आजै गर्न सकिन्छ।\n${what}`,
-      `💡 इन्टरनेटमा जानकारी धेरै छ, तर छरिएको हुन्छ। Ebook मा सबै कुरा एकै ठाउँमा, एकपछि अर्को गर्दै बुझ्ने गरी मिलाइएको छ — खोज्दै बस्ने समय बच्छ। 🔎\n\n🎁 Series Ebook मा Free Bonus (Workbook, Forms Pack, CV/Interview Kit) पनि आउँछ।\n🏷️ ३ वा बढी Ebook लिँदा Combo छुट पाइन्छ।\n\n${what}`,
-      `🌅 एक पल कल्पना गर्नुहोस् — एक महिनापछि तपाईं नयाँ सीप सिक्दै हुनुहुन्छ भने कस्तो लाग्ला?\n\nत्यो दिन आजको सानो सुरुवातबाटै आउँछ। 🌱\n${what}`,
-      `🛠️ डिग्रीले ढोका खोल्न सक्छ, तर सीपले त्यो ढोकाभित्र अघि बढ्न सघाउँछ।\n\nआजको प्रतिस्पर्धामा व्यावहारिक सीप नै फरक पार्ने कुरा हो। 💪\n${what}`,
-      `💼 राम्रो करियर एकै रातमा बन्दैन — दैनिकको सानो अभ्यासले बन्छ।\n\n⏱️ आजको १५ मिनेट, भोलिको आत्मविश्वास हो।\n${what}`,
-      `⏳ "पछि सुरु गर्छु" भन्दाभन्दै धेरै समय बित्छ।\n\n📖 आजै पहिलो पाना खोल्नुभयो भने बाटो आफैं सजिलो हुँदै जान्छ। 🚀\n${what}`,
-      `💰 एउटा सानो लगानी, जसको ज्ञान र सीप जीवनभर साथमा रहन्छ।\n\n🌟 आफ्नै भविष्यमा गरिएको लगानी कहिल्यै खेर जाँदैन।\n${what}`,
-      `🌟 सीप सिकेपछि इन्टरभ्यू, काम वा आफ्नै व्यवसाय — जहाँ गए पनि आत्मविश्वास बढ्छ।\n\n🎯 तयारी तपाईंकै हातमा छ।\n${what}`,
-      `🚀 अरूहरू सिकिरहेका बेला तपाईं पनि तयार हुनुहोस्।\n\n📈 एक कदम अगाडि रहनेले अवसर पहिले देख्न सक्छ।\n${what}`,
-      `📱 Ebook मोबाइलमै हुन्छ — यात्रामा, खाली समयमा वा घरमै पढ्न मिल्छ।\n\n⏱️ सिक्न ठूलो समय होइन, निरन्तरता चाहिन्छ।\n${what}`,
-      `🧭 कहाँबाट सुरु गर्ने भन्ने अन्योल छ?\n\n📘 Ebook ले एकपछि अर्को गर्दै बाटो देखाउँछ — यताउता खोज्दै बस्नु पर्दैन।\n${what}`,
-      `🏡 आफ्नो र परिवारको राम्रो भविष्यका लागि आजै गरेको तयारी भोलि गर्वको कुरा बन्न सक्छ।\n\n🌱 सुरुवात सानै भए पनि निरन्तरता ठूलो हुन्छ।\n${what}`,
-      `🎁 Series Ebook मा Free Bonus (Workbook, Forms Pack, CV/Interview Kit) पनि आउँछ — अभ्यास गर्न सजिलो हुन्छ।\n\n📚 सिकेको कुरा अभ्यासमा उतार्दा बढी याद रहन्छ।\n${what}`,
-      `⚡ Order सजिलो छ: बटन थिच्नुहोस् → QR Scan गर्नुहोस् → Screenshot पठाउनुहोस्।\n\n🔍 Verify भएपछि सामान्यतया ${s.delivery} भित्र Ebook पठाइन्छ।\n${what}`,
-      `🎯 तपाईंको लक्ष्य के हो — जागिर, सीप, परीक्षा कि व्यवसाय?\n\n✍️ यसै Chat मा लेखी पठाउनुहोस्, हामी सुहाउँदो Ebook सिफारिस गर्नेछौं। 🙏`,
-      `🌱 सिक्ने बानी बसालेपछि हरेक नयाँ अवसर सजिलो लाग्न थाल्छ।\n\n💡 त्यो बानी आजैबाट सुरु गर्न सकिन्छ।\n${what}`,
-      `📈 नतिजा तपाईंको मेहनतमा भर पर्छ, तर सही मार्गदर्शन भए प्रयास खेर जाँदैन।\n\n🧠 क्रमबद्ध सिकाइले समय र ऊर्जा दुवै बचाउँछ।\n${what}`,
-      `🏷️ ३ वा बढी Ebook लिँदा Combo छुट पाइन्छ (Website को Cart मा आफैं देखिन्छ)।\n\n📚 धेरै सिक्ने योजना छ भने यो उपयोगी हुन सक्छ।\n${what}`,
-      `💭 केही वर्षपछि फर्केर हेर्दा "त्यतिबेला सुरु गरेको भए" भन्नुभन्दा "त्यतिबेला सुरु गरें" भन्न पाउनु राम्रो हो।\n\n🚀 सुरुवातका लागि आज नै राम्रो दिन हो।\n${what}`,
-      `💻 आजको समयमा कम्प्युटर, डिजिटल र व्यावहारिक सीपको माग बढ्दै छ।\n\n🎓 तयारी गर्नेले अवसर आउँदा तयार रहन सक्छन्।\n${what}`,
-      `🙋 कुनै शंका वा प्रश्न छ भने यसै Chat मा सोध्नुहोस्।\n\n🤝 Ebook, Payment वा Delivery बारे हामी सहयोग गर्न तयार छौं।\n${what}`,
-      `🙏 यो अन्तिम सम्झना हो — कुनै दबाब छैन।\n\n🎯 आफ्नो लक्ष्य (जागिर, सीप, परीक्षा, व्यवसाय) यसै Chat मा लेखी पठाउनुभयो भने सुहाउँदो Ebook सिफारिस गर्नेछौं।\n🌟 तयार हुँदा बटन थिच्नुहोस् — हामी यहीँ सहयोग गर्न तयार छौं।\n${what}`,
+      `🌅 नमस्कार${nmx}! एक पल कल्पना गर्नुहोस् — केही महिनापछि तपाईं नयाँ सीप सिकेर आत्मविश्वासका साथ आफ्नो भविष्यतिर अघि बढिरहनुभएको छ। 🌱\n\nत्यो भविष्य आजको सानो निर्णयबाट सुरु हुन्छ।\n${what}\n\n⚡ Order सजिलो छ: बटन थिच्नुहोस् → QR Scan गर्नुहोस् → Screenshot पठाउनुहोस्।`,
+      `🛠️ आजको प्रतिस्पर्धामा डिग्रीले ढोका खोल्न सक्छ, तर सीपले त्यो ढोकाभित्र अघि बढ्न सघाउँछ। 💼\n\nकरियर बनाउन र अवसर पाउन व्यावहारिक सीपको महत्त्व निकै ठूलो हुन्छ।\n${what}\n\n📖 सजिलो नेपालीमा, क्रमबद्ध रूपमा सिक्न यो Ebook उपयोगी हुन सक्छ।`,
+      `💡 सीप सिकेकाहरू अवसर आउँदा तयार भएर त्यसलाई समात्न सक्छन्। 🎯\n\nसीप सिक्ने पहिलो कदम भनेको आजै सुरु गर्नु हो।\n${what}\n\n👉 तल "🛒 Order गर्ने" थिच्नुहोस्, QR Scan गरेर Payment गर्नुहोस् र Screenshot पठाउनुहोस्। Verify भएपछि सामान्यतया ${s.delivery} भित्र Ebook पठाइन्छ।`,
+      `🚀 सफल करियर एकै रातमा बन्दैन — दैनिकको सानो अभ्यास र निरन्तर सिकाइबाट बन्छ।\n\n⏱️ आजको १५ मिनेटले भोलिको आत्मविश्वास बनाउँछ। 💪\nतपाईंको भविष्यको सफलताको सुरुवात आजैबाट गर्न सकिन्छ।\n${what}`,
+      `🌟 जागिरको तयारी होस्, आफ्नै सीपबाट आम्दानीको बाटो खोज्ने सोच होस् वा करियरमा अघि बढ्ने चाहना — सबैको सुरुवात सही सीप र सही मार्गदर्शनबाट हुन्छ। 📘\n\nयो Ebook त्यही तयारीमा सघाउन बनाइएको हो।\n${what}\n\n🙋 केही शंका भए यसै Chat मा सोध्नुहोस्।`,
+      `🙏 यो अन्तिम सम्झना हो — कुनै दबाब छैन।\n\n💼 जागिर पाउन, सीपबाट आम्दानी गर्न र आफ्नो करियर सफल बनाउन आजै सही तयारी सुरु गर्नु ठूलो कदम हुन सक्छ। यो Ebook त्यही यात्राका लागि बनाइएको हो। 🌟\n${what}\n\n👇 तयार हुँदा "🛒 Order गर्ने" थिच्नुहोस् — हामी यहीँ सहयोग गर्न तयार छौं।`,
     ];
     const first = p ? { id: "buy_" + p.id, title: "🛒 Order गर्ने" } : { id: "m_support", title: "🙋 सहयोग" };
-    return { text: T[[0, 3, 4, 5, 7, 8, 14, 19, 22][n % 9]] + SIG, image: n === 0 && p && p.cover ? absUrl(p.cover) : "", buttons: [first, { id: "m_catalog", title: "📚 Catalog" }, { id: "lead_stop", title: "🛑 नपठाउनु" }] };
+    return { text: T[n % T.length] + SIG, image: n === 0 && p && p.cover ? absUrl(p.cover) : "", buttons: [first, { id: "m_catalog", title: "📚 Catalog" }, { id: "lead_stop", title: "🛑 नपठाउनु" }] };
   },
   upsell: (o, others, s) => ({ text: `🎁 *तपाईंको तयारी अझ बलियो बनाउन*\n\nनमस्कार${nm(o)}! 🙏 तपाईंले राम्रो सुरुवात गर्नुभएको छ। अध्ययनलाई पूर्ण बनाउन तलका Ebook हेर्न सक्नुहुन्छ।\n\n🏷️ ३ वा बढी Ebook लिँदा Combo छुट पाइन्छ (Website को Cart मा आफैं देखिन्छ)।\n🎁 Series Ebook मा Free Bonus पनि आउँछ।\n\n👇 थिचेर विवरण र Order हेर्नुहोस्${SIG}`, list: { button: "📘 Ebook हेर्नुहोस्", title: "तपाईंका लागि", rows: others.slice(0, 8).map(p => ({ id: "bk_" + p.id, title: "📘 " + p.id, description: `${pshort(p)} • ${offerLine(p)}` })) } }),
 });
@@ -152,10 +148,12 @@ const QR_CAP = "💳 Payment QR\neSewa • Khalti • Mobile Banking • Fonepay
 // Delivery पछि (मिनेट): २० मिनेटमा Link जाँच → १० घण्टामा ⭐ Rating List → १२ घण्टामा Review/Feedback (Rating नदिएकालाई) → १८ घण्टामा अर्को Ebook सुझाव
 const FOLLOWUP_AFTER_MIN = { a_link: 20, b_rate: 10 * 60, c_rv: 12 * 60, d_up: 18 * 60 };
 const FU_CHAIN = ["a_link", "b_rate", "c_rv", "d_up"];
+const PAY_AT = [30, 120, 300, 600, 1380];                 // Payment बाँकी: Order पछि ३० मिनेट, २, ५, १० र २३ घण्टामा सम्झना
 const REMIND_PAY_AFTER_MIN = 120;                         // Payment बाँकी: पहिलो सम्झना (२ घण्टा)
 const REMIND2_AFTER_MIN = 12 * 60;                        // Payment बाँकी: अन्तिम सम्झना (१२ घण्टा)
-const LEAD_EVERY_MIN = 150;                               // Order नगर्ने ग्राहकलाई प्रत्येक २ घण्टा ३० मिनेटमा (24 घण्टे window भित्र, Order नगरेसम्म)
-const LEAD_MAX = 9;
+const LEAD_AT_H = [4, 8, 12, 16, 20, 23];            // Order नगर्ने ग्राहकलाई ४, ८, १२, १६, २० र २३ घण्टामा (24 घण्टे window भित्र जम्मा ६ ओटा, Order नगरेसम्म)
+const LEAD_GAP_MIN = 120;                                 // दुई सन्देशबीच कम्तीमा २ घण्टा (एकैचोटि धेरै नजाओस्)
+const LEAD_MAX = LEAD_AT_H.length;
 const MAX_BOT_REPLIES_PER_DAY = 25;                       // प्रति ग्राहक (loop/abuse रोक्न)
 
 /* ================= सानो सहायक कार्यहरू ================= */
@@ -878,9 +876,9 @@ async function leadsCron(env) {
     const age = now() - (ps.last_in || 0); if (age >= WINDOW_MS) continue;                                            // 24 घण्टे window बन्द → हटाउने
     keep.push(phone); if (ps.paused_until && ps.paused_until > now()) continue;
     let ld = await getJ(env, "ld:" + phone, null); if (!ld || ld.base !== ps.last_in) ld = { base: ps.last_in, n: 0 };
-    if (ld.n < LEAD_MAX && age >= (ld.n + 1) * LEAD_EVERY_MIN * 60000 && (!ld.t || now() - ld.t >= LEAD_EVERY_MIN * 60000)) {   // पछिल्लो सन्देश गएको LEAD_EVERY_MIN पछि मात्र अर्को (एकैचोटि धेरै नजाओस्)
+    if (ld.n < LEAD_MAX && age >= LEAD_AT_H[ld.n] * 3600000 && (!ld.t || now() - ld.t >= LEAD_GAP_MIN * 60000)) {   // पछिल्लो सन्देश गएको LEAD_EVERY_MIN पछि मात्र अर्को (एकैचोटि धेरै नजाओस्)
       try { await sendIA(env, phone, IA.lead(ld.n, ps, cat, S)); ld.n++; ld.t = now(); await putJ(env, "ld:" + phone, ld, 3 * 86400); } catch {}
-    } else if (ld.base === ps.last_in) await putJ(env, "ld:" + phone, ld, 3 * 86400);
+    }
   }
   if (keep.length !== leads.length) await putJ(env, "leads", keep);
 }
@@ -912,8 +910,8 @@ async function cron(env) {
         o.fu.push(k); changed = true;
       }
       if (mins > 3 * 24 * 60 || FU_CHAIN.every(k => o.fu.includes(k))) { if (changed) await putJ(env, "o:" + ref, o); continue; }   // काम सकियो → खुला सूचीबाट हटाउने
-    } else if (["awaiting_payment", "awaiting_shot"].includes(o.status) && (o.remind || 0) < 2 && ps.open === o.ref && (now() - o.created) / 60000 >= [REMIND_PAY_AFTER_MIN, REMIND2_AFTER_MIN][o.remind || 0] && winOpen && !paused) {
-      try { await sendIA(env, o.phone, (o.remind || 0) === 0 ? IA.pay1(o) : IA.pay2(o)); } catch {} o.remind = (o.remind || 0) + 1; changed = true;
+    } else if (["awaiting_payment", "awaiting_shot"].includes(o.status) && (o.remind || 0) < PAY_AT.length && ps.open === o.ref && (now() - o.created) / 60000 >= PAY_AT[o.remind || 0] && (!o.remAt || now() - o.remAt >= 3600000) && winOpen && !paused) {
+      try { await sendIA(env, o.phone, IA.payR(o, o.remind || 0, S)); } catch {} o.remind = (o.remind || 0) + 1; o.remAt = now(); changed = true;
     } else if (o.status === "verifying" && !o.ownerPing && (now() - o.shotAt) / 60000 >= 20) {
       await tgOwner(env, `⏰ ${o.name || o.phone} को Screenshot ${Math.round((now() - o.shotAt) / 60000)} मिनेटदेखि verify हुन बाँकी छ (${o.ref})`, { reply_markup: { inline_keyboard: [[{ text: "✅ Approve", callback_data: "ok:" + o.ref }, { text: "❌ Reject", callback_data: "no:" + o.ref }]] } }); o.ownerPing = 1; changed = true;
     }
