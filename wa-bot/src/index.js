@@ -75,6 +75,29 @@ Object.assign(IA, {
 const pshort = p => String(p.short || p.title || "");
 const offerLine = p => (p.offerActive && p.offerPrice && p.regularPrice > p.offerPrice) ? `Offer रु. ${p.offerPrice} (Regular रु. ${p.regularPrice})` : `रु. ${priceOf(p)}`;
 const prevPages = p => ((p.preview || {}).pages || []).filter(imgOk).slice(0, 3);
+const prevAll = p => ((p.preview || {}).pages || []).filter(imgOk).slice(0, 10);   // "नमुना हेर्ने" मा Website को Preview का सबै (अधिकतम १०) पाना
+const tsOf = v => { let t = String(v || "").trim(); if (!t) return null; if (/^\d{4}-\d{2}-\d{2}$/.test(t)) t += "T00:00"; if (!/(Z|[+-]\d{2}:?\d{2})$/.test(t)) t += "+05:45"; const m = Date.parse(t); return isNaN(m) ? null : m; };
+// Preview को अन्तिम (Locked) सन्देश + Urgency — सबै Website बाट; Website मा नभएको कुरा देखाइँदैन
+function previewClose(p, cat) {
+  const lb = ((cat.site || {}).labels) || {}, pv = p.preview || {}, lk = pv.locked || {}, sl = ((pv.slides || {}).locked) || {};
+  const fill = (t, o) => String(t).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] !== undefined ? o[k] : "")).replace(/\s{2,}/g, " ").trim();
+  const lab = (k, d) => (lb[k] !== undefined && String(lb[k]).trim() ? lb[k] : d);
+  const title = lk.title || lab("pvLocked", "पूरा Ebook अनलक गर्नुहोस्");
+  const pgs = Number(p.pages) > 0 ? Number(p.pages) : 0, chs = Number(p.chapters) > 0 ? Number(p.chapters) : 0;
+  const note = lk.note || (pgs || chs ? [pgs ? `${pgs} पृष्ठ` : "", chs ? `${chs} अध्याय` : ""].filter(Boolean).join(" · ") : "");
+  const hook = sl.hook || lab("pvLockedHook", "बाँकी सबै Chapter र Bonus अनलक गर्न अहिले नै Ebook लिनुहोस्।");
+  const t0 = Date.now(), reg = Number(p.regularPrice) || 0, off = Number(p.offerPrice) || 0;
+  const st = tsOf(p.offerStart), en = tsOf(p.offerEndsAt);
+  const offerOn = p.offerActive !== false && off > 0 && off < reg && (st === null || st <= t0) && (en === null || t0 < en);
+  const L = [`🔒 *${title}*`]; if (note) L.push(note); L.push("", hook, "");
+  const tag = String(p.urgencyLabel || (offerOn ? p.offerLabel : "") || "").trim(); if (tag) L.push(`🚨 ${tag}`);
+  if (Number(p.rating) > 0 && Number(p.reviewCount) > 0) L.push(`⭐ ${p.rating} • ${fm(p.reviewCount)} Reviews`);
+  if (Number(p.soldCopies) > 0) L.push(`🔥 ${fill(lab("ppSold", "{n} Sold"), { n: fm(p.soldCopies) })}`);
+  if (offerOn) L.push(`💰 Offer रु. ${fm(off)} (Regular रु. ${fm(reg)}) — ${Math.round((reg - off) / reg * 100)}% OFF`);
+  if (offerOn && en !== null && p.countdownVisible !== false) { const ms = en - t0, d = Math.floor(ms / 86400000), h = Math.floor(ms % 86400000 / 3600000), m = Math.floor(ms % 3600000 / 60000); const time = d > 0 ? `${d} दिन ${h} घण्टा` : h > 0 ? `${h} घण्टा ${m} मिनेट` : `${Math.max(m, 1)} मिनेट`; L.push(`⏳ ${fill(p.countdownText || lab("ppOfferEnds", "{time} मा Offer सकिन्छ"), { time })}`); }
+  if (Number(p.copiesLeft) > 0) L.push(`📦 ${fill(lab("ppLeft", "केवल {n} बाँकी!"), { n: fm(p.copiesLeft) })}`);
+  return L.join("\n").replace(/\n{3,}/g, "\n\n").trim() + SIG;
+}
 Object.assign(IA, {
   catalog: (cat, s) => { const ps = cat.products.filter(p => p.status === "published" && p.availability !== "soldout").slice(0, 10); return { menu: 1, text: `📚 *StudyNotes Ebook Catalog*\n\nचाहनुभएको Ebook थिच्नुहोस् — Cover, नमुना पाना, मूल्य र Order एकै ठाउँमा देखिन्छ। 👇${SIG}`, list: { button: "📘 Ebook हेर्नुहोस्", title: "Ebooks", rows: ps.map(p => ({ id: "bk_" + p.id, title: "📘 " + p.id, description: `${pshort(p)} • ${offerLine(p)}` })) } }; },
   productActions: p => ({ text: `📘 *${pshort(p)}* (${p.id})\n💰 ${offerLine(p)}${p.pages ? ` • 📄 ${p.pages} पेज` : ""}\n\n⚡ Payment verify भएपछि यसै Chat मा Ebook पठाइन्छ।\nअगाडि बढ्न तल थिच्नुहोस् 👇`, image: p.cover ? absUrl(p.cover) : "", buttons: [{ id: "buy_" + p.id, title: "🛒 Order गर्ने" }, prevPages(p).length ? { id: "pv_" + p.id, title: "👀 नमुना हेर्ने" } : { id: "m_support", title: "🙋 सहयोग" }, { id: "m_catalog", title: "📚 अरू Ebook" }] }),
@@ -607,7 +630,7 @@ async function onChoice(env, ps, phone, id, who, S, reply, send, cat) {
     return true;
   }
   if (id === "lead_stop") { ps.optout = 1; await reply(MSG.optOut()); return true; }
-  if (/^pv_/.test(id)) { const p = cat.products.find(x => x.id === id.slice(3)); if (!p) return false; const pg = prevPages(p); for (let k = 0; k < pg.length; k++) { if (ps.n >= MAX_BOT_REPLIES_PER_DAY) break; ps.n++; await waImage(env, phone, absUrl(pg[k]), `👀 नमुना ${k + 1}/${pg.length} — ${pshort(p)}${k === pg.length - 1 ? SIG : ""}`).catch(() => {}); } ps.focus = { ids: [p.id], at: now() }; await send(IA.productActions(p)); return true; }
+  if (/^pv_/.test(id)) { const p = cat.products.find(x => x.id === id.slice(3)); if (!p) return false; const pg = prevAll(p); if (pg.length && ps.n < MAX_BOT_REPLIES_PER_DAY) { ps.n++; for (let k = 0; k < pg.length; k++) { await waImage(env, phone, absUrl(pg[k]), `👀 नमुना ${k + 1}/${pg.length} — ${pshort(p)}`).catch(() => {}); } await waText0(env, phone, previewClose(p, cat)).catch(() => {}); } ps.focus = { ids: [p.id], at: now() }; await send(IA.productActions(p)); return true; }
   if (id === "m_catalog") { await send(IA.catalog(cat, S)); return true; }
   if (id === "m_price") { await reply(answerIntent("price", cat, S, ps.name)); await send(IA.catalog(cat, S)); return true; }
   if (id === "m_pay") { await reply(answerIntent("pay", cat, S, ps.name)); await send(IA.faqNext()); return true; }
