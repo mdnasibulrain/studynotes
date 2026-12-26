@@ -96,6 +96,7 @@ function previewClose(p, cat) {
   if (offerOn) L.push(`💰 Offer रु. ${fm(off)} (Regular रु. ${fm(reg)}) — ${Math.round((reg - off) / reg * 100)}% OFF`);
   if (offerOn && en !== null && p.countdownVisible !== false) { const ms = en - t0, d = Math.floor(ms / 86400000), h = Math.floor(ms % 86400000 / 3600000), m = Math.floor(ms % 3600000 / 60000); const time = d > 0 ? `${d} दिन ${h} घण्टा` : h > 0 ? `${h} घण्टा ${m} मिनेट` : `${Math.max(m, 1)} मिनेट`; L.push(`⏳ ${fill(p.countdownText || lab("ppOfferEnds", "{time} मा Offer सकिन्छ"), { time })}`); }
   if (Number(p.copiesLeft) > 0) L.push(`📦 ${fill(lab("ppLeft", "केवल {n} बाँकी!"), { n: fm(p.copiesLeft) })}`);
+  L.push("", "🌅 कल्पना गर्नुहोस् — आजको सानो सुरुवातले तपाईंको भविष्य नयाँ बाटोतिर लैजान सक्छ।", "🛠️ डिग्रीभन्दा पनि सीपले अवसरको ढोका खोल्छ — आजै सीप सिक्न सुरु गर्नुहोस्।");   // भविष्यको कल्पना + सीपको महत्त्व
   return L.join("\n").replace(/\n{3,}/g, "\n\n").trim() + SIG;
 }
 Object.assign(IA, {
