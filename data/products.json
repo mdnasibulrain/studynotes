@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-26T01:40:18.735Z",
+  "updatedAt": "2026-12-27T00:37:37.691Z",
   "products": [
     {
       "id": "SN001CS",
@@ -733,10 +733,10 @@
       "kind": "bundle",
       "title": "CAREER SUCCESSFUL PACKAGE 📦",
       "short": "Job Starter to Career Succeed Combo",
-      "subtitle": "Job Starter to Career Succeed Combo — ४ Ebooks र २० Exclusive Bonuses एउटै Complete Learning Package मा।",
-      "summary": "Computer, Workplace, Office Administration र Store Management का व्यावहारिक सीपहरू शून्यदेखि सिक्नुहोस्। ४ Ebooks र २० Bonuses सहित आफ्नो Career तयारीलाई नयाँ दिशा दिनुहोस्।",
-      "description": "चार Ebooks, एउटै Career Learning Path 🚀\n\nकाम सुरु गर्न सीप चाहिन्छ। Career मा अगाडि बढ्न व्यावहारिक ज्ञान र तयारी चाहिन्छ।\n\nअब एउटै Package मा सिक्नुहोस्:\n\n📘 Computer Skills — Computer Operator & Office Assistant\n\n📗 Workplace Skills — १० आधारभूत Job Positions\n\n📙 Office Administration — Office Assistant देखि Office Coordinator सम्म\n\n📕 Store & Inventory — Store Helper देखि Storekeeper सम्म\n\n🎁 २० Exclusive Bonuses सहित Practice, Workbooks, Templates, Forms, CV, Interview र Action Plans।\n\n✅ Zero Level देखि Job-Ready Skills सम्म सिक्ने व्यवस्थित Learning Path।\n\nआजै आफ्नो सीप विकास गर्ने यात्रा सुरु गर्नुहोस्।\n\nYour Complete Learning & Success Package.",
-      "hook": "४ Ebooks + २० Bonuses — Computer देखि Office, Workplace र Store Management सम्मका व्यावहारिक सीपहरू एउटै Package मा!\n\nसीप सिक्नुहोस्। अभ्यास गर्नुहोस्। आफ्नो Career अगाडि बढाउनुहोस्।",
+      "subtitle": "Job Starter to Career Succeed Combo — ५ Ebooks र २५ Exclusive Bonuses एउटै Complete Learning Package मा।",
+      "summary": "Computer, Workplace, Office Administration, Store Management र Retail Shop/Supermarket का व्यावहारिक सीपहरू शून्यदेखि सिक्नुहोस्। ५ Ebooks र २५ Bonuses सहित आफ्नो Career तयारीलाई नयाँ दिशा दिनुहोस्।",
+      "description": "📚 पाँच Ebooks, एउटै Career Learning Path 🚀\n​काम सुरु गर्न सीप चाहिन्छ। Career मा अगाडि बढ्न व्यावहारिक ज्ञान र तयारी चाहिन्छ।\n​अब एउटै Package मा सिक्नुहोस्:\n​📘 Computer Skills — Computer Operator & Office Assistant\n​📗 Workplace Skills — १० आधारभूत Job Positions\n​📙 Office Administration — Office Assistant देखि Office Coordinator सम्म\n​📕 Store & Inventory — Store Helper देखि Storekeeper सम्म\n​📔 Retail & Supermarket — पसल, सुपरमार्केट र शोरुमका १० पद (Cashier र POS Billing सम्म)\n​🎁 २५ Exclusive Bonuses सहित Practice, Workbooks, Templates, Forms, CV, Interview र Action Plans।\n​✅ Zero Level देखि Job-Ready Skills सम्म सिक्ने व्यवस्थित Learning Path।\n​आजै आफ्नो सीप विकास गर्ने यात्रा सुरु गर्नुहोस्।\n​Your Complete Learning & Success Package.",
+      "hook": "५ Ebooks + २५ Bonuses — Computer देखि Office, Workplace, Store Management र Retail/Supermarket सम्मका व्यावहारिक सीपहरू एउटै Package मा!\n​सीप सिक्नुहोस्। अभ्यास गर्नुहोस्। आफ्नो Career अगाडि बढाउनुहोस्।",
       "category": "Bundles",
       "language": "नेपाली",
       "tags": [
@@ -750,14 +750,18 @@
         "Office Assistant",
         "Store Management",
         "Inventory Management",
+        "Retail Shop",
+        "Supermarket",
+        "Cashier",
+        "POS Billing",
         "Career Development",
         "Job Preparation",
         "Practical Skills",
-        "4 Ebooks",
-        "20 Exclusive Bonuses",
+        "5 Ebooks",
+        "25 Exclusive Bonuses",
         "StudyNotes"
       ],
-      "cover": "assets/covers/SNB001-jb26m.jpg",
+      "cover": "assets/covers/SNB001-r1jiq.jpg",
       "coverAlt": "Career Successful Package Cover Image",
       "badge": "POPULAR",
       "status": "published",
@@ -766,25 +770,26 @@
       "isNew": true,
       "order": 5,
       "pages": null,
-      "regularPrice": 5052,
-      "offerPrice": 1999,
+      "regularPrice": 6601,
+      "offerPrice": 2500,
       "offerActive": true,
       "offerEndsAt": "2027-01-15T00:00+05:45",
       "offerLabel": "COMBO OFFER",
       "urgencyLabel": "Limited Copies",
       "countdownVisible": true,
       "rating": 4.9,
-      "reviewCount": 2938,
-      "soldCopies": 2981,
-      "copiesLeft": 19,
+      "reviewCount": 4928,
+      "soldCopies": 4941,
+      "copiesLeft": 59,
       "includes": [
         "SN001CS",
         "SN001JR",
         "SN002JR",
-        "SN003JR"
+        "SN003JR",
+        "SN004JR"
       ],
       "createdAt": "2026-11-15T23:33:56.000Z",
-      "updatedAt": "2026-12-22T12:48:56.728Z",
+      "updatedAt": "2026-12-26T23:30:33.254Z",
       "isFeatured": true
     },
     {
@@ -2019,7 +2024,7 @@
       "status": "config",
       "availability": "available",
       "regularPrice": 0,
-      "updatedAt": "2026-12-26T01:40:18.735Z",
+      "updatedAt": "2026-12-27T00:37:37.691Z",
       "site": {
         "v": 1,
         "preloader": {
@@ -2984,7 +2989,7 @@
           "enabled": true,
           "comboEnabled": true,
           "comboMin": 3,
-          "comboPercent": 10
+          "comboPercent": 15
         },
         "bonus": {
           "strip": {
