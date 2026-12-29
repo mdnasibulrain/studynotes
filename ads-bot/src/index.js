@@ -784,6 +784,7 @@ async function onCallback(env, cb) {
   await tg(env, "answerCallbackQuery", { callback_query_id: cb.id });
   if (act === "na") return productPicker(env);
   if (act === "zx") return say(env, "👍 रद्द गरियो।");
+  if (act === "ke") return say(env, "👍 ठीक छ — Ad जस्तो छ त्यस्तै चलिरहन्छ।");
   if (act === "zc") return cleanRun(env);
   if (["xt", "xr", "xd", "xk", "xu", "xs", "xc", "xg"].includes(act)) return onSel(env, cb, act, id, x);
   if (act === "cf") {
@@ -910,11 +911,30 @@ async function onCallback(env, cb) {
       await putJ(env, "c:" + id, rec);
       return say(env, sh >= 1 ? `🇳🇵 अब नेपाल मात्र: $${np.daily}` : `✅ बाँडफाँड: 🇳🇵 $${np.daily} • 🌍 $${di.daily}`, controls(rec));
     }
+    if (act === "wp" || act === "wr") {
+      if (!(rec.adIds || []).includes(x)) return say(env, "❓ यो Ad भेटिएन।");
+      const ps = rec.pausedAds = rec.pausedAds || [];
+      if (act === "wp") {
+        await meta(env, "POST", x, { status: "PAUSED" });
+        if (!ps.includes(x)) ps.push(x);
+        await putJ(env, "c:" + id, rec);
+        return say(env, `⏸ यो Ad रोकियो (OFF): ${rec.title}`, kb([[{ text: "▶️ फेरि चालु गर्ने (ON)", callback_data: `wr:${rec.id}:${x}` }]]));
+      }
+      await meta(env, "POST", x, { status: "ACTIVE" });
+      rec.pausedAds = ps.filter((a) => a !== x);
+      await putJ(env, "c:" + id, rec);
+      return say(env, `▶️ यो Ad फेरि चालु भयो (ON): ${rec.title}`, kb([[{ text: "⏸ फेरि रोक्ने (OFF)", callback_data: `wp:${rec.id}:${x}` }]]));
+    }
     if (act === "rp") {
       const l = await insights(env, rec.id, "maximum").catch(() => null);
       return say(env, await reportText(env, rec) + (advice(env, rec, l) ? "\n\n" + advice(env, rec, l) : ""), controls(rec));
     }
   } catch (e) {
+    if (e && e.needOff) {
+      const r0 = e.rec || rec;
+      return say(env, `⚠️ ${r0.title}: बजेट $${e.nd} मा दुई Audience (🇳🇵 + 🌍) चलाउन सकिँदैन — Meta को न्यूनतम $${env.MIN_SET_BUDGET || 1} प्रत्येक चाहिन्छ। केही परिवर्तन गरिएको छैन।
+सुझाव: 🌍 विदेश Audience बन्द (OFF) गर्ने वा बजेट बढाउने।`, kb([[{ text: "🌍 विदेश बन्द गर्ने (OFF) — 🇳🇵 मात्र", callback_data: `sl:${r0.id}:1` }], [{ text: "💵 बजेट छान्ने", callback_data: `bu:${r0.id}` }]]));
+    }
     return say(env, `❗ Meta त्रुटि: ${String(e.message || e).slice(0, 500)}`);
   }
 }
@@ -959,7 +979,7 @@ async function listCampaigns(env) {
 स्थिति: ${r.status} • दैनिक ${r.daily}`, controls(r));
 }
 __name(listCampaigns, "listCampaigns");
-async function optimize(env, rec) {
+async function optimize(env, rec, sugg) {
   if ((now() - (rec.started || rec.created)) / 864e5 < Number(env.OPT_MIN_DAYS || 3)) return [];
   if (rec.lastOpt && now() - rec.lastOpt < 20 * 36e5) return [];
   const j = await meta(env, "GET", `${rec.id}/insights`, { fields: "ad_id,ad_name,adset_id,spend,actions", level: "ad", date_preset: "maximum", limit: 50 });
@@ -973,10 +993,15 @@ async function optimize(env, rec) {
     if (best === Infinity) continue;
     const weak = live.filter((r) => r.spend >= Number(env.OPT_AD_MIN_SPEND || 1) && (r.conv === 0 || cost(r) >= 2.5 * best)).reduce((m, r) => !m || cost(r) > cost(m) ? r : m, null);
     if (!weak) continue;
-    await meta(env, "POST", weak.ad, { status: "PAUSED" });
-    paused.push(weak.ad);
-    msgs.push(`⏸ कमजोर Ad रोकियो (${s.kind === "NP" ? "🇳🇵 नेपाल" : "🌍 विदेश"}): ${weak.name}
+    const sg = rec.sugAds = rec.sugAds || {};
+    if (sg[weak.ad] && now() - sg[weak.ad] < 2 * 864e5) continue;
+    sg[weak.ad] = now();
+    msgs.push(`💡 सुझाव — कमजोर Ad (${s.kind === "NP" ? "🇳🇵 नेपाल" : "🌍 विदेश"}): ${weak.name}
    $${f2(weak.spend)} खर्च → ${weak.conv} conversation (सबैभन्दा राम्रोको प्रति conversation $${f2(best)})`);
+    if (sugg) sugg.push({ text: `💡 सुझाव: यो Ad रोक्ने? (आफैं रोकिएको छैन)
+📘 ${rec.title}
+${weak.name}
+$${f2(weak.spend)} खर्च → ${weak.conv} conversation`, kb: kb([[{ text: "⏸ यो Ad रोक्ने (OFF)", callback_data: `wp:${rec.id}:${weak.ad}` }, { text: "✖️ चलिरहन दिने", callback_data: "ke:0" }]]) });
   }
   if ((rec.adsets || []).length === 2 && !(rec.adsets || []).some((x) => x.off)) {
     const agg = /* @__PURE__ */ __name((s) => {
@@ -1722,14 +1747,12 @@ __name(activeRecs, "activeRecs");
 async function rescale(env, rec, nd) {
   const MIN = Number(env.MIN_SET_BUDGET || 1);
   let sets = (rec.adsets || [{ id: rec.adsetId, daily: rec.daily }]).filter((a) => !a.off), off = false;
-  if (sets.length === 2 && nd < 2 * MIN) {
-    const di = sets.find((a) => a.kind !== "NP");
-    if (di) {
-      di.off = true;
-      off = true;
-      await meta(env, "POST", di.id, { status: "PAUSED" });
-      sets = sets.filter((a) => a !== di);
-    }
+  if (sets.length === 2 && nd < 2 * MIN && sets.find((a) => a.kind !== "NP")) {
+    const er = new Error("needOff");
+    er.needOff = true;
+    er.rec = rec;
+    er.nd = nd;
+    throw er;
   }
   if (sets.length === 1) sets[0].daily = nd;
   else {
@@ -1750,6 +1773,16 @@ async function shareBudget(env, rec) {
   const others = await activeRecs(env, rec);
   if (!others.length) return "";
   const total = others.reduce((a, r) => a + r.daily, 0), each = Math.round(total / (others.length + 1) * 100) / 100;
+  for (const r0 of [...others, rec]) {
+    const s0 = (r0.adsets || []).filter((a) => !a.off);
+    if (s0.length === 2 && each < 2 * Number(env.MIN_SET_BUDGET || 1) && s0.find((a) => a.kind !== "NP")) {
+      const er = new Error("needOff");
+      er.needOff = true;
+      er.rec = r0;
+      er.nd = each;
+      throw er;
+    }
+  }
   let off = false;
   for (const r of others) {
     if (await rescale(env, r, each)) off = true;
@@ -1788,13 +1821,12 @@ async function expire(env) {
   for (const id of await getJ(env, "list", [])) {
     const r = await getJ(env, "c:" + id);
     if (!r || r.status !== "active" || !(r.days > 0) || (now() - (r.started || r.created)) / 864e5 < r.days - 0.5) continue;
+    if (r.expN === r.days) continue;
     try {
-      await setStatus(env, r, "PAUSED");
-      r.status = "paused";
-      r.ended = true;
+      r.expN = r.days;
       await putJ(env, "c:" + id, r);
       out.push(r.productId);
-      await say(env, `⏳ ${r.title}: ${r.days} दिन पूरा भयो — Ad रोकियो।`, kb([[{ text: "▶️ फेरि चलाउने", callback_data: "rs:" + r.id }, { text: "⏳ अवधि बढाउने", callback_data: "dp:" + r.id }]]));
+      await say(env, `⏳ ${r.title}: ${r.days} दिन पूरा भयो। सुझाव: Ad रोक्ने (आफैं रोकिएको छैन — अहिले पनि चलिरहेको छ)।`, kb([[{ text: "⏸ Pause गर्ने (OFF)", callback_data: "pa:" + r.id }, { text: "⏳ अवधि बढाउने", callback_data: "dp:" + r.id }], [{ text: "✖️ चलिरहन दिने", callback_data: "ke:0" }]]));
     } catch {
     }
   }
@@ -1809,6 +1841,7 @@ async function rotate(env, endedPids = []) {
     if (r) recs.push(r);
   }
   const act = recs.filter((r) => r.status === "active");
+  if (act.some((r) => r.days > 0 && r.expN === r.days && !endedPids.includes(r.productId))) return;
   if (!(act.length === 1 || act.length === 0 && endedPids.length) || recs.some((r) => r.status === "pending")) return;
   const cat = await catalog(env);
   const hist = await getJ(env, "hist", {});
@@ -1826,6 +1859,7 @@ async function fullReport(env, daily) {
   const list = await getJ(env, "list", []);
   let out = [];
   let adv = [];
+  const sugg = [];
   for (const id of list) {
     const rec = await getJ(env, "c:" + id);
     if (!rec || !["active", "paused"].includes(rec.status)) continue;
@@ -1834,17 +1868,13 @@ async function fullReport(env, daily) {
     const a = advice(env, rec, l);
     if (a) adv.push(`${rec.title}: ${a}`);
     if (daily && rec.status === "active" && l && l.spend >= rec.daily * Number(env.WASTE_LIMIT_DAYS || 3) && l.conv === 0) {
-      try {
-        await setStatus(env, rec, "PAUSED");
-        rec.status = "paused";
-        await putJ(env, "c:" + id, rec);
-        adv.push(`🛑 ${rec.title}: खर्च व्यर्थ भएकाले आफैं Pause गरियो।`);
-      } catch {
-      }
+      adv.push(`🛑 ${rec.title}: खर्च व्यर्थ भयो — Pause गर्ने सुझाव (तलको बटन)।`);
+      sugg.push({ text: `🛑 सुझाव: ${rec.title} रोक्ने? (आफैं रोकिएको छैन)
+खर्च धेरै भयो तर एउटा पनि सन्देश आएन।`, kb: kb([[{ text: "⏸ Pause गर्ने (OFF)", callback_data: "pa:" + rec.id }, { text: "✖️ चलिरहन दिने", callback_data: "ke:0" }]]) });
     }
     if (daily && rec.status === "active") {
       try {
-        const m = await optimize(env, rec);
+        const m = await optimize(env, rec, sugg);
         await putJ(env, "c:" + id, rec);
         for (const x of m) adv.push(`🤖 ${rec.title}: ${x}`);
       } catch {
@@ -1860,9 +1890,11 @@ async function fullReport(env, daily) {
     }
   }
   if (!out.length) return daily ? null : say(env, "📊 सक्रिय Campaign छैन।", kb([[{ text: "➕ नयाँ Ad", callback_data: "na:0" }]]));
-  return say(env, `📊 ${daily ? "दैनिक Report" : "Report"}
+  const rr = await say(env, `📊 ${daily ? "दैनिक Report" : "Report"}
 
 ${out.join("\n\n")}${adv.length ? "\n\n" + adv.join("\n") : ""}`, kb([[{ text: "➕ नयाँ Ad", callback_data: "na:0" }, { text: "📋 Campaigns", callback_data: "ls:0" }]]));
+  for (const g of sugg) await say(env, g.text, g.kb);
+  return rr;
 }
 __name(fullReport, "fullReport");
 async function onMessage(env, msg) {
