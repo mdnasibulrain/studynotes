@@ -998,7 +998,7 @@ async function listCampaigns(env) {
   const recs = [];
   for (const id of list.slice(-8)) {
     const r = await getJ(env, "c:" + id);
-    if (r && r.status !== "rejected") recs.push(r);
+    if (r && r.status !== "rejected" && r.status !== "stopped") recs.push(r);
   }
   if (!recs.length) return say(env, "📋 अहिले कुनै Campaign छैन।", kb([[{ text: "➕ नयाँ Ad", callback_data: "na:0" }]]));
   for (const r of recs) await say(env, `📘 ${r.title} [${r.productId}]
