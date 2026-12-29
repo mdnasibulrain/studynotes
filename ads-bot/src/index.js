@@ -786,7 +786,7 @@ async function onCallback(env, cb) {
   if (act === "zx") return say(env, "👍 रद्द गरियो।");
   if (act === "ke") return say(env, "👍 ठीक छ — Ad जस्तो छ त्यस्तै चलिरहन्छ।");
   if (act === "zc") return cleanRun(env);
-  if (["xt", "xr", "xd", "xk", "xu", "xs", "xc", "xg"].includes(act)) return onSel(env, cb, act, id, x);
+  if (["xt", "xr", "xd", "xk", "xu", "xs", "xc", "xg", "xo"].includes(act)) return onSel(env, cb, act, id, x);
   if (act === "cf") {
     const c = { ...env._cfg, [{ rot: "rot", days: "days", bud: "budget", cap: "cap", spl: "split" }[id]]: Number(x) };
     if (c.budget > c.cap) {
@@ -797,10 +797,19 @@ async function onCallback(env, cb) {
     return settingsCard({ ...env, _cfg: c });
   }
   if (act === "np") {
-    if (!(await activeRecs(env)).length) return newAd(env, id, { mode: "r" });
-    return say(env, "अहिले अर्को Ad चलिरहेको छ। नयाँ Ad कसरी चलाउने?", kb([[{ text: "🔁 पुरानो रोकेर यही चलाउने", callback_data: `nm:${id}:r` }], [{ text: "🔀 साथसाथै — उही कुल बजेट बाँडेर", callback_data: `nm:${id}:s` }], [{ text: "💵 साथसाथै — यसको छुट्टै बजेट", callback_data: `nm:${id}:x` }]]));
+    const ar0 = await activeRecs(env);
+    if (!ar0.length) return newAd(env, id, { mode: "r" });
+    const canAdd = ar0.some((r) => id === "auto" || r.productId === id);
+    return say(env, "अहिले अर्को Ad चलिरहेको छ। नयाँ Ad कसरी चलाउने?", kb([[{ text: "🔁 पुरानो रोकेर यही चलाउने", callback_data: `nm:${id}:r` }], [{ text: "🔀 साथसाथै — उही कुल बजेट बाँडेर", callback_data: `nm:${id}:s` }], [{ text: "💵 साथसाथै — यसको छुट्टै बजेट", callback_data: `nm:${id}:x` }], ...canAdd ? [[{ text: "🧩 चलिरहेको Ad Set मा थप्ने (Meta ले आफैं बाँड्छ)", callback_data: `nm:${id}:a` }]] : []]));
   }
   if (act === "nm") {
+    if (x === "a") {
+      const tgt = (await activeRecs(env)).find((r) => id === "auto" || r.productId === id);
+      if (!tgt) return say(env, "ℹ️ यो Ebook को चलिरहेको Ad भेटिएन।");
+      if (!env.ADFLOW) return say(env, "⚠️ Workflow जडान भेटिएन।");
+      await say(env, `🧩 ${tgt.title} को चलिरहेको Ad Set मा नयाँ Ad थप्दैछु। बजेट उही रहन्छ — Meta ले आफैं बाँड्छ।`);
+      return newAd(env, tgt.productId, { mode: "a", addTo: tgt.id });
+    }
     if (x === "x") return say(env, "यो Ad को दैनिक बजेट कति राख्ने? (पहिलेकाले आफ्नो बजेट कायमै पाउँछन्)", kb([[2, 3.5, 5, 7, 10].filter((v) => v <= Number(env.MAX_DAILY_BUDGET)).map((v) => ({ text: `$${v} ≈ रु.${Math.round(v * USD(env))}`, callback_data: `nx:${id}:${v}` }))]));
     return newAd(env, id, { mode: x });
   }
@@ -910,6 +919,23 @@ async function onCallback(env, cb) {
       rec.daily = Math.round(sets.filter((a) => !a.off).reduce((a, b) => a + b.daily, 0) * 100) / 100;
       await putJ(env, "c:" + id, rec);
       return say(env, sh >= 1 ? `🇳🇵 अब नेपाल मात्र: $${np.daily}` : `✅ बाँडफाँड: 🇳🇵 $${np.daily} • 🌍 $${di.daily}`, controls(rec));
+    }
+    if (act === "ay" || act === "an") {
+      const pd = rec.addPend;
+      if (!pd || !(pd.ids || []).length) return say(env, "ℹ️ Approve गर्नुपर्ने नयाँ Ad भेटिएन (पहिले नै प्रक्रिया भइसकेको हुनसक्छ)।");
+      if (act === "ay") {
+        for (const a of pd.ids) await meta(env, "POST", a, { status: "ACTIVE" });
+        rec.adIds = [...rec.adIds, ...pd.ids];
+        rec.copies = [...rec.copies || [], ...pd.copies || []];
+        rec.addPend = null;
+        await putJ(env, "c:" + id, rec);
+        return say(env, `✅ ${pd.ids.length} वटा नयाँ Ad चालु भयो (Meta Review पछि देखिन्छ)।\n📘 ${rec.title}\n💰 बजेट उही: ${money(env, rec.daily)} — Meta ले आफैं बाँड्छ। कमजोर Ad भए रोक्ने सुझाव आउनेछ।`, controls(rec));
+      }
+      for (const a of pd.ids) await meta(env, "POST", a, { status: "DELETED" }).catch(() => {
+      });
+      rec.addPend = null;
+      await putJ(env, "c:" + id, rec);
+      return say(env, "❌ नयाँ Ad हटाइयो — पुरानो Ad जस्ताको तस्तै चलिरहेको छ।", controls(rec));
     }
     if (act === "wp" || act === "wr") {
       if (!(rec.adIds || []).includes(x)) return say(env, "❓ यो Ad भेटिएन।");
@@ -1128,6 +1154,7 @@ function selText(pre) {
 ✅ अहिले छानिएको: ${nm(sel)}
 
 • नम्बर थिचेर छान्न/हटाउन सकिन्छ (१–३ वटा)
+• 🖼/🎠/🎬 Only = त्यही प्रकारका Ad मात्र बन्छ • 🎯 All Ads = Image + Carousel + Video एक-एक (सिफारिस भएको)
 • ⭐ Recommended = Editor को ३ वटा • 🎲 Random = Image/Carousel/Video बाट एक-एक अनियमित
 • ✅ OK थिचेपछि Audience खोज्ने र Meta मा Ad बन्ने काम सुरु हुन्छ
 • आफ्नै Image/Carousel/Video प्रयोग गर्न 📤 थिच्नुहोस्
@@ -1142,6 +1169,8 @@ function selKb(token, pre) {
   return kb([
     idx.slice(0, 3).map(btn),
     idx.slice(3, 6).map(btn),
+    [{ text: "🖼 Image Ad Only", callback_data: `xo:${token}:i` }, { text: "🎠 Carousel Ad Only", callback_data: `xo:${token}:c` }],
+    [{ text: "🎬 Video Ad Only", callback_data: `xo:${token}:v` }, { text: "🎯 All Ads", callback_data: `xo:${token}:a` }],
     [{ text: "⭐ Recommended", callback_data: `xr:${token}` }, { text: "🎲 Random", callback_data: `xd:${token}` }],
     [{ text: "✅ OK — यी छानेर अगाडि बढ्ने", callback_data: `xk:${token}` }],
     [{ text: "📤 आफ्नै Image/Carousel/Video पठाउने", callback_data: `xu:${token}` }]
@@ -1187,6 +1216,21 @@ async function onSel(env, cb, act, token, x) {
     pre.sel = s2.includes(i) ? s2.filter((k) => k !== i) : [...s2, i].slice(-3);
     return refresh();
   }
+  if (act === "xo") {
+    const f = { i: "image", c: "carousel", v: "video" }[x];
+    if (f) pre.sel = all.map((a, i) => i).filter((i) => all[i].format === f).slice(0, 3);
+    else {
+      const r = [];
+      for (const g of FMT_ORDER) {
+        const c = all.map((a, i) => i).filter((i) => all[i].format === g);
+        if (!c.length) continue;
+        const b = c.find((i) => pre.rv.best.includes(i));
+        r.push(b !== void 0 ? b : c[0]);
+      }
+      pre.sel = r;
+    }
+    return refresh();
+  }
   if (act === "xr") {
     pre.sel = pre.rv.best.slice();
     return refresh();
@@ -1210,7 +1254,7 @@ async function onSel(env, cb, act, token, x) {
     pre.started = true;
     await putJ(env, "pre:" + token, pre);
     if (mid) await tg(env, "editMessageText", { chat_id: env.TG_OWNER_CHAT_ID, message_id: mid, text: `✅ छनोट भयो: ${sel.map((i) => NUM[i] + " " + FMT[all[i].format]).join(" • ")}
-⏳ अब Audience खोजेर Meta मा Ad बनाउँदैछु…` });
+${pre.opts && pre.opts.addTo ? "⏳ अब चलिरहेको Ad Set मा Ad थप्दैछु…" : "⏳ अब Audience खोजेर Meta मा Ad बनाउँदैछु…"}` });
     if (!env.ADFLOW) return say(env, "⚠️ Workflow जडान भेटिएन।");
     await env.ADFLOW.create({ params: { phase: "B", token } });
     return;
@@ -1608,6 +1652,13 @@ async function runPhaseB(env0, token, step) {
   const opts = pre.opts || {}, env = opts.budget ? { ...env0, DAILY_BUDGET: String(opts.budget) } : env0, tell = /* @__PURE__ */ __name((t) => say(env, t).catch(() => {
   }), "tell");
   const S = /* @__PURE__ */ __name((name, fn, cfg) => step.do(name, cfg || { retries: { limit: 1, delay: "4 seconds" }, timeout: "4 minutes" }, fn), "S");
+  if (opts.addTo) {
+    await S("handoffE", async () => {
+      await env.ADFLOW.create({ params: { phase: "E", token } });
+      return 1;
+    });
+    return;
+  }
   await tell(`🎯 ४/६ Audience खोज्दैछु र Meta मा आकार जाँच्दैछु…`);
   await S("targets", async () => {
     const tg2 = await resolveTargets(env, pre.prof);
@@ -1680,6 +1731,76 @@ ${vf.bad.length ? "⚠️ माथिको चेतावनी हेरे�
   }
 }
 __name(runPhaseD, "runPhaseD");
+async function runPhaseE(env0, token, step) {
+  const pre = await getJ(env0, "pre:" + token);
+  if (!pre) throw new Error("डाटा भेटिएन — फेरि ➕ नयाँ Ad थिच्नुहोस्।");
+  const opts = pre.opts || {}, env = env0;
+  const S = /* @__PURE__ */ __name((name, fn, cfg) => step.do(name, cfg || { retries: { limit: 1, delay: "4 seconds" }, timeout: "4 minutes" }, fn), "S");
+  const r0 = await getJ(env, "c:" + opts.addTo);
+  if (!r0 || !["active", "paused"].includes(r0.status)) throw new Error("चलिरहेको Campaign भेटिएन।");
+  if (r0.addPend && (r0.addPend.ids || []).length) throw new Error("अघिल्लो थपिएको Ad अझै Approve/Reject बाँकी छ — पहिले त्यो टुंग्याउनुहोस्।");
+  const { p, rv } = pre;
+  const res = await S("add-ads", async () => {
+    const rec = await getJ(env, "c:" + opts.addTo);
+    const sets = (rec.adsets || [{ id: rec.adsetId, kind: "NP" }]).filter((a) => !a.off);
+    if (!sets.length) throw new Error("चलिरहेको Ad Set भेटिएन।");
+    const copies = rv.copies;
+    const imgs = [p.cover, ...(p.preview || {}).pages || []].filter(Boolean).slice(0, 3);
+    while (imgs.length < 3) imgs.push(p.cover);
+    const hashes = await Promise.all([...new Set(imgs)].map((u) => uploadImage(env, abs(env, u))));
+    while (hashes.length < 3) hashes.push(hashes[0]);
+    const uniq = [...new Set(hashes)], notes = [], builtTypes = [];
+    const assets = pre.assets && pre.assets.length ? pre.assets : copies.map((c, i) => c.format === "carousel" && uniq.length >= 2 ? { type: "carousel", hashes: uniq.slice(0, 5) } : { type: "image", hash: hashes[i] || hashes[0], auto: c.format === "video" ? "video" : "" });
+    const crs = await Promise.all(copies.map(async (c, i) => {
+      const a = assets[i] || { type: "image", hash: hashes[i] || hashes[0] };
+      const mk = /* @__PURE__ */ __name((asset) => meta(env, "POST", `${acct(env)}/adcreatives`, { name: `${p.id} add creative ${i + 1} ${asset.type}`, object_story_spec: adSpec(env, c, asset, hashes[0]) }), "mk");
+      let cr, used = a.type;
+      try {
+        cr = await mk(a);
+      } catch (e) {
+        if (a.type === "image") throw e;
+        notes.push(`${FMT[a.type]} Creative Meta ले मानेन (${String(e.message).slice(0, 110)}) — Image बनाइयो`);
+        used = "image";
+        cr = await mk({ type: "image", hash: hashes[i] || hashes[0] });
+      }
+      if (a.auto === "video") notes.push(`Ad ${i + 1}: Video Copy हो तर Video फाइल छैन — Ebook कभर Image सँग जोडियो`);
+      builtTypes[i] = used;
+      return cr.id;
+    }));
+    const ids = [];
+    try {
+      for (const st of sets) for (let i = 0; i < copies.length; i++) {
+        const ad = await meta(env, "POST", `${acct(env)}/ads`, { name: `${p.id} ${st.kind || "NP"} add ${i + 1} ${builtTypes[i]} (${copies[i].angle})`, adset_id: st.id, creative: { creative_id: crs[i] }, status: "PAUSED" });
+        ids.push(ad.id);
+      }
+    } catch (e) {
+      for (const a of ids) await meta(env, "POST", a, { status: "DELETED" }).catch(() => {
+      });
+      throw e;
+    }
+    const liveNow = (rec.adIds || []).filter((a) => !(rec.pausedAds || []).includes(a)).length;
+    const perSet = Math.round(liveNow / sets.length) + copies.length;
+    if (perSet > 6) notes.push(`एउटा Ad Set मा ${perSet} वटा Ad हुन्छन् — सानो बजेटमा ५–६ भन्दा बढी राम्रो हुँदैन; कमजोर Ad रोक्ने सुझाव आउनेछ`);
+    rec.addPend = { ids, copies: copies.map((c, i) => ({ ...c, built: builtTypes[i] })), created: now() };
+    await putJ(env, "c:" + rec.id, rec);
+    return { n: copies.length, sets: sets.length, notes, built: builtTypes, title: rec.title, daily: rec.daily, id: rec.id, copies: copies.map((c) => ({ format: c.format, angle: c.angle, headline: c.headline, primary: c.primary })) };
+  }, { retries: { limit: 0, delay: "3 seconds" }, timeout: "4 minutes" });
+  await S("add-preview", async () => {
+    await say(env, `🧩 नयाँ Ad तयार (अहिले PAUSED — खर्च भएको छैन)
+📘 ${res.title}
+➕ ${res.n} वटा Ad, ${res.sets} वटा चलिरहेको Ad Set मा थपियो
+💰 बजेट उही: ${money(env, res.daily)} — Meta ले राम्रो चल्नेलाई बढी बाँड्छ
+🧾 ${res.built.map((t) => FMT[t] || "🖼 Image").join(" • ")}${res.notes.length ? "\n⚠️ " + res.notes.join("; ") : ""}
+
+` + res.copies.map((c) => `✍️ ${c.angle}\n${c.headline}\n${c.primary}`).join("\n\n────────\n\n").slice(0, 2600), kb([[{ text: "✅ Approve — Ad Set मा चलाउने", callback_data: "ay:" + res.id }, { text: "❌ Reject", callback_data: "an:" + res.id }]]));
+    return true;
+  }, { retries: { limit: 1, delay: "3 seconds" }, timeout: "2 minutes" });
+  try {
+    await env0.ADS.delete("pre:" + token);
+  } catch {
+  }
+}
+__name(runPhaseE, "runPhaseE");
 var AdWorkflow = class extends WorkflowEntrypoint {
   static {
     __name(this, "AdWorkflow");
@@ -1689,6 +1810,7 @@ var AdWorkflow = class extends WorkflowEntrypoint {
     const pr = event && event.payload || {};
     try {
       if (pr.phase === "U") await runPhaseU(env, pr.token, step, pr.part, pr.A);
+      else if (pr.phase === "E") await runPhaseE(env, pr.token, step);
       else if (pr.phase === "D") await runPhaseD(env, pr.token, step);
       else if (pr.phase === "C") await runPhaseC(env, pr.token, step);
       else if (pr.phase === "B") await runPhaseB(env, pr.token, step);
@@ -1696,7 +1818,7 @@ var AdWorkflow = class extends WorkflowEntrypoint {
     } catch (e) {
       let m = String(e && e.message || e);
       const pay = /payment method|1359188|billing/i.test(m);
-      const txt = pay ? "💳 Meta ले Payment method माग्यो — Ad बनाउनै पनि (PAUSED अवस्थामा समेत) Ad account मा वैध Payment method चाहिन्छ।\nPayment method थपेपछि फेरि ➕ नयाँ Ad थिच्नुहोस्। (Approve नगरेसम्म कुनै खर्च हुँदैन।)\n\nMeta को सन्देश: " + m.slice(0, 250) : "❗ Ad बनाउँदा समस्या: " + m.slice(0, 500) + "\n(अधुरो बनेको Campaign आफैं मेटिएको छ। फेरि प्रयास गर्नुहोस्।)";
+      const txt = pr.phase === "E" ? "❗ Ad थप्दा समस्या: " + m.slice(0, 500) + "\n(पुरानो Ad जस्ताको तस्तै चलिरहेको छ।)" : pay ? "💳 Meta ले Payment method माग्यो — Ad बनाउनै पनि (PAUSED अवस्थामा समेत) Ad account मा वैध Payment method चाहिन्छ।\nPayment method थपेपछि फेरि ➕ नयाँ Ad थिच्नुहोस्। (Approve नगरेसम्म कुनै खर्च हुँदैन।)\n\nMeta को सन्देश: " + m.slice(0, 250) : "❗ Ad बनाउँदा समस्या: " + m.slice(0, 500) + "\n(अधुरो बनेको Campaign आफैं मेटिएको छ। फेरि प्रयास गर्नुहोस्।)";
       try {
         await step.do("report-fail", { retries: { limit: 2, delay: "3 seconds" }, timeout: "1 minute" }, async () => {
           await say(env, txt);
